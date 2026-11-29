@@ -5,6 +5,20 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-11-29 — Break Feed: stop discarding the sell-through curve
+
+Three changes and one negative result that closes an open question.
+
+**The feed was destroying its best signal every night.** `upcoming_breaks` upserts on `(kind, source_ref)`, so each refresh overwrote `price` and `spots_available`. 12 spots left → 7 → 2, and every price change, gone on write. That curve is the only unbiased demand signal we collect — per product, per breaker, per price point — and nobody can reconstruct it later. New append-only `upcoming_break_snapshots`, one row per priced listing per refresh. No FK to `upcoming_breaks` (the series must outlive any cleanup of the listing table), `matched_product_id` denormalised so a later re-match can't silently rewrite history, written unconditionally because ~35k rows/year is nothing and an unconditional insert has no comparison logic to get wrong, and placed **outside** the throw path — losing a night of history is bad, tripping the disappeared-sweep and marking a live board as gone is worse.
+
+**The coverage gap now ranks by dollars, not listings.** Counting breaks treated five $40 spots as bigger than three $900 Gilded breaks, which is backwards for an onboarding queue. Ranks on `price × spots_available` — unsold ask value, since `spots_available` is what's *left* — with listing count still shown, because "three different breakers are running this" is a separate and also useful signal. Live-platform rows contribute $0 by construction and sort to the bottom.
+
+**Asking prices no longer use the `expires_at` cliff.** They're windowed on `observed_at` instead, matched to the decay that already ranks them. The other observation types keep expiry and should: an expired hype tag must not move a price. An asking price is *evidence*, not an adjustment — a 20-day-old ask is weaker context, not false context, and `rankObservations` already fades it to zero at `OBSERVATION_LOOKBACK_DAYS`. The cliff was stricter than the decay consuming it (14d TTL vs a 30d fade) and it failed **silently**: rows vanished with no empty state and no log, which is how the side-by-side comparison on `/break/[slug]` spent five months rendering blank while `/admin/market-delta` — which doesn't filter on expiry — showed a healthy panel. **Honest scope: this fixes the mechanism, not the panel.** The newest asking-price row is 163 days old, so both the old and new filters return 0 today; the surface stays empty until something captures again.
+
+**And the negative result: per-team slot asks are not obtainable from Steel City.** [docs/break-feed.md](docs/break-feed.md) had this as "unverified, and a real multiplier on `market_observations` if it works." Checked: `products/get_product` returns exactly one price per product — same shape as the list endpoint, no per-team breakdown anywhere in its contract. Steel City sells a group break as a single e-commerce product; team assignment happens after purchase (random) or by negotiation (PYT), so a per-team price is never published. **That's why nothing bridges into `market_observations`:** a break-level spot price is not a team ask, and writing `$139.95` against a named team would fabricate attribution the source never asserted — the same false-positive failure the matcher is deliberately tuned against. Documented as closed so nobody spends the credits re-checking. A break-level ask *is* comparable to a bundle fair value (the shape Market Delta Section 1 already uses), which is the path if it ever earns the effort.
+
+---
+
 ## 2026-11-23 — Break Feed: what the market is actually breaking
 
 Brody's framing, after looking at BreakRadar: not a competitor, a reference implementation — *"what could we leverage from how they built what they built, to get better at the user loop… if you look at a product or a player, we show you upcoming breaks that we know about."*
