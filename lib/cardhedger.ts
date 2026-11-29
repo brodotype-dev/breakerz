@@ -863,13 +863,58 @@ function evFromPrices(prices: Array<{ grade: string; price: string | number }>):
   const midPrice  = find('psa 9', 'bgs 9', 'sgc 9') ?? find('psa 8', '8');
   const highPrice = find('psa 10', 'bgs 10', 'sgc 10', 'pristine');
 
-  const evMid  = midPrice  ?? rawPrice  ?? 0;
-  const evLow  = rawPrice  ?? Math.round(evMid * 0.35);
-  const evHigh = highPrice ?? Math.round(evMid * 2.5);
+  return deriveEvLegs(rawPrice, midPrice, highPrice);
+}
+
+/**
+ * Assemble the three EV legs from per-grade prices, ENFORCING low ≤ mid ≤ high.
+ *
+ * The three legs are not a confidence interval — they are a grade ladder
+ * (Raw / PSA 9 / PSA 10) sourced from three INDEPENDENT CardHedger lookups.
+ * Nothing used to constrain them relative to each other, so a single bad comp
+ * on one grade escaped straight to the consumer player table. On 2026-11-29
+ * that put Stephen Curry on 2025-26 Topps Chrome Basketball at
+ * **EV Low $461,436 next to EV Mid $4,964**, with 121 inverted rows behind him
+ * on active products. The row had full variant coverage, so the 2026-11-20
+ * coverage guard passed it through.
+ *
+ * Two defences, in order:
+ *
+ * 1. DISCARD an implausible leg rather than keep it. A raw card selling above
+ *    its own PSA 9, or a PSA 10 below its PSA 9, is a bad comp — a mismatched
+ *    card, a lot sale, a typo — not a real price. We fall back to the
+ *    heuristic multiplier, which is wrong by a known factor instead of wrong
+ *    by 93×. Discarding is better than clamping here because clamping would
+ *    silently keep a fabricated number at the boundary.
+ * 2. CLAMP unconditionally afterwards, so the invariant holds no matter what
+ *    any future caller passes in.
+ *
+ * Note this does NOT address the deeper modelling question — a break slot
+ * yields a RAW card, so arguably Raw belongs at the centre and the graded
+ * prices are conditional upside. That change would move every slot price and
+ * belongs with the BACKLOG P0 fair-value rebuild, not here.
+ */
+export function deriveEvLegs(
+  rawPrice: number | null,
+  midPrice: number | null,
+  highPrice: number | null,
+): { evLow: number; evMid: number; evHigh: number } {
+  const evMid = midPrice ?? rawPrice ?? 0;
+
+  const rawUsable = rawPrice != null && rawPrice > 0 && (evMid <= 0 || rawPrice <= evMid);
+  const highUsable = highPrice != null && highPrice > 0 && highPrice >= evMid;
+
+  let evLow = rawUsable ? rawPrice! : Math.round(evMid * 0.35);
+  let evHigh = highUsable ? highPrice! : Math.round(evMid * 2.5);
+
+  // Belt and braces: the invariant holds even if a caller hands us something
+  // the rules above didn't anticipate.
+  evLow = Math.min(evLow, evMid);
+  evHigh = Math.max(evHigh, evMid);
 
   return {
-    evLow:  Math.round(evLow),
-    evMid:  Math.round(evMid),
+    evLow: Math.round(evLow),
+    evMid: Math.round(evMid),
     evHigh: Math.round(evHigh),
   };
 }
