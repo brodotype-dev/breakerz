@@ -5,6 +5,26 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-11-28 — Audience: the engine already computes the breaker's price sheet
+
+Docs only. No code, no schema, no behaviour change — but it stops a planned deletion that would have removed a product we hadn't realised we had.
+
+**The finding.** `lib/engine.ts` computes `hobbySlotCost = hobbyBreakCost × (hobbyWeight / totalHobbyWeight)`, where `hobbyBreakCost = cases × caseCost`. That is **case-cost-share**: a case's cost split among teams by EV weight — i.e. exactly the price list a breaker needs in order to recoup a case. BACKLOG P0 already identified this and correctly called it the wrong formula *for a buyer*, wrote down the right one (`fair_team_slot = C × H × Σ hobbyEVPerBox`), and set step 4 to **"Delete the legacy path."** So we don't have one broken formula — we have **two correct formulas for two different customers, and a ticket to throw one away.** P0 is re-scoped from *delete* to *label both*, with a warning banner so nobody actions the old step 4.
+
+**The decision: don't pivot, detect the role.** Brody's framing, after a for/against review of a plan that had been aimed at admin tooling: *"maybe it's worth a pivot from the buyer side to the seller side… maybe it's worth a look at who our actual target audience is."* The answer that came out is neither — ask in onboarding whether a user runs breaks, and render the formula that already exists for them: *"your break-even sheet"* (case-cost-share, user-editable case cost) versus *"expected pull value"* (fair value × markup). One boolean column, one view toggle, zero new data collection. It costs almost nothing and stops us having to know the answer in advance. The breaker view also promotes `WhyThisPriceCard` from a drawer to the primary surface — a buyer wants a verdict, a breaker wants the math to defend a number to their chat.
+
+**Two bright lines, one of which was already being crossed.** Never publish per-breaker scorecards; and breakers supply *inputs*, never *outputs*. `docs/breaker-identity-prd.md` violated the second — it made the crowdsourced case-cost median the **top-priority default** feeding consumer slot prices, which would let sellers set the number buyers check. Median-with-IQR resists accidental bad data, not incentive: a breaker benefits from overstating what they paid, because it raises every slot price on the page. Blocked with a required revision — median becomes context on the breaker view and the admin page, promotion into `hobby_am_case_cost` needs an explicit admin action, consumer path unchanged.
+
+**Measured state, recorded because the row counts mislead.** 573 `market_observations` asking-price rows look like a dataset; they are 18 captures by 2 contributors in May–June, nothing since, and **every one is past its 14-day `expires_at`.** Every consumer read filters on expiry (`lib/break-page-data.ts` ×4, `lib/analysis.ts` ×2), so the side-by-side observed-ask comparison — what the execution roadmap calls the highest single user-perceived impact item — **has rendered empty in production for five months.** Meanwhile `/admin/market-delta` is analytics and does *not* filter on expiry, so the dashboard looked healthy throughout. **Generalisable lesson: a healthy admin number is not evidence a consumer surface works.** Also: 3 logged breaks, all Brody's own production testing; 4 of 5 `user_chase_list` saves are by other people, which is the only genuine non-founder engagement in the product.
+
+**Follows from that:** a 14-day TTL with no refresh cannot be kept populated by episodic human capture, so `market_observations` needs a machine source. `upcoming_breaks` already ingests breaker asking prices nightly (61 of 96 rows carry a price) and the upsert overwrites them — both reviewers, arguing from opposite premises, independently landed on bridging that into `market_observations` and keeping an append-only snapshot so the sell-through curve survives. Queued, correct under either audience.
+
+**Gated, not built:** the view toggle itself waits on a one-week no-code test — three breaker calls, one price sheet made by hand for a real break, one chip added to onboarding — with a pre-registered kill condition: if breakers already have a sheet they like and anchor on "what the last guy charged," they won't pay for pricing and the breaker view doesn't get built.
+
+Full analysis: [docs/strategy/audience-and-pivot-analysis.md](docs/strategy/audience-and-pivot-analysis.md).
+
+---
+
 ## 2026-11-23 — Break Feed: what the market is actually breaking
 
 Brody's framing, after looking at BreakRadar: not a competitor, a reference implementation — *"what could we leverage from how they built what they built, to get better at the user loop… if you look at a product or a player, we show you upcoming breaks that we know about."*
