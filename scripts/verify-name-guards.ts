@@ -9,12 +9,20 @@
  * ("1 Jacob Wilson"), stray numbers ("221"), subset codes ("90CAS-DO") — that
  * the /admin/players directory surfaced (2026-06-03). Keep this green.
  */
-import { normalizePlayerName, isNonPlayerName } from '../lib/checklist-aggregates';
+import {
+  normalizePlayerName,
+  isNonPlayerName,
+  hasSuspiciousNameChars,
+} from '../lib/checklist-aggregates';
 
 // Real names: normalize must be a no-op AND not rejected.
+// The mixed-caps entries are the regression guard for repairShoutedCaps — all
+// of these are correctly cased already and must survive untouched.
 const KEEP = [
   'Jacob Wilson', 'Roki Sasaki', 'José Ramírez', 'A.J. Causey', 'Ichiro',
   'Aaron Civale', 'C.J. Stroud', 'Shohei Ohtani', 'Luka Dončić',
+  'DeMar DeRozan', 'Kiyomi McMiller', 'Ja\'Marr Chase', 'LeBron James',
+  'Connor McDavid', 'Amon-Ra St. Brown', 'T.J. Watt', 'JuJu Smith-Schuster',
 ];
 // Card-number-prefixed real players: strip the prefix, then keep.
 const STRIP: Array<[string, string]> = [
@@ -30,6 +38,48 @@ const REJECT = [
   '1990 TOPPS BASEBALL ALL STAR AUTOGRAPH CARDS',
   '2025 TOPPS FLAGSHIP AUTOGRAPH PATCH CARDS',
   '90CAS-DO', 'MLMDA2-X', 'B25-AL', '221', '3D-37',
+  // Accented capital — the ASCII-only class let this through as a fake player
+  // on 2025 Bowman's Best (2026-11-29).
+  'B25-ÉP',
+  // Lowercase tail — slipped past the caps-only suffix and was live in a slot
+  // at $8 on 2025-26 Topps 3 Basketball.
+  'TP-Td', 'SG-Jb',
+];
+
+// Hyphenated REAL names, the false-positive guard for CARD_SUBSET_CODE_RE.
+// Each has a lowercase letter before the hyphen, which is what spares them.
+const KEEP_HYPHENATED = [
+  'Amon-Ra St. Brown', 'Smith-Schuster', 'Jean-Luc Grand-Pierre', 'Jaire Alexander-Walker',
+];
+
+// PDF shouted part of the name, creating a DUPLICATE of an existing player.
+// normalizePlayerName must repair the casing so the row dedupes against the
+// clean entry instead of forking a second one.
+const REPAIR_CAPS: Array<[string, string]> = [
+  ['DeMAR DeROZAN', 'DeMar DeRozan'],
+  ['Kiyomi McMILLER', 'Kiyomi McMiller'],
+  ['Patrick MAHOMES', 'Patrick Mahomes'],
+  // Suffixes and short tokens must survive the all-caps branch.
+  ['Robert Griffin III', 'Robert Griffin III'],
+  ['Ken Griffey JR.', 'Ken Griffey JR.'],
+  ['Marvin Harrison Jr.', 'Marvin Harrison Jr.'],
+  // Ambiguous caps prefix: "MCDAVID" could be McDavid or Mcdavid. Guessing
+  // trades one duplicate for another, so it is left for the duplicate report.
+  ['Connor MCDAVID', 'Connor MCDAVID'],
+];
+
+// Mangled real people. These must NOT be rejected — skipping them at import
+// would drop their cards — but they must be FLAGGED so the duplicate report
+// (scripts/find-duplicate-players.ts) surfaces them against the clean row.
+const FLAG_SUSPICIOUS = [
+  'Kale! Mullings',
+  'Masyn Winn, St. Louis Cardinals41 Alec Burleson',
+];
+
+// Clean names must never be flagged — these are the false-positive guards.
+const NOT_SUSPICIOUS = [
+  'José Ramírez', 'Luka Dončić', 'Ja\'Marr Chase', 'Amon-Ra St. Brown',
+  'A.J. Causey', 'Skubal / Blanco / Valdez', 'D’Angelo Russell',
 ];
 // Legit multi-player subset rows: NOT rejected here (caller keeps insert_only).
 const KEEP_MULTI = ['Skubal / Blanco / Valdez', 'Witt Jr. / Crews'];
@@ -53,9 +103,27 @@ for (const n of REJECT) {
 for (const n of KEEP_MULTI) {
   if (isNonPlayerName(normalizePlayerName(n))) bad(`multi-player wrongly rejected ${JSON.stringify(n)}`);
 }
+for (const [raw, want] of REPAIR_CAPS) {
+  const norm = normalizePlayerName(raw);
+  if (norm !== want) bad(`caps repair ${JSON.stringify(raw)} -> ${JSON.stringify(norm)} (want ${JSON.stringify(want)})`);
+  if (isNonPlayerName(norm)) bad(`repaired name wrongly rejected ${JSON.stringify(raw)}`);
+}
+for (const n of FLAG_SUSPICIOUS) {
+  if (!hasSuspiciousNameChars(n)) bad(`suspicious name NOT flagged ${JSON.stringify(n)}`);
+  // Flagged, but still importable — these are real people.
+  if (isNonPlayerName(normalizePlayerName(n))) bad(`suspicious name wrongly REJECTED (would drop the card) ${JSON.stringify(n)}`);
+}
+for (const n of NOT_SUSPICIOUS) {
+  if (hasSuspiciousNameChars(n)) bad(`clean name wrongly flagged ${JSON.stringify(n)}`);
+}
+for (const n of KEEP_HYPHENATED) {
+  if (isNonPlayerName(normalizePlayerName(n))) bad(`hyphenated real name wrongly rejected ${JSON.stringify(n)}`);
+}
 
 if (fail === 0) {
-  console.log(`name-guards: ALL PASS (${KEEP.length + STRIP.length + REJECT.length + KEEP_MULTI.length} cases)`);
+  const total = KEEP.length + STRIP.length + REJECT.length + KEEP_MULTI.length
+    + REPAIR_CAPS.length + FLAG_SUSPICIOUS.length + NOT_SUSPICIOUS.length + KEEP_HYPHENATED.length;
+  console.log(`name-guards: ALL PASS (${total} cases)`);
   process.exit(0);
 } else {
   console.log(`name-guards: ${fail} FAILURE(S)`);
