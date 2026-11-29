@@ -260,6 +260,88 @@ satisfies it and is just as wrong.
 
 ---
 
+## A decision only Brody can make: what does `players.team` MEAN?
+
+External verification against live ESPN rosters found **~35 players on active
+products whose team is not their current team**, worth roughly **$18,700 of EV**
+— LeBron James ($6,914, now a 76er not a Laker), Ja Morant ($2,134, Portland
+not Memphis), James Harden ($1,205, Cleveland not the Clippers), Dexter
+Lawrence II ($1,072, Cincinnati not the Giants).
+
+**I did not change any of them, and I think changing them would be wrong.**
+
+Every active product is a *past-season checklist*. And in a real break, cards
+are assigned by **the team printed on the card** — you buy the Lakers slot, you
+get the Lakers cards that were pulled. A 2025-26 Topps Chrome LeBron shows him
+as a Laker, so the breaker hands it to whoever bought the Lakers. Repointing him
+to Philadelphia would send his EV to a slot that will never receive his card.
+
+So for slot pricing, **checklist-team is the correct semantic**, and those 35
+rows are right as they stand.
+
+### Why the franchise normalization was still correct
+
+These two cases look alike and are not:
+
+| Case | Both slots exist in a modern break? | Correct action |
+|---|---|---|
+| **Relocation** — Warren Moon "Houston Oilers" | **No.** No breaker sells an Oilers slot; the franchise is the Titans. The card had nowhere to land. | Normalize ✅ (done) |
+| **Transfer** — LeBron "Lakers" → 76ers | **Yes.** Both are live slots, and the card says Lakers. | Leave ✅ (done — i.e. nothing) |
+
+The distinction is whether the old label still names a buyable slot. That is
+why tonight's franchise work stands and the roster "corrections" must not be
+applied.
+
+**Where this does need a decision:** `2025-26 Bowman Basketball Sapphire` is a
+college/NIL set, so AJ Dybantsa is listed as `BYU` ($1,857). Is the slot "BYU"
+or "Washington Wizards"? Checklist-team says BYU and is probably right, but a
+breaker selling an NBA-team board would disagree. Worth 10 minutes with Kyle.
+
+### What external verification *did* confirm
+
+- **All ten franchise lineages correct**, including the one I flagged:
+  Baltimore Colts → **Indianapolis**, not the Ravens. The Colts relocated in
+  1984; the Ravens are the relocated Browns, and the 1996 settlement left the
+  Browns' name and history in Cleveland. Two different franchises.
+- **"Athletics" with no city is correct** for 2026. The club is explicit about
+  it. Caveat worth knowing: eBay/marketplace titles still say "Oakland
+  Athletics", so resale metadata is not a safe normalization source.
+- **MLB data is the cleanest sport** — every spot-check correct, including the
+  three that looked suspicious (Murakami → White Sox, Okamoto → Blue Jays,
+  Imai → Astros are all real 2026 signings).
+- **Phoenix Coyotes → Utah is NOT a clean lineage** and I was right to leave it:
+  the NHL made the Coyotes *inactive* in 2024 and granted Utah a **new**
+  franchise; Meruelo kept the Coyotes' name, history and IP. Mapping them is a
+  product decision, not a factual correction.
+
+### Merge directions that would lose data if done naively
+
+In three accent pairs the **wrong** spelling holds the valuable row, so
+"keep the accented one" is the wrong rule:
+
+| Keep | Drop | Trap |
+|---|---|---|
+| Jesús Made | Jesus Made | the **unaccented** row holds `prospect_rank = 1` |
+| Luis Peña | Luis Pena | the **unaccented** row holds `prospect_rank = 16` |
+| Nikola Jokić | Nikola Jokic | the **unaccented** row holds the higher EV ($747 vs $325) |
+
+Also: `Egor Dёmin` contains a **Cyrillic ё (U+0451)** spliced into a Latin
+name — definitively corruption, and invisible to any Latin-only accent fold.
+
+### Prospect ranks are one full revision stale
+
+`prospect_rank_updated_at = 2026-06-14` on every ranked row; MLB Pipeline has
+since published a complete post-Draft refresh. **Jesús Made at #1 is confirmed
+correct.** But Franklin Arias is ranked 10 here and 3 at Pipeline, and **Colt
+Emerson has graduated to MLB and should carry no rank at all**.
+
+I did **not** edit any rank. The verification could only read Pipeline's top 10
+(the full list is JS-rendered), and `prospect_rank_enabled` is ON and feeds
+pricing — hand-editing from a partial read is exactly the kind of guess that
+started this whole audit. It needs a proper re-import.
+
+---
+
 ## The QA point, which outlasts this cleanup
 
 Every defect above was silent. Nothing failed, nothing logged, nothing alerted
