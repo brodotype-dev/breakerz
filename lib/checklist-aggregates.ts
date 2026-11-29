@@ -221,10 +221,32 @@ function repairShoutedCaps(name: string): string {
 const AMBIGUOUS_CAPS_PREFIX = /^(MC|MAC|DE|DA|LA|LE|VAN|VON|O)/;
 
 function repairToken(token: string): string {
-  // Mixed case — the capital positions are known, so a 3+ run is recoverable:
-  // "DeMAR" -> "DeMar", "McMILLER" -> "McMiller".
+  // Mixed case — a 3+ caps run is recoverable ONLY when it starts after the
+  // first character, because then the token's own leading capital tells us
+  // where the word begins: "DeMAR" -> "DeMar", "McMILLER" -> "McMiller".
+  //
+  // A run anchored at index 0 is NOT recoverable and must be left alone. In
+  // "LAVine" the real casing is "LaVine" (a capital V mid-token), and
+  // lowercasing the run yields "Lavine" — which is a DIFFERENT wrong
+  // spelling, not a repair. Zach LaVine already has three rows in `players`
+  // (`Zach LaVine`, `Zach Lavine`, `Zach LAVine`), so getting this wrong
+  // consolidates the corrupted row onto the wrong twin and strands the
+  // correct one. Same shape would fork "LAMelo Ball" into "Lamelo Ball".
+  //
+  // The (?<=.) lookbehind is the whole fix: a run must be preceded by at
+  // least one character to be touched.
+  //
+  // Also skip roman numerals anywhere in the token. Space-splitting means a
+  // slash-joined row like "Golden Tate III/Golden Tate III" arrives as the
+  // single token "III/Golden", which contains a lowercase letter and so
+  // reaches this branch; without the guard "III" becomes "Iii".
   if (/[a-z]/.test(token)) {
-    return token.replace(/\p{Lu}{3,}/gu, run => run[0] + run.slice(1).toLowerCase());
+    return token.replace(/(?<=.)\p{Lu}{3,}/gu, (run, offset: number) => {
+      // Don't touch a roman-numeral suffix that happens to sit mid-token.
+      const before = token[offset - 1];
+      if (/^[IVXL]+$/.test(run) && (before === ' ' || before === '/' || before === '-')) return run;
+      return run[0] + run.slice(1).toLowerCase();
+    });
   }
   // Fully shouted token. Only safe when there's no hidden internal capital to
   // reconstruct, and only past 3 letters so "II", "JR.", "III" survive.

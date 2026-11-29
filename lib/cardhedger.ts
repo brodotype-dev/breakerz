@@ -899,13 +899,65 @@ export function deriveEvLegs(
   midPrice: number | null,
   highPrice: number | null,
 ): { evLow: number; evMid: number; evHigh: number } {
+  // Police the CENTRE too, not just the wings.
+  //
+  // The first version of this function discarded an implausible low or high
+  // and trusted midPrice unconditionally. That asymmetry let a different
+  // fabricated number straight through: CardHedger returned `psa9 = exactly
+  // 5000` on nine of Maxime Raynaud's cards — every psa9=5000 row in the
+  // entire 157k-row cache is him — against a raw of $2.99 and a PSA 10 of
+  // $32.10. His EV became 15.3% of a $4,632 case on one rookie, and because
+  // low <= mid <= high still held, nothing flagged it.
+  //
+  // A real PSA 9 carries a grading premium over raw, and can exceed a stale
+  // or thin PSA 10, so neither comparison alone is evidence. But a PSA 9 that
+  // is >20x its OWN raw AND >20x its OWN PSA 10 is not a market — it is a
+  // mis-parsed sale. The AND is what makes this safe: both independent
+  // references have to disagree with it before we throw it away.
+  const MID_OUTLIER_RATIO = 20;
+  const midIsFabricated =
+    midPrice != null && midPrice > 0 &&
+    rawPrice != null && rawPrice > 0 &&
+    highPrice != null && highPrice > 0 &&
+    midPrice > rawPrice * MID_OUTLIER_RATIO &&
+    midPrice > highPrice * MID_OUTLIER_RATIO;
+
+  if (midIsFabricated) midPrice = null;
+
   const evMid = midPrice ?? rawPrice ?? 0;
 
-  const rawUsable = rawPrice != null && rawPrice > 0 && (evMid <= 0 || rawPrice <= evMid);
-  const highUsable = highPrice != null && highPrice > 0 && highPrice >= evMid;
+  // A leg that merely CROSSES the centre is not automatically a bad comp.
+  // Measured over ch_price_cache: raw > psa9 on 6,736 of 70,082 cards (9.6%)
+  // and psa10 < psa9 on 7,641 of 107,329 (7.1%) — far too common to all be
+  // typos. Where the two legs are within ~20% of each other it is a real
+  // market state: heavy graded supply with thin raw comps, or a stale PSA 10.
+  // So only a leg that crosses the centre by a WIDE margin is discarded; a
+  // near-miss is clamped to the centre, which keeps the observed number's
+  // information without breaking the invariant.
+  const NEAR_MISS = 2;
 
-  let evLow = rawUsable ? rawPrice! : Math.round(evMid * 0.35);
-  let evHigh = highUsable ? highPrice! : Math.round(evMid * 2.5);
+  let evLow: number;
+  if (rawPrice != null && rawPrice > 0) {
+    // Raw far above its own PSA 9 is a bad comp; substituting the multiplier
+    // moves DOWN, which is the conservative direction.
+    evLow = rawPrice > evMid * NEAR_MISS ? Math.round(evMid * 0.35) : rawPrice;
+  } else {
+    evLow = Math.round(evMid * 0.35);
+  }
+
+  let evHigh: number;
+  if (highPrice != null && highPrice > 0) {
+    // When an observed PSA 10 sits below the centre, do NOT substitute
+    // 2.5 x mid: that replaces a real observed price with a larger invented
+    // one (median +$111 across 7,641 cards), which is fabricating upward on
+    // the exact surface -- "Upside" on the player table, and the EV/Upside
+    // pair fed into the written break advice -- where an inflated number is
+    // most persuasive. Clamp to the centre instead: we have no credible
+    // evidence of upside above mid, and saying so is honest.
+    evHigh = highPrice < evMid ? evMid : highPrice;
+  } else {
+    evHigh = Math.round(evMid * 2.5);
+  }
 
   // Belt and braces: the invariant holds even if a caller hands us something
   // the rules above didn't anticipate.
@@ -970,13 +1022,15 @@ export async function computeLiveEV(cardId: string): Promise<{ evLow: number; ev
     ? compPrices[Math.floor(compPrices.length / 2)]
     : null;
 
-  const evMid  = midPrice  ?? compMedian ?? rawPrice ?? 0;
-  const evLow  = rawPrice  ?? Math.round(evMid * 0.35);
-  const evHigh = highPrice ?? Math.round(evMid * 2.5);
-
-  return {
-    evLow:  Math.round(evLow),
-    evMid:  Math.round(evMid),
-    evHigh: Math.round(evHigh),
-  };
+  // This site was missed when deriveEvLegs landed, despite that commit
+  // claiming "every assembly site" — it was not. computeLiveEV writes into
+  // pricing_cache on the NON-HYDRATED rung (lib/pricing-refresh.ts and
+  // lib/analysis.ts), i.e. exactly the players with no variant coverage,
+  // which is also the population the 2026-11-20 coverage guard cannot
+  // protect. The Stephen Curry defect class stayed reachable here.
+  //
+  // Note evMid can come from compMedian while evLow comes from rawPrice —
+  // two independent sources with nothing ordering them, which is the same
+  // shape of bug.
+  return deriveEvLegs(rawPrice, midPrice ?? compMedian, highPrice);
 }

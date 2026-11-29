@@ -66,6 +66,17 @@ const REPAIR_CAPS: Array<[string, string]> = [
   // Ambiguous caps prefix: "MCDAVID" could be McDavid or Mcdavid. Guessing
   // trades one duplicate for another, so it is left for the duplicate report.
   ['Connor MCDAVID', 'Connor MCDAVID'],
+  // A caps run ANCHORED AT INDEX 0 is unrecoverable and must be left alone.
+  // "LAVine" is really "LaVine" (capital V mid-token); lowercasing the run
+  // gives "Lavine", a DIFFERENT wrong spelling. Zach LaVine already has three
+  // rows in `players`, so repairing onto the wrong twin strands the right one.
+  ['Zach LAVine', 'Zach LAVine'],
+  ['LAMelo Ball', 'LAMelo Ball'],
+  ['DeAndre AYTON', 'DeAndre Ayton'],
+  // Slash-joined rows arrive as one token ("III/Golden") after space-split,
+  // so the roman-numeral guard has to work mid-token too.
+  ['Golden Tate III/Golden Tate III', 'Golden Tate III/Golden Tate III'],
+  ['Kenneth Walker III/Kenneth Walker III', 'Kenneth Walker III/Kenneth Walker III'],
 ];
 
 // Mangled real people. These must NOT be rejected — skipping them at import
