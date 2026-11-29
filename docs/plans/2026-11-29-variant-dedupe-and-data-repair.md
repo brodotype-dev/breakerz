@@ -99,31 +99,81 @@ Delete excess rows on the key
 `(player_product_id, variant_name, card_number, cardhedger_card_id)`,
 keeping the oldest row per key.
 
-**The key is deliberately the strictest of the three available**, and this is a
-judgement call worth understanding:
+> ### ⚠️ The key below was WRONG. Corrected after independent verification.
+>
+> `(pp, variant_name, card_number, cardhedger_card_id)` **destroys 2,460 real
+> rows on O-Pee-Chee Platinum Hockey.** Every OPC row has
+> `cardhedger_card_id IS NULL`, and `GROUP BY` treats NULLs as equal, so the
+> base card and its /50 and /199 parallels — all named `Base` with the same
+> card number, distinguished *only* by `print_run` — collapse into one row:
+>
+> ```
+> variant_name='Base', card_number='E-191', print_run=NULL   ← base
+> variant_name='Base', card_number='E-191', print_run=50     ← /50 parallel
+> variant_name='Base', card_number='E-191', print_run=199    ← /199 parallel
+> ```
+>
+> Invisible today because OPC is pre-release with no CH-matched variants. The
+> loss would have surfaced silently the day it went live, unrecoverable.
+>
+> **Corrected key: add `print_run`.** OPC excess drops 3,984 → 1,524 and
+> *every other product is unchanged*. Verified.
+>
+> Adding `match_tier` as well takes Cosmic Chrome's excess to **0**, which
+> proves its 199 "duplicates" are not identical rows at all: they are
+> two-writer provenance pairs, `ch-native` (confidence 1.0) from
+> `variants-from-catalog` and `exact-variant` (0.98) from the
+> `match-cardhedger` admin pass, with no unique constraint to stop either.
+> My "identical in every meaningful field" claim was wrong — they differ in
+> `match_tier`, which the admin product page reads. Deleting arbitrarily picks
+> a provenance tier, so the delete must choose deliberately.
 
 | Key | Excess rows | What the extra rows are |
 |---|---|---|
-| `(pp, variant_name, card_number)` | 40,189 | includes same name+number against **different** CH cards — the Murakami collision class, genuinely distinct cards |
-| `(pp, cardhedger_card_id)` | 36,209 | includes **26 distinct parallels sharing one CH card** — a real mis-binding, but not a duplicate |
-| **`(pp, name, number, card_id)`** | **34,200** | identical in every meaningful field — unambiguously the same row twice |
+| `(pp, variant_name, card_number)` | 40,189 | includes same name+number against **different** CH cards — genuinely distinct cards |
+| `(pp, cardhedger_card_id)` | 36,209 | includes 26 distinct parallels sharing one CH card — a real mis-binding, not a duplicate |
+| `(pp, name, number, card_id)` | 34,200 | **destroys 2,460 real OPC parallels** — do not use |
+| **`(pp, name, number, card_id, print_run)`** | **31,740** | the correct key |
 
-Using a looser key would delete rows that are not duplicates. The ~6,000-row
-gap between the keys is a **separate defect** (parallels bound to the wrong CH
-card) and needs its own decision, not a silent deletion tonight.
+**And a unique index must land in the same migration**, or the duplicates
+return on the next hydrate + match cycle. That is what created them.
 
 ---
 
-## Expected future state
+## Measured future state
 
-EV moves for 595 slot-eligible players across 3 active products. Direction is
-**not** assumed — a subagent is computing the per-product before/after
-independently, because a systematic one-way shift would mean our prices have
-been *biased* rather than merely noisy, and that is a different and worse
-finding than "some numbers were off".
+Independently verified (the agent proposing a change is the wrong one to
+confirm it). The headline is that **the dedupe is nearly a no-op on the live
+surface**, and much smaller than the raw row count suggests:
 
-Verification deliberately delegated rather than self-reported: the agent that
-proposes a change is the wrong one to confirm it.
+| Product | Excess rows | With a CH id | Players whose EV moves | Mean Δ | Max Δ |
+|---|---|---|---|---|---|
+| 2025-26 Topps Cosmic Chrome® Basketball | 199 | 199 | **145** | $4.93 | $128 |
+| O-Pee-Chee Platinum Hockey | 3,984 | **0** | 0 | — | — |
+| 2026 Bowman Sapphire Baseball | 150 | **0** | 0 | — | — |
+| the other 8 active products | 0 | 0 | 0 | $0 | $0 |
+
+~30,000 of the excess rows sit on **inactive** products. Nobody sees them.
+
+**The direction is systematically one way: EV goes UP, 128 players up vs 17
+down, mean +3.78%.** Our prices on that product have been biased *low*, not
+merely noisy. The cause is exact — every duplicate on Cosmic Chrome is the
+`Base` variant doubled, on all 199 players, and nothing else. Base is the
+cheapest card in the pool, so double-weighting it drags every mean down.
+
+Slot impact at a 1-case hobby reference: **one team moves more than 5%**
+(Sacramento Kings, −5.68%). 26 of 31 teams move up slightly.
+
+### But do not bank the +3.78% as an improvement
+
+Every variant on Cosmic Chrome has `sets = 1` and `print_run = NULL`,
+including `SuperFractor` — a true 1/1. So the `print_run > 1` guard in
+`lib/pricing-refresh.ts` is **inert on this product**, and the EV is an
+unweighted mean treating a Base (hobby_odds 764) and a 1/1 as equally likely.
+The duplicated Base was accidentally nudging weight *toward* the card a
+breaker actually pulls. Removing it is internally more consistent but
+directionally *away* from a pull-weighted expectation. The real bug there is
+the unpopulated `sets`/`print_run`, not the duplicates.
 
 ---
 
@@ -153,6 +203,39 @@ re-inserting from the archive and re-running the refresh.
    `player_products` and would otherwise fold two already-duplicated sets
    together.
 4. **Refresh pricing** on affected products, then diff against the snapshot.
+
+---
+
+## The bigger finding: the dedupe is not the main distortion
+
+On the one active product the dedupe touches, the **duplicates are worth
++3.78%. One fabricated CardHedger price is worth 15.3% of the entire case.**
+
+`ch_price_cache` has nine rows with `psa9_price` of **exactly 5000**. All nine
+belong to **Maxime Raynaud** — every psa9=5000 row in the 157,026-row cache is
+the same rookie. His Base card reads:
+
+```
+raw $2.99   ·   psa9 $5,000   ·   psa10 $32.10
+```
+
+Ten of his 17 priced variants carry `ev_mid = $5,000`, giving him an EV of
+$2,950 — **15.3% of a $4,632 case on one player**, and single-handedly causing
+the Kings' −5.68% slot move. Same shape on **James Harden**: raw $2.47 / psa9
+$1,785.50 / psa10 $21.65, EV $1,205, 6.25% of the case.
+
+`deriveEvLegs` did not catch it, and the reason is instructive: it policed the
+**wings and trusted the centre**. For Raynaud, `highUsable` failed and
+`rawUsable` passed, so `low <= mid <= high` held perfectly around a fabricated
+middle. Exactly the Curry failure, in the one leg the clamp wasn't watching.
+
+**Fixed 2026-11-29**: a `psa9` more than 20× its own raw *and* more than 20× its
+own PSA 10 is discarded. The AND matters — a grading premium over raw is normal,
+and exceeding a thin PSA 10 is normal; only both at once is impossible.
+
+The lesson generalises past this bug: **an invariant that holds is not evidence
+the number is right.** Curry violated the ordering and got caught. Raynaud
+satisfies it and is just as wrong.
 
 ---
 
