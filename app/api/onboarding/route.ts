@@ -35,6 +35,7 @@ export async function PUT(req: NextRequest) {
       collecting_eras,
       primary_platform,
       monthly_spend,
+      runs_breaks,
       referral_source,
       best_pull,
       accept_terms,
@@ -64,6 +65,13 @@ export async function PUT(req: NextRequest) {
     }
     if (!VALID_REFERRAL.includes(referral_source)) {
       return NextResponse.json({ error: 'Invalid referral_source' }, { status: 400 });
+    }
+    // Accept only a real boolean. `false` ("I buy into breaks") is a valid
+    // answer, so a truthy check would silently discard half the responses;
+    // anything else (missing, null, a string) is stored as NULL = never asked,
+    // which readers must treat as "show the buyer view".
+    if (runs_breaks !== undefined && runs_breaks !== null && typeof runs_breaks !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid runs_breaks' }, { status: 400 });
     }
 
     const cleanEras = Array.isArray(collecting_eras)
@@ -110,6 +118,7 @@ export async function PUT(req: NextRequest) {
         collecting_eras: cleanEras,
         primary_platform,
         monthly_spend,
+        runs_breaks: typeof runs_breaks === 'boolean' ? runs_breaks : null,
         referral_source,
         best_pull: best_pull ? String(best_pull).trim().slice(0, 500) : null,
         onboarding_completed_at: new Date().toISOString(),
