@@ -182,18 +182,95 @@ const POST_NAME_CONFIG = new Set([
  * span it occupies? Order-insensitive (retail copy reorders freely —
  * "Baseball Sapphire Edition" vs "Sapphire Baseball"), but gap-sensitive.
  */
+/**
+ * Every minimal window of `titleTokens` that contains at least one occurrence
+ * of each core token, shortest first.
+ *
+ * Why not just `indexOf` each token and take min/max: `indexOf` returns the
+ * FIRST occurrence, and a token can legitimately appear twice. Break
+ * storefronts prefix their titles with the sport —
+ *
+ *   "Baseball Break 1056 - 2026 Bowman Chrome Baseball Hobby 12 Box ..."
+ *
+ * — so for core [bowman, chrome, baseball] the first "baseball" is index 0,
+ * the span becomes 0..5, and "break" plus the listing number land inside it
+ * as intruders. Every title from that shop failed on this, which made the
+ * whole source permanently unmatchable no matter what we onboarded.
+ *
+ * Standard minimum-window sweep. Titles are a couple of dozen tokens and
+ * cores are a handful, so the cost is irrelevant.
+ */
+function minimalWindows(titleTokens: string[], core: string[]): Array<[number, number]> {
+  const need = new Set(core);
+  const hits: number[] = [];
+  for (let i = 0; i < titleTokens.length; i++) {
+    if (need.has(titleTokens[i])) hits.push(i);
+  }
+
+  const windows: Array<[number, number]> = [];
+  const have = new Map<string, number>();
+  let left = 0;
+  for (let right = 0; right < hits.length; right++) {
+    const tok = titleTokens[hits[right]];
+    have.set(tok, (have.get(tok) ?? 0) + 1);
+
+    while (have.size === need.size) {
+      windows.push([hits[left], hits[right]]);
+      const leftTok = titleTokens[hits[left]];
+      const n = (have.get(leftTok) ?? 0) - 1;
+      if (n === 0) have.delete(leftTok);
+      else have.set(leftTok, n);
+      left++;
+    }
+  }
+
+  // Shortest first: the tightest window is the one most likely to be the
+  // product name rather than an accidental spread across the whole title.
+  return windows.sort((a, b) => a[1] - a[0] - (b[1] - b[0]));
+}
+
 function checkSpan(titleTokens: string[], core: string[]): SpanCheck {
-  const positions: number[] = [];
   const coreSet = new Set(core);
 
   for (const token of core) {
-    const at = titleTokens.indexOf(token);
-    if (at === -1) return { ok: false, missing: token };
-    positions.push(at);
+    if (!titleTokens.includes(token)) return { ok: false, missing: token };
   }
 
-  const lo = Math.min(...positions);
-  const hi = Math.max(...positions);
+  const windows = minimalWindows(titleTokens, core);
+  if (windows.length === 0) return { ok: false, missing: core[0] };
+
+  let lastFailure: SpanCheck = { ok: false };
+  for (const [lo, hi] of windows) {
+    const result = inspectSpan(titleTokens, coreSet, lo, hi);
+    if (result.ok) return result;
+    lastFailure = result;
+  }
+  return lastFailure;
+}
+
+function inspectSpan(
+  titleTokens: string[],
+  coreSet: Set<string>,
+  lo: number,
+  hi: number,
+): SpanCheck {
+  // A two-product mixer is not this product.
+  //
+  //   "4x Case Break - 2026 Topps Pristine & Topps Chrome Baseball Hobby #1"
+  //
+  // normalizes "&" to "and", and the minimal window lands cleanly on
+  // "topps chrome baseball" — so nothing inside the span looks wrong. But the
+  // break is selling two products at once and its slot prices reflect both,
+  // so attributing them to either one alone is a false positive. Caught by
+  // the `and` abutting the window on either side, which also covers the
+  // reverse order ("Chrome Baseball and Pristine").
+  //
+  // An `and` INSIDE a product name is unaffected, because it is inside the
+  // span and SPAN_FILLER already allows it there ("Topps Allen and Ginter"
+  // matches as its own product, were we to carry it).
+  if (titleTokens[lo - 1] === 'and' || titleTokens[hi + 1] === 'and') {
+    return { ok: false, qualifier: 'and (multi-product mixer)' };
+  }
 
   for (let i = lo; i <= hi; i++) {
     const token = titleTokens[i];
