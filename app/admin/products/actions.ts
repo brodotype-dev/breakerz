@@ -44,7 +44,13 @@ export async function createProduct(formData: {
     .insert({
       ...formData,
       slug,
-      is_active: true,
+      // Honour an explicit is_active. This used to be a hard `true` AFTER the
+      // spread, which silently ignored the parameter in this function's own
+      // signature — every created product went live on the consumer Research
+      // grid immediately (the updateTag below pushes it there). That breaks
+      // the draft workflow docs/private-beta-scope.md depends on, and it is
+      // why "create from a coverage gap" has to be able to say false.
+      is_active: formData.is_active ?? true,
     })
     .select('id')
     .single();

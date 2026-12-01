@@ -16,6 +16,9 @@ async function getAllPlayerProducts(): Promise<{ product_id: string }[]> {
     const { data, error } = await supabaseAdmin
       .from('player_products')
       .select('product_id')
+      // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+      // page and silently drops others. Do not remove this .order().
+      .order('id')
       .range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;

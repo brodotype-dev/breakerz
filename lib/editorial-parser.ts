@@ -67,6 +67,9 @@ export async function parseEditorial(args: {
         .select('player:players!inner(id, name, team)')
         .eq('product_id', product.id)
         .eq('insert_only', false)
+        // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+        // page and silently drops others. Do not remove this .order().
+        .order('id')
         .range(from, from + PAGE - 1);
       if (error) {
         console.error('[editorial-parser] roster query failed:', error);
