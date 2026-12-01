@@ -170,42 +170,92 @@ export async function POST(req: NextRequest) {
   }
 
   // --- Step 5: Dedupe-aware insert ---
-  // Variants have no DB-level unique constraint (legacy schema; existing
-  // production rows include ~9k duplicates that aren't worth touching here).
-  // To make chunked imports + retries idempotent, query existing
-  // (variant_name, card_number) tuples for the player_products this batch
-  // touches, and skip rows that already exist. The lookup is bounded by
-  // the batch's player_product set, so it stays cheap on large products.
+  // The DB now enforces uniqueness on
+  //   (player_product_id, variant_name, card_number, cardhedger_card_id, print_run)
+  // through a UNIQUE NULLS NOT DISTINCT index, so this pre-filter is an
+  // optimization and no longer the only guarantee.
+  //
+  // Two bugs used to live in this block and together they produced the 31,740
+  // duplicate variant rows removed on 2026-11-30:
+  //
+  //   1. The existing-key read had NO pagination, so PostgREST's 1000-row cap
+  //      silently truncated it. 200 player_products of a hydrated product hold
+  //      far more than 1000 variants, so every variant past row 1000 looked
+  //      new and was re-inserted on each import. One O-Pee-Chee card ended up
+  //      with seven identical Base rows this way.
+  //   2. The key omitted print_run, which both hid real duplicates and skipped
+  //      the legitimate /50 and /199 parallels that share a name and number
+  //      with the base card.
+  const keyOf = (v: {
+    player_product_id: string;
+    variant_name: string;
+    card_number: string | null;
+    cardhedger_card_id: string | null;
+    print_run: number | null;
+  }) =>
+    [
+      v.player_product_id,
+      v.variant_name,
+      v.card_number ?? '',
+      v.cardhedger_card_id ?? '',
+      v.print_run ?? -1,
+    ].join('|');
+
   const ppIdsTouched = Array.from(new Set(variantRows.map(v => v.player_product_id)));
   const existingKeys = new Set<string>();
   if (ppIdsTouched.length > 0) {
     const PP_CHUNK = 200;
+    const PAGE = 1000;
     for (let i = 0; i < ppIdsTouched.length; i += PP_CHUNK) {
       const slice = ppIdsTouched.slice(i, i + PP_CHUNK);
-      const { data: existing, error: readErr } = await supabaseAdmin
-        .from('player_product_variants')
-        .select('player_product_id, variant_name, card_number')
-        .in('player_product_id', slice);
-      if (readErr) return NextResponse.json({ error: readErr.message }, { status: 500 });
-      for (const r of existing ?? []) {
-        existingKeys.add(`${r.player_product_id}|${r.variant_name}|${r.card_number ?? ''}`);
+      for (let offset = 0; ; offset += PAGE) {
+        const { data: existing, error: readErr } = await supabaseAdmin
+          .from('player_product_variants')
+          .select('player_product_id, variant_name, card_number, cardhedger_card_id, print_run')
+          .in('player_product_id', slice)
+          // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+          // page and silently drops others. Do not remove this .order().
+          .order('id')
+          .range(offset, offset + PAGE - 1);
+        if (readErr) return NextResponse.json({ error: readErr.message }, { status: 500 });
+        if (!existing || existing.length === 0) break;
+        for (const r of existing) {
+          existingKeys.add(
+            keyOf(r as unknown as Parameters<typeof keyOf>[0]),
+          );
+        }
+        if (existing.length < PAGE) break;
       }
     }
   }
-  const newVariantRows = variantRows.filter(
-    v => !existingKeys.has(`${v.player_product_id}|${v.variant_name}|${v.card_number ?? ''}`),
-  );
+
+  // Filter against the DB *and* against rows already accepted from this batch:
+  // a checklist that lists the same card twice would otherwise insert it twice
+  // in a single run, before any DB constraint got a say.
+  const seenInBatch = new Set<string>();
+  const newVariantRows = variantRows.filter(v => {
+    const k = keyOf(v);
+    if (existingKeys.has(k) || seenInBatch.has(k)) return false;
+    seenInBatch.add(k);
+    return true;
+  });
 
   // Insert in chunks of 500 to stay within Supabase limits
   const CHUNK_SIZE = 500;
   let variantsCreated = 0;
   for (let i = 0; i < newVariantRows.length; i += CHUNK_SIZE) {
     const chunk = newVariantRows.slice(i, i + CHUNK_SIZE);
-    const { error: variantErr } = await supabaseAdmin
+    // Conflict-tolerant: the unique index is the real guarantee, and a
+    // concurrent import or a residual duplicate must not 500 the admin flow.
+    const { error: variantErr, count } = await supabaseAdmin
       .from('player_product_variants')
-      .insert(chunk);
+      .upsert(chunk, {
+        onConflict: 'player_product_id,variant_name,card_number,cardhedger_card_id,print_run',
+        ignoreDuplicates: true,
+        count: 'exact',
+      });
     if (variantErr) return NextResponse.json({ error: variantErr.message }, { status: 500 });
-    variantsCreated += chunk.length;
+    variantsCreated += count ?? chunk.length;
   }
 
   return NextResponse.json({
