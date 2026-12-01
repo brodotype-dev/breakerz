@@ -17,6 +17,14 @@ const CRON_LABELS: Record<string, { label: string; schedule: string }> = {
   '/api/cron/refresh-ch-catalogs':     { label: 'Catalog Refresh',          schedule: 'Sun 1 AM UTC weekly' },
   '/api/cron/update-scores':           { label: 'C-Score Update',           schedule: '5 AM UTC daily' },
   '/api/cron/refresh-dormant-pricing': { label: 'Dormant Pricing Refresh',  schedule: '7 AM UTC, 1st + 15th' },
+  // The invariant check is listed FIRST among the newer entries on purpose: it
+  // is the one whose silence is most dangerous, because a check that stopped
+  // running looks exactly like a codebase with no problems.
+  '/api/cron/verify-invariants':       { label: 'Data Invariants',          schedule: '7:15 AM UTC daily' },
+  '/api/cron/refresh-break-feed':      { label: 'Break Feed',               schedule: '9 AM UTC daily' },
+  '/api/cron/refresh-ch-additions':    { label: 'CardHedger Additions',     schedule: '2:30 AM UTC daily' },
+  '/api/cron/refresh-tracked-sources': { label: 'Tracked Sources',          schedule: '8 AM UTC daily' },
+  '/api/cron/refresh-waxstat-pricing': { label: 'WaxStat Box Pricing',      schedule: 'Sun 4 AM UTC weekly' },
 };
 const CRON_ORDER = Object.keys(CRON_LABELS);
 
@@ -95,6 +103,7 @@ export default async function CronStatusPanel() {
           const staleHours =
             path === '/api/cron/refresh-dormant-pricing' ? 17 * 24 :
             path === '/api/cron/refresh-ch-catalogs' ? 8 * 24 :
+            path === '/api/cron/refresh-waxstat-pricing' ? 8 * 24 :
             26;
           const successAgeMs = lastSuccess ? Date.now() - new Date(lastSuccess.started_at).getTime() : Infinity;
           const isStale = successAgeMs > staleHours * 3600_000;
