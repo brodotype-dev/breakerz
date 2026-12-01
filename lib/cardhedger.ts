@@ -938,9 +938,16 @@ export function deriveEvLegs(
 
   let evLow: number;
   if (rawPrice != null && rawPrice > 0) {
-    // Raw far above its own PSA 9 is a bad comp; substituting the multiplier
-    // moves DOWN, which is the conservative direction.
-    evLow = rawPrice > evMid * NEAR_MISS ? Math.round(evMid * 0.35) : rawPrice;
+    // Symmetric with the evHigh branch below, and for the same reason. The
+    // earlier version substituted 0.35 x mid whenever raw sat far above the
+    // centre, on the grounds that moving DOWN is conservative. That is the
+    // same fabrication evHigh refuses, pointed the other way: raw $100 with a
+    // PSA 9 of $40 rendered EV Low $14, under a tooltip that calls it the
+    // ungraded sale price. Conservative is not the same as honest, and a
+    // discarded observation is discarded whichever way it moves the number.
+    // Clamp to the centre instead -- it keeps the observation's information
+    // and still satisfies low <= mid.
+    evLow = Math.min(rawPrice, evMid);
   } else {
     evLow = Math.round(evMid * 0.35);
   }

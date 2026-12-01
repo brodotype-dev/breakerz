@@ -30,7 +30,28 @@
  * future cron — and so adding it required no generic SQL-executor RPC, which
  * would have been an arbitrary-query surface even service-role-only.
  */
-import { supabaseAdmin } from '../lib/supabase';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// lib/supabase reads process.env at MODULE scope, so .env.local has to be in
+// place before it loads. A static import would hoist above this and the
+// documented `npx tsx scripts/verify-data-invariants.ts` would throw
+// "supabaseUrl is required" before main() ever ran — which it did, until this
+// was caught in review on 2026-12-01. Hence the dynamic import inside main().
+//
+// Parsed by hand rather than with dotenv because dotenv is not a dependency of
+// this repo; this matches the pattern in scripts/drive-rematch.mjs.
+function loadEnvLocal(): void {
+  const file = path.join(process.cwd(), '.env.local');
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
+    if (!m) continue;
+    const [, key, raw] = m;
+    if (process.env[key]) continue; // a real env var always wins
+    process.env[key] = raw.trim().replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
 
 interface InvariantRow {
   invariant: string;
@@ -41,6 +62,31 @@ interface InvariantRow {
 
 async function main() {
   const asJson = process.argv.includes('--json');
+
+  loadEnvLocal();
+
+  // Preflight with a readable message. lib/supabase constructs its client at
+  // module scope, so without this the operator gets a @supabase/supabase-js
+  // stack trace ("supabaseKey is required") instead of being told which
+  // variable is missing and how to populate it. Worktrees routinely have a
+  // blank SUPABASE_SERVICE_ROLE_KEY — see CLAUDE.md gotcha #9 on env sprawl.
+  const present = (k: string) => (process.env[k] ?? '').trim().length > 0;
+  const missing: string[] = [];
+  // Either URL var satisfies the URL requirement — the Supabase Vercel
+  // integration injects both, and lib/supabase falls back across them.
+  if (!present('NEXT_PUBLIC_SUPABASE_URL') && !present('SUPABASE_URL')) {
+    missing.push('NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL)');
+  }
+  if (!present('SUPABASE_SERVICE_ROLE_KEY')) missing.push('SUPABASE_SERVICE_ROLE_KEY');
+  if (missing.length > 0) {
+    console.error(`Missing required env: ${missing.join(', ')}`);
+    console.error('This script talks to prod through the service role.');
+    console.error('Populate .env.local, then re-run:');
+    console.error('  vercel env pull .env.local');
+    process.exit(2);
+  }
+
+  const { supabaseAdmin } = await import('../lib/supabase');
 
   const { data, error } = await supabaseAdmin.rpc('check_data_invariants');
   if (error) {

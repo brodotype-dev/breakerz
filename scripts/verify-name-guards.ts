@@ -44,6 +44,13 @@ const REJECT = [
   // Lowercase tail — slipped past the caps-only suffix and was live in a slot
   // at $8 on 2025-26 Topps 3 Basketball.
   'TP-Td', 'SG-Jb',
+  // MIXED-CASE codes. These are the cases the all-caps spellings above cannot
+  // cover: a code carrying a lowercase letter does NOT short-circuit at
+  // repairShoutedCaps' `!/[a-z]/` guard, so it reaches the caps repair, which
+  // rewrote "90CAS-Do" to "90Cas-Do" — no longer matching the caps-only
+  // prefix in CARD_SUBSET_CODE_RE, and so admitted as a player. Caught in
+  // review 2026-12-01; the whole-name guard in repairShoutedCaps is the fix.
+  '90CAS-Do', 'MLMDA2-Xy', 'TFAP2-Ab', 'HLAR2-Dj',
 ];
 
 // Hyphenated REAL names, the false-positive guard for CARD_SUBSET_CODE_RE.
@@ -77,6 +84,22 @@ const REPAIR_CAPS: Array<[string, string]> = [
   // so the roman-numeral guard has to work mid-token too.
   ['Golden Tate III/Golden Tate III', 'Golden Tate III/Golden Tate III'],
   ['Kenneth Walker III/Kenneth Walker III', 'Kenneth Walker III/Kenneth Walker III'],
+  // Capitals after a hyphen or apostrophe must survive. The all-caps branch
+  // used to lowercase everything past index 0, producing "Smith-njigba" and
+  // "Ja'marr" — which forks a NEW duplicate identity instead of consolidating
+  // one, the exact harm these guards exist to prevent. Caught in review
+  // 2026-12-01.
+  ['Jaxon SMITH-NJIGBA', 'Jaxon Smith-Njigba'],
+  ["JA'MARR Chase", "Ja'Marr Chase"],
+  // "O" is only an ambiguous caps prefix WITH an apostrophe (O'Brien). A bare
+  // leading O has no hidden internal capital, so OHTANI is recoverable and was
+  // being skipped for nothing.
+  ['Shohei OHTANI', 'Shohei Ohtani'],
+  // An apostrophe fixes where the next capital goes, so this is deterministic
+  // rather than ambiguous — which is why "O" was removed from
+  // AMBIGUOUS_CAPS_PREFIX rather than extended to "O'".
+  ["Kevin O'CONNELL", "Kevin O'Connell"],
+  ["Shaquille O'NEAL", "Shaquille O'Neal"],
 ];
 
 // Mangled real people. These must NOT be rejected — skipping them at import

@@ -186,18 +186,35 @@ export async function POST(req: NextRequest) {
   //   2. The key omitted print_run, which both hid real duplicates and skipped
   //      the legitimate /50 and /199 parallels that share a name and number
   //      with the base card.
+  // DO NOT ADD cardhedger_card_id TO THIS KEY. It is deliberately absent, and
+  // adding it to "match the unique index" is a regression that was shipped and
+  // caught in review on 2026-12-01:
+  //
+  //   the importer always writes cardhedger_card_id = null, so once a CH match
+  //   pass annotates a row, a key containing that column no longer recognizes
+  //   it. Re-importing the same checklist then inserts an unmatched twin of
+  //   every matched variant, and the UNIQUE NULLS NOT DISTINCT index permits it
+  //   because NULL is not the card id. Measured blast radius at the time:
+  //   36,970 of 36,970 rows on 2025 Topps Chrome Football, >105,000 across the
+  //   six largest active products -- more than triple the 31,740 the dedupe
+  //   had just removed.
+  //
+  // The importer's notion of identity is the PHYSICAL CARD: player_product,
+  // variant name, card number, print run. cardhedger_card_id is a later
+  // annotation applied by matching, not part of a card's identity at import
+  // time. The index is intentionally stricter than this key; the upsert below
+  // is conflict-tolerant so the difference degrades to a skipped row, never a
+  // 500.
   const keyOf = (v: {
     player_product_id: string;
     variant_name: string;
     card_number: string | null;
-    cardhedger_card_id: string | null;
     print_run: number | null;
   }) =>
     [
       v.player_product_id,
       v.variant_name,
       v.card_number ?? '',
-      v.cardhedger_card_id ?? '',
       v.print_run ?? -1,
     ].join('|');
 
@@ -211,7 +228,7 @@ export async function POST(req: NextRequest) {
       for (let offset = 0; ; offset += PAGE) {
         const { data: existing, error: readErr } = await supabaseAdmin
           .from('player_product_variants')
-          .select('player_product_id, variant_name, card_number, cardhedger_card_id, print_run')
+          .select('player_product_id, variant_name, card_number, print_run')
           .in('player_product_id', slice)
           // Gotcha #14: .range() pagination without a stable sort repeats rows on one
           // page and silently drops others. Do not remove this .order().

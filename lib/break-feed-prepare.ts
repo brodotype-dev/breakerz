@@ -17,7 +17,17 @@
 import { findCanonicalSet } from './cardhedger-catalog';
 import { PRODUCT_LINES } from './product-lines';
 
-/** Shape accepted by createProduct() in app/admin/products/actions.ts. */
+/**
+ * Shape accepted by createProduct() in app/admin/products/actions.ts, with one
+ * DELIBERATE divergence: `sport_id` is nullable here and required there.
+ *
+ * That is not an oversight to paper over by loosening createProduct. A gap
+ * phrase scraped from a break title may not name a sport we carry, and the
+ * honest representation of "we could not infer it" is null plus an entry in
+ * `missing[]` — not a guessed sport that silently files the product under the
+ * wrong one. The create path must gate on `actionable`, which already requires
+ * a non-null sport id, and narrow the type there.
+ */
 export interface ProductDraft {
   name: string;
   year: string;

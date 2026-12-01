@@ -212,13 +212,25 @@ export function normalizePlayerName(name: string): string {
  */
 function repairShoutedCaps(name: string): string {
   if (!/[a-z]/.test(name)) return name; // all-caps strings are not ours to fix
+  // A card-subset code must survive repair UNTOUCHED. "90CAS-Do" carries a
+  // lowercase letter, so it reaches the mixed-case repair, which rewrites it
+  // to "90Cas-Do" -- and CARD_SUBSET_CODE_RE requires a caps-only prefix, so
+  // the repaired form no longer matches and the code leaks in as a player.
+  // Repair runs before isNonPlayerName, so this is the only thing between a
+  // mangled code and the roster.
+  //
+  // Checked against the WHOLE name rather than per token, because a real
+  // compound surname matches the same shape in isolation: guarding inside
+  // repairToken left "Jaxon SMITH-NJIGBA" shouted, since the token
+  // "SMITH-NJIGBA" looks exactly like a code. A code is always a lone token.
+  if (CARD_SUBSET_CODE_RE.test(name.trim())) return name;
   return name.split(' ').map(repairToken).join(' ');
 }
 
 /** Caps-prefix surnames whose internal capital is NOT recoverable from an
  *  all-caps token: "MCDAVID" could be McDavid or Mcdavid, and guessing wrong
  *  just trades one duplicate for another. Left alone for the duplicate report. */
-const AMBIGUOUS_CAPS_PREFIX = /^(MC|MAC|DE|DA|LA|LE|VAN|VON|O)/;
+const AMBIGUOUS_CAPS_PREFIX = /^(MC|MAC|DE|DA|LA|LE|VAN|VON)/;
 
 function repairToken(token: string): string {
   // Mixed case — a 3+ caps run is recoverable ONLY when it starts after the
@@ -254,7 +266,13 @@ function repairToken(token: string): string {
   if (letters.length < 4) return token;
   if (/^[IVXL]+$/.test(letters)) return token;          // roman numeral suffix
   if (AMBIGUOUS_CAPS_PREFIX.test(letters)) return token;
-  return token.charAt(0) + token.slice(1).toLowerCase();
+  // Re-capitalize after a hyphen or apostrophe. Lowercasing everything past
+  // index 0 destroys the second element of a compound name and forks a NEW
+  // duplicate identity rather than consolidating one: "SMITH-NJIGBA" became
+  // "Smith-njigba" and "JA'MARR" became "Ja'marr".
+  return token
+    .toLowerCase()
+    .replace(/(^|[-'\u2019])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
 }
 
 /**
