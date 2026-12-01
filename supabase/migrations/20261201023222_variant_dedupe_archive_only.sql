@@ -1,5 +1,7 @@
--- Remove 31,740 duplicate player_product_variants rows and make them
--- unrepeatable.
+-- STEP 1 of 2 (APPLIED 2026-12-01). Archive the 31,740 duplicate
+-- player_product_variants rows that step 2 removes. Additive only: nothing is
+-- deleted here and nothing is constrained yet, which is what lets the deletion
+-- be verified against a materialized list before it happens.
 --
 -- WHY THIS IS SAFE (verified on prod 2026-11-30, not assumed):
 -- The test was not "does the key look right" but "inside each would-be
@@ -41,7 +43,7 @@
 -- exactly -- a plain UNIQUE treats NULLs as distinct and would let every
 -- unmatched OPC row duplicate again.
 
--- 1. Archive every row about to be deleted, so this is reversible.
+-- Archive every row about to be deleted, so this is reversible.
 create table if not exists archive_variant_dupes_20261130 (
   like player_product_variants including defaults
 );
@@ -77,20 +79,7 @@ select id, player_product_id, variant_name, cardhedger_card_id, hobby_sets,
 from ranked
 where rn > 1;
 
--- 2. Delete exactly the archived rows -- no second evaluation of the window,
---    so the delete cannot disagree with the archive.
-delete from player_product_variants v
-where exists (
-  select 1 from archive_variant_dupes_20261130 a where a.id = v.id
-);
-
--- 3. Make it unrepeatable. NULLS NOT DISTINCT is load-bearing: see header.
-create unique index if not exists player_product_variants_identity_uniq
-  on player_product_variants (
-    player_product_id, variant_name, card_number, cardhedger_card_id, print_run
-  ) nulls not distinct;
-
--- 4. Gotcha #12: admin-only table, reachable only through supabaseAdmin.
+-- Gotcha #12: admin-only table, reachable only through supabaseAdmin.
 revoke all on archive_variant_dupes_20261130 from anon, authenticated;
 
 -- Gotcha #10: grants changed, so PostgREST's cached schema must be reloaded.
