@@ -19,7 +19,7 @@
  */
 
 import { supabaseAdmin } from '@/lib/supabase';
-import { computeLiveEV, searchAndComputeEV, get90DayPrices, batchPriceEstimate } from '@/lib/cardhedger';
+import { computeLiveEV, searchAndComputeEV, get90DayPrices, batchPriceEstimate, deriveEvLegs } from '@/lib/cardhedger';
 import { aggregatePlayerEV, type AnchorStrategy } from '@/lib/pricing-anchors';
 import { lifecycleEvMultiplier } from '@/lib/market-markup';
 import { isFeatureFlagEnabled, PROSPECT_RANK_FLAG } from '@/lib/feature-flags';
@@ -225,6 +225,9 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
         .select('id, player_product_id, cardhedger_card_id, variant_name, hobby_sets, bd_only_sets, jumbo_sets, hobby_odds, print_run')
         .in('player_product_id', slice)
         .not('cardhedger_card_id', 'is', null)
+        // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+        // page and silently drops others. Do not remove this .order().
+        .order('id')
         .range(offset, offset + PAGE - 1);
       if (vErr) throw vErr;
       if (!data || data.length === 0) break;
@@ -310,13 +313,10 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
           variantsSkippedAllNull++;
           continue;
         }
-        const evMid  = midPrice ?? 0;
-        const evLow  = rawPrice ?? Math.round(evMid * 0.35);
-        const evHigh = highPrice ?? Math.round(evMid * 2.5);
+        // deriveEvLegs enforces low <= mid <= high and discards an implausible
+        // grade rather than letting it through. See its doc comment.
         pricesOnly.set(r.cardhedger_card_id, {
-          evLow: Math.round(evLow),
-          evMid: Math.round(evMid),
-          evHigh: Math.round(evHigh),
+          ...deriveEvLegs(rawPrice, midPrice, highPrice),
           confidence: r.confidence ?? 0,
         });
         variantsFromCache++;
@@ -454,9 +454,6 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
       const rawPrice  = validRaw?.price  ?? null;
       const midPrice  = validPsa9?.price ?? rawPrice ?? null;
       const highPrice = validPsa10?.price ?? null;
-      const evMid  = midPrice ?? 0;
-      const evLow  = rawPrice ?? Math.round(evMid * 0.35);
-      const evHigh = highPrice ?? Math.round(evMid * 2.5);
 
       // Confidence: average across the grades that contributed real prices.
       // Falls to 0 only when all three were synthesized — but the early
@@ -466,10 +463,10 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
         ? contribs.reduce((sum, r) => sum + (r.confidence ?? 0), 0) / contribs.length
         : 0;
 
+      // deriveEvLegs enforces low <= mid <= high; keep this in sync with the
+      // cache-read path above, which calls the same helper.
       pricesOnly.set(cardId, {
-        evLow: Math.round(evLow),
-        evMid: Math.round(evMid),
-        evHigh: Math.round(evHigh),
+        ...deriveEvLegs(rawPrice, midPrice, highPrice),
         confidence,
       });
       variantsNewlyFetched++;
