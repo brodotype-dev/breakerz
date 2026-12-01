@@ -290,13 +290,18 @@ Supabase Vercel integration injects both `NEXT_PUBLIC_SUPABASE_URL` and `SUPABAS
 or bulk data change: read [docs/data-semantics.md](./docs/data-semantics.md), then
 run `npx tsx scripts/verify-data-invariants.ts`.**
 
-Six rules live there, none inferable from the schema, each from a real defect:
+Eight rules live there, none inferable from the schema, each from a real defect:
 `players.team` is the team as of the product's **release date** (Kyle, 2026-12-01);
 `print_run` is load-bearing in any variant identity key; the checklist importer's
 key must NOT include `cardhedger_card_id` even though the index does; never
 substitute a multiplier for an observed price; a staleness-keyed cron cannot
 repair freshly-written wrong data; and a duplicate only cancels out of a
-sets-weighted average if it is uniform, which it never is.
+sets-weighted average if it is uniform, which it never is. Plus two from the
+2026-12-01 security audit: RLS gates ROWS while grants gate COLUMNS (and the
+Supabase linter checks only the former — a clean report is not evidence of
+safety), and a permissive policy must be re-justified whenever its write path
+moves server-side. Five of the eight are asserted nightly by
+`/api/cron/verify-invariants`; the other three are judgement.
 
 ---
 

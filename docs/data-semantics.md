@@ -18,7 +18,7 @@ the cron will not tell you for up to 24 hours. From a worktree the script exits
 2 with a message: `SUPABASE_SERVICE_ROLE_KEY` is blank there, so run it from
 `~/Documents/GitHub/breakerz`.
 
-**Nine invariants, each on a ratchet budget.** Over budget fails the run; at or
+**Thirteen invariants, each on a ratchet budget — nine on data, four on security posture.** Over budget fails the run; at or
 under passes but still prints as `debt`. Lowering a budget after a fix is part
 of the fix. The one worth understanding is `no_overnight_ev_collapse`, the only
 one that reads history: it counts players whose EV more than halved overnight,
@@ -26,6 +26,15 @@ because a *single* large drop is often a correction while a *batch* means a run
 wrote numbers it never finished computing. Back-tested over 76 days of
 `player_product_ev_snapshots`, it would have alerted on six separate nights
 (154, 103, 77, 61, 47, 39 players) of which exactly one was ever noticed.
+
+**Which rules are enforced, and which are only written down.** Rules 2, 4 and 6
+are asserted by the data invariants. Rules 7 and 8 are asserted by the four
+security invariants added 2026-12-01 — `no_truncate_granted_to_client`,
+`no_unprotected_public_table`, `no_permissive_insert_policy`,
+`no_client_writable_billing_cols`. Rules 1, 3 and 5 are **judgement, not
+checkable**: nothing can tell you a player's team is wrong for the product's
+release date, or that a cron keyed on staleness will not repair fresh bad data.
+Those three depend on whoever is reading this.
 
 Every rule below was established by a real defect or a real decision, and each
 says *why* — because the failure mode in all of them was the same: the data

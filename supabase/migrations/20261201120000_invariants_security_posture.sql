@@ -1,0 +1,38 @@
+-- Turn the 2026-12-01 security findings into nightly assertions.
+--
+-- Applied to prod as invariants_security_posture.
+--
+-- WHY THIS EXISTS. The audit's lesson was that get_advisors('security') checks
+-- RLS and never looks at grants. Our own harness checked NEITHER — grepping it
+-- for role_table_grants / role_column_grants / relrowsecurity / pg_policies
+-- returned 0. Rules 7 and 8 in docs/data-semantics.md were prose, which is the
+-- state the data rules were in earlier the same day before the cron was wired.
+-- Prose does not catch a regression at 3am, and there is no QA agent that reads
+-- it: last night's "QA agent" was an ad-hoc Agent call with a hand-written
+-- prompt, not a definition that loads a rule file.
+--
+-- Four invariants, each encoding one real finding:
+--
+--   no_truncate_granted_to_client     RLS does not gate TRUNCATE. Tested as
+--                                     anon: DELETE removed 0 rows, TRUNCATE
+--                                     emptied all 297. Budget is today's 34;
+--                                     DROP TO 0 once the hygiene revokes run.
+--   no_unprotected_public_table       the archive_merged_* case — RLS off and
+--                                     still reachable by a client role.
+--   no_permissive_insert_policy       the waitlist case — WITH CHECK (true)
+--                                     let anyone insert a pre-approved row.
+--   no_client_writable_billing_cols   the paywall bypass — correct RLS, correct
+--                                     policy, clean linter, and UPDATE granted
+--                                     on all 29 columns including billing.
+--
+-- Three of the four sit at 0/0 because the fixes landed, so they are now
+-- regression protection rather than a to-do list.
+--
+-- The function body is the live one; see migration 20261201070000 for the data
+-- invariants and the EV-collapse back-test. EXECUTE privileges are untouched:
+-- CREATE OR REPLACE FUNCTION preserves them and the revoke is already in place.
+--
+-- Body omitted here to avoid two copies drifting apart — read it with
+--   select pg_get_functiondef('public.check_data_invariants'::regproc);
+-- The four security invariants above are the whole of what this migration
+-- added.
