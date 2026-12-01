@@ -46,7 +46,16 @@ See the [full plan](plans/2026-05-10-topps-series-split.md) for verified data, c
 **Effort:** ~1 day (refactor + UI rewire) + 1–2 days of calibration once captures accumulate
 **Surfaces affected:** [lib/engine.ts](../lib/engine.ts) `computeSlotPricing` + every consumer surface that renders team slots (TeamSlotsTable, PlayerTable's slot columns, `/analysis`, /admin/market-delta, the verdict pipeline in `lib/analysis.ts`).
 
-**Why P0:** Surfaced 2026-05-30 while building the player-PYP prediction. Through a gambling-math lens, the existing PYT pipeline is built on the wrong foundation:
+> **⚠️ Re-scoped 2026-11-28 — do NOT delete the legacy path.** This entry's
+> original step 4 was "delete the legacy path." Case-cost-share is wrong for a
+> *buyer* and exactly right for a *breaker* — it is their price sheet, and
+> `lib/engine.ts` is the only place we compute it. Deleting it would delete the
+> breaker product before we've decided whether we want one. The work below is
+> still correct; the end state is **both formulas, labelled per audience**, not
+> one. Rationale and the gating test:
+> [strategy/audience-and-pivot-analysis.md](strategy/audience-and-pivot-analysis.md).
+
+**Why P0:** Surfaced 2026-05-30 while building the player-PYP prediction. Through a gambling-math lens, the existing PYT pipeline is built on the wrong foundation **for the buyer-side surfaces it currently feeds**:
 
 > `hobbySlotCost = hobbyBreakCost × (hobbyWeight / totalHobbyWeight)`
 > — `lib/engine.ts:78`
@@ -81,8 +90,8 @@ Same `H = hobby_autos_per_case / total_pull_rate_per_box` derivation. Same Poiss
 **Rollout shape:**
 1. Refactor `computeSlotPricing` to compute fair-value EV per team alongside the legacy case-cost-share (both paths, behind a flag).
 2. Surface both numbers in the admin Market Delta dashboard. Watch the delta improve (we expect lower P90 absolute delta with fair-value).
-3. Flip the consumer surfaces to fair-value once two weeks of captures confirm the calibration is better.
-4. Delete the legacy path.
+3. Flip the **buyer** surfaces to fair-value once two weeks of captures confirm the calibration is better.
+4. ~~Delete the legacy path.~~ **Keep it, labelled.** Case-cost-share is not a broken formula — it is the *breaker's* break-even sheet, and it is correct for that audience. Render it as "your break-even sheet" in the breaker view and fair-value as "expected pull value" in the buyer view. See [strategy/audience-and-pivot-analysis.md](strategy/audience-and-pivot-analysis.md).
 
 **Related:** P1 — Variance-aware PYP/PYT refinements (below) becomes meaningful once both pricing paths are on fair-value foundation.
 

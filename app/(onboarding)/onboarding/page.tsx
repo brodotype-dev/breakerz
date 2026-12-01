@@ -49,6 +49,11 @@ const SPEND_OPTIONS: { value: string; label: string }[] = [
   { value: '5000_plus', label: '$5,000+' },
 ];
 
+const RUNS_BREAKS_OPTIONS: { value: boolean; label: string; desc: string }[] = [
+  { value: false, label: 'I buy into breaks', desc: 'You pay for team or player slots in someone else’s break.' },
+  { value: true, label: 'I run breaks too', desc: 'You buy cases and sell the slots — we’ll show you the pricing math.' },
+];
+
 const REFERRAL_OPTIONS: { value: string; label: string }[] = [
   { value: 'word_of_mouth', label: 'Word of Mouth' },
   { value: 'youtube', label: 'YouTube' },
@@ -84,6 +89,9 @@ export default function OnboardingPage() {
   const [eras, setEras] = useState<string[]>([]);
   const [platform, setPlatform] = useState('');
   const [spend, setSpend] = useState('');
+  // null = unanswered. Drives which pricing view the user gets later
+  // (breaker break-even sheet vs buyer expected pull value).
+  const [runsBreaks, setRunsBreaks] = useState<boolean | null>(null);
 
   // Step 3
   const [referral, setReferral] = useState('');
@@ -103,7 +111,11 @@ export default function OnboardingPage() {
     setter(list.includes(item) ? list.filter(i => i !== item) : [...list, item]);
   }
 
-  const canProceedStep2 = experience && sports.length > 0 && platform && spend;
+  // `runsBreaks !== null` rather than a truthy check — `false` ("I just buy")
+  // is a real answer and must satisfy the gate. See the column comment in
+  // 20261128120000_profiles_runs_breaks.sql: null means never asked.
+  const canProceedStep2 =
+    experience && sports.length > 0 && platform && spend && runsBreaks !== null;
   const canProceedStep3 = referral;
 
   async function handleSubmit() {
@@ -120,6 +132,7 @@ export default function OnboardingPage() {
           collecting_eras: eras,
           primary_platform: platform,
           monthly_spend: spend,
+          runs_breaks: runsBreaks,
           referral_source: referral,
           best_pull: bestPull || null,
           // Round-trip legal acceptance (versions, not booleans — mirrors
@@ -135,6 +148,7 @@ export default function OnboardingPage() {
         favorite_sports: sports,
         primary_platform: platform,
         monthly_spend: spend,
+        runs_breaks: runsBreaks,
         referral_source: referral,
         is_over_18: isOver18,
       });
@@ -355,6 +369,33 @@ export default function OnboardingPage() {
                   <div className="flex flex-wrap gap-2">
                     {SPEND_OPTIONS.map(s => (
                       <Chip key={s.value} label={s.label} selected={spend === s.value} onClick={() => setSpend(s.value)} />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Do you run breaks?
+                    The audience question. A breaker needs their break-even
+                    sheet (what to charge per team to recoup the case); a buyer
+                    needs expected pull value (what a slot is worth). The engine
+                    already computes both — this is what decides which one we
+                    show. See docs/strategy/audience-and-pivot-analysis.md. */}
+                <div>
+                  <Label>Do you run breaks yourself?</Label>
+                  <Why>Breakers get the pricing math and a break-even sheet; buyers get the deal check.</Why>
+                  <div className="space-y-2">
+                    {RUNS_BREAKS_OPTIONS.map(o => (
+                      <button
+                        key={String(o.value)}
+                        onClick={() => setRunsBreaks(o.value)}
+                        className="w-full text-left px-4 py-3 rounded-lg transition-all"
+                        style={{
+                          backgroundColor: runsBreaks === o.value ? 'rgba(127,168,201,0.12)' : 'var(--terminal-bg)',
+                          border: `2px solid ${runsBreaks === o.value ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
+                        }}
+                      >
+                        <p className="text-sm font-semibold" style={{ color: runsBreaks === o.value ? 'var(--accent-blue)' : 'var(--text-primary)' }}>{o.label}</p>
+                        <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{o.desc}</p>
+                      </button>
                     ))}
                   </div>
                 </div>

@@ -86,6 +86,20 @@ CREATE TABLE breaker_case_costs (
 2. Admin-set AM price (`hobby_am_case_cost`)
 3. MSRP (`hobby_case_cost`)
 
+> **⚠️ Blocked 2026-11-28 — this priority order crosses a bright line.**
+> Making `crowdsourcedMedian` the top-priority default lets **sellers set the
+> number buyers check.** Breakers supply *inputs*; they must never influence the
+> *output* a buyer sees, or the third-party-reference-price claim collapses and
+> both audiences are right to distrust us. Median-with-IQR resists accidental bad
+> data, not incentive — a breaker benefits from a higher stated case cost, because
+> it raises every slot price on the page.
+>
+> **Required change before this ships:** crowdsourced median is **context, not a
+> default.** Show it ("others paid ~$4,200, n=7") on the *breaker* view and on the
+> admin product page, and require an explicit admin action to promote it into
+> `hobby_am_case_cost`. Consumer slot prices stay on the admin-set value.
+> Rationale: [strategy/audience-and-pivot-analysis.md](strategy/audience-and-pivot-analysis.md) §3.
+
 ---
 
 ### 4. Equation Integration
@@ -97,12 +111,27 @@ Today (post AM pricing):
 hobbyCaseCost = hobby_am_case_cost ?? hobby_case_cost
 ```
 
-After crowdsourced pricing:
+After crowdsourced pricing — **as originally drafted, now blocked** (see the
+warning in §3):
 ```
 hobbyCaseCost = crowdsourcedMedian ?? hobby_am_case_cost ?? hobby_case_cost
 ```
 
-This means slot costs on the break page automatically reflect what breakers are actually paying — without anyone maintaining a static field.
+The appeal was that slot costs would track what breakers actually pay with nobody
+maintaining a static field. The cost is that a breaker could raise every slot
+price on the page by overstating what they paid.
+
+**Revised integration — consumer path unchanged:**
+```
+// buyer-facing: unchanged, admin remains the gate
+hobbyCaseCost = hobby_am_case_cost ?? hobby_case_cost
+
+// breaker view only: their own entered cost, or the median as context
+hobbyCaseCost = userEnteredCaseCost ?? crowdsourcedMedian ?? hobby_am_case_cost
+```
+
+A breaker pricing *their own* break should absolutely use the cost they typed —
+it's their sheet and their money. That has no effect on what a buyer sees.
 
 ---
 
