@@ -381,11 +381,35 @@ export async function refreshBreakFeed(): Promise<BreakFeedSummary> {
   const now = new Date().toISOString();
 
   for (const source of sources) {
+    // Shopify break storefronts are handled by refreshBreakerAsks(), which
+    // needs the whole per-slot variant vector rather than one row per break.
+    // Skipped here by name, not by falling off the end of a condition.
+    if (source.kind === 'shopify_breaks') continue;
+
     try {
-      const rows =
-        source.kind === 'steel_city'
-          ? await fetchSteelCityBreaks()
-          : await fetchFanaticsLiveShows(source.identifier);
+      // Explicit dispatch, deliberately NOT a ternary.
+      //
+      // This was `kind === 'steel_city' ? steelCity : fanaticsLive`, so every
+      // kind that was not steel_city became a Fanatics Live shop slug. Adding
+      // a `shopify_breaks` source row to prod before its handler shipped was
+      // enough to make the live nightly cron scrape
+      // `fanatics.live/shops/ballers_bank` — a URL that does not exist — and
+      // then report `sourcesProcessed: 3` with no error, because an empty
+      // shop page is indistinguishable from a quiet one. Nothing was written
+      // and nothing was corrupted, but the source looked healthy while doing
+      // something nobody asked for. An unknown kind must be loud, not routed
+      // somewhere arbitrary.
+      let rows: FeedRow[];
+      if (source.kind === 'steel_city') {
+        rows = await fetchSteelCityBreaks();
+      } else if (source.kind === 'fanatics_live') {
+        rows = await fetchFanaticsLiveShows(source.identifier);
+      } else {
+        throw new Error(
+          `unhandled break-feed source kind "${source.kind}" — add a fetcher or ` +
+            `handle it in its own refresher`
+        );
+      }
 
       summary.sourcesProcessed++;
       summary.rowsSeen += rows.length;
