@@ -44,6 +44,9 @@ export async function POST(req: NextRequest) {
       .from('player_product_variants')
       .select('id, variant_name, player_products!inner(product_id)')
       .eq('player_products.product_id', productId)
+      // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+      // page and silently drops others. Do not remove this .order().
+      .order('id')
       .range(offset, offset + PAGE - 1);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data || data.length === 0) break;

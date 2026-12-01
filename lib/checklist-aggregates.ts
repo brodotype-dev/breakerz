@@ -133,7 +133,18 @@ export function computePlayerAggregates(sections: SectionInput[]): PlayerAggrega
 // Widened 2026-06-03 from {1,5}-{1,6} to {1,6}-{1,8}: real subsets ship
 // 6-char prefixes (MLMDA2, HLAR2, TFAP2, …) and longer suffixes that the
 // tighter bound let slip into the players table as fake "players".
-const CARD_SUBSET_CODE_RE = /^[A-Z0-9]{1,6}-[A-Z0-9]{1,8}$/;
+// Prefix must be CAPS/digits; the suffix may be mixed case.
+//
+// \p{Lu} rather than A-Z because "B25-ÉP" (2025 Bowman's Best) slipped through
+// the ASCII-only class as a fake player — accented capitals turn up whenever a
+// PDF's character map is slightly off. The suffix is \p{L} rather than \p{Lu}
+// because "TP-Td" (2025-26 Topps 3 Basketball) did the same with a lowercase
+// tail, and it was live in a slot at $8.
+//
+// Requiring the PREFIX to be caps-only is what keeps real hyphenated names
+// safe: "Amon-Ra", "Jean-Luc" and "Smith-Schuster" all have a lowercase letter
+// before the hyphen, so none of them match.
+const CARD_SUBSET_CODE_RE = /^[\p{Lu}\p{N}]{1,6}-[\p{L}\p{N}]{1,8}$/u;
 
 export function isMultiPlayerName(name: string): boolean {
   if (name.includes('/')) return true;
@@ -175,10 +186,112 @@ export function looksLikeRealPlayerName(name: string): boolean {
  * separator is stripped — codes like "US300 Player" or "SM-AB" are untouched.
  */
 export function normalizePlayerName(name: string): string {
-  return (name ?? '')
-    .replace(/[®™]/g, '')
-    .replace(/^\s*\d+[\s.\-]+/, '')
-    .trim();
+  return repairShoutedCaps(
+    (name ?? '')
+      .replace(/[®™]/g, '')
+      .replace(/^\s*\d+[\s.\-]+/, '')
+      .trim(),
+  );
+}
+
+/**
+ * Repair a PDF caps artifact: "DeMAR DeROZAN" → "DeMar DeRozan",
+ * "Kiyomi McMILLER" → "Kiyomi McMiller".
+ *
+ * Some checklist PDFs emit part of a name in caps, which produced DUPLICATE
+ * player rows alongside the correctly-cased ones (2026-11-29 cleanup — the
+ * corrupted row held all the CardHedger-bound variants while the clean row sat
+ * on an $4 fallback, so these are expensive, not cosmetic).
+ *
+ * Only touches a token that ALREADY contains a lowercase letter, and only a run
+ * of 3+ consecutive capitals inside it, keeping the run's first letter. That
+ * guard is what makes it safe:
+ *   · "TOPPS", "CJ", "A.J." — no lowercase, untouched (isNonPlayerName's job)
+ *   · "DeRozan", "McDavid", "LeBron", "JaMarr" — longest caps run is 1, untouched
+ *   · "DeMAR" → run "MAR" → "Mar" → "DeMar"
+ */
+function repairShoutedCaps(name: string): string {
+  if (!/[a-z]/.test(name)) return name; // all-caps strings are not ours to fix
+  // A card-subset code must survive repair UNTOUCHED. "90CAS-Do" carries a
+  // lowercase letter, so it reaches the mixed-case repair, which rewrites it
+  // to "90Cas-Do" -- and CARD_SUBSET_CODE_RE requires a caps-only prefix, so
+  // the repaired form no longer matches and the code leaks in as a player.
+  // Repair runs before isNonPlayerName, so this is the only thing between a
+  // mangled code and the roster.
+  //
+  // Checked against the WHOLE name rather than per token, because a real
+  // compound surname matches the same shape in isolation: guarding inside
+  // repairToken left "Jaxon SMITH-NJIGBA" shouted, since the token
+  // "SMITH-NJIGBA" looks exactly like a code. A code is always a lone token.
+  if (CARD_SUBSET_CODE_RE.test(name.trim())) return name;
+  return name.split(' ').map(repairToken).join(' ');
+}
+
+/** Caps-prefix surnames whose internal capital is NOT recoverable from an
+ *  all-caps token: "MCDAVID" could be McDavid or Mcdavid, and guessing wrong
+ *  just trades one duplicate for another. Left alone for the duplicate report. */
+const AMBIGUOUS_CAPS_PREFIX = /^(MC|MAC|DE|DA|LA|LE|VAN|VON)/;
+
+function repairToken(token: string): string {
+  // Mixed case — a 3+ caps run is recoverable ONLY when it starts after the
+  // first character, because then the token's own leading capital tells us
+  // where the word begins: "DeMAR" -> "DeMar", "McMILLER" -> "McMiller".
+  //
+  // A run anchored at index 0 is NOT recoverable and must be left alone. In
+  // "LAVine" the real casing is "LaVine" (a capital V mid-token), and
+  // lowercasing the run yields "Lavine" — which is a DIFFERENT wrong
+  // spelling, not a repair. Zach LaVine already has three rows in `players`
+  // (`Zach LaVine`, `Zach Lavine`, `Zach LAVine`), so getting this wrong
+  // consolidates the corrupted row onto the wrong twin and strands the
+  // correct one. Same shape would fork "LAMelo Ball" into "Lamelo Ball".
+  //
+  // The (?<=.) lookbehind is the whole fix: a run must be preceded by at
+  // least one character to be touched.
+  //
+  // Also skip roman numerals anywhere in the token. Space-splitting means a
+  // slash-joined row like "Golden Tate III/Golden Tate III" arrives as the
+  // single token "III/Golden", which contains a lowercase letter and so
+  // reaches this branch; without the guard "III" becomes "Iii".
+  if (/[a-z]/.test(token)) {
+    return token.replace(/(?<=.)\p{Lu}{3,}/gu, (run, offset: number) => {
+      // Don't touch a roman-numeral suffix that happens to sit mid-token.
+      const before = token[offset - 1];
+      if (/^[IVXL]+$/.test(run) && (before === ' ' || before === '/' || before === '-')) return run;
+      return run[0] + run.slice(1).toLowerCase();
+    });
+  }
+  // Fully shouted token. Only safe when there's no hidden internal capital to
+  // reconstruct, and only past 3 letters so "II", "JR.", "III" survive.
+  const letters = token.replace(/[^\p{L}]/gu, '');
+  if (letters.length < 4) return token;
+  if (/^[IVXL]+$/.test(letters)) return token;          // roman numeral suffix
+  if (AMBIGUOUS_CAPS_PREFIX.test(letters)) return token;
+  // Re-capitalize after a hyphen or apostrophe. Lowercasing everything past
+  // index 0 destroys the second element of a compound name and forks a NEW
+  // duplicate identity rather than consolidating one: "SMITH-NJIGBA" became
+  // "Smith-njigba" and "JA'MARR" became "Ja'marr".
+  return token
+    .toLowerCase()
+    .replace(/(^|[-'\u2019])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+}
+
+/**
+ * True when a name contains a character no real player name carries — the
+ * residue of a bad PDF glyph. "Kale! Mullings" (should be "Kalel Mullings")
+ * and "Masyn Winn, St. Louis Cardinals41 Alec Burleson" both trip this.
+ *
+ * Deliberately NOT wired into isNonPlayerName: these are real people with a
+ * mangled name, and skipping them at import would silently drop their cards.
+ * It is a flag for review — see scripts/find-duplicate-players.ts, which pairs
+ * it with an edit-distance check against the existing roster.
+ *
+ * Allowed: letters (incl. accented), space, period, apostrophe (both forms),
+ * hyphen, and "/" for the legitimate multi-player subset rows.
+ */
+export function hasSuspiciousNameChars(name: string): boolean {
+  const n = (name ?? '').trim();
+  if (!n) return false;
+  return /[^\p{L}\s.'’\-/]/u.test(n);
 }
 
 /**

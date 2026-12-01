@@ -98,6 +98,9 @@ export async function POST(req: NextRequest) {
     )
     .eq('player_products.product_id', productId)
     .is('cardhedger_card_id', null)
+    // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+    // page and silently drops others. Do not remove this .order().
+    .order('id')
     .range(offset, offset + limit - 1);
 
   if (!variants?.length) {

@@ -140,6 +140,9 @@ export async function hydrateVariantsFromCatalog(productId: string): Promise<Hyd
       .from('player_products')
       .select('id, checklist_card_numbers, player:players(name)')
       .eq('product_id', productId)
+      // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+      // page and silently drops others. Do not remove this .order().
+      .order('id')
       .range(offset, offset + PP_PAGE - 1);
     if (ppErr) throw new Error(`player_products load failed: ${ppErr.message}`);
     if (!data || data.length === 0) break;
