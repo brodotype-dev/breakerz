@@ -225,6 +225,9 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
         .select('id, player_product_id, cardhedger_card_id, variant_name, hobby_sets, bd_only_sets, jumbo_sets, hobby_odds, print_run')
         .in('player_product_id', slice)
         .not('cardhedger_card_id', 'is', null)
+        // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+        // page and silently drops others. Do not remove this .order().
+        .order('id')
         .range(offset, offset + PAGE - 1);
       if (vErr) throw vErr;
       if (!data || data.length === 0) break;

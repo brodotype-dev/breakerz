@@ -67,6 +67,9 @@ export async function GET(_req: NextRequest, { params }: PageProps) {
         .from('player_product_variants')
         .select('player_product_id, hobby_odds, player_products!inner(product_id)')
         .eq('player_products.product_id', productId)
+        // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+        // page and silently drops others. Do not remove this .order().
+        .order('id')
         .range(from, from + PAGE - 1);
       if (error) throw error;
       if (!data?.length) break;
