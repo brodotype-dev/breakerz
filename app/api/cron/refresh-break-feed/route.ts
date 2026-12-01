@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { refreshBreakFeed } from '@/lib/break-feed';
+import { refreshBreakerAsks } from '@/lib/breaker-asks';
 import { notifyActionableGaps } from '@/lib/break-feed-notify';
 import { recordCronRun, recordCronStart } from '@/lib/cron-log';
 
@@ -29,6 +30,25 @@ export async function GET(req: Request) {
   try {
     const summary = await refreshBreakFeed();
 
+    // Breaker storefront asks — per-team / per-player prices from a shop's own
+    // Shopify catalog, projected into market_observations for Market Delta.
+    //
+    // Daily rather than weekly on purpose. The board turns over faster than a
+    // week (break numbers moved 1055 → 1058 inside a few days), so a weekly
+    // pull would silently miss most of what the market offered, and the cost
+    // of a daily pull is ~5 HTTP requests against a public JSON endpoint.
+    // Reporting can be weekly; collection should not be.
+    //
+    // Own try/catch: this is a different vendor on a different protocol from
+    // the feed sources above, and a Shopify hiccup must not make a healthy
+    // feed pull look like a failed cron.
+    let breakerAsks: Awaited<ReturnType<typeof refreshBreakerAsks>> | { error: string };
+    try {
+      breakerAsks = await refreshBreakerAsks();
+    } catch (err) {
+      breakerAsks = { error: err instanceof Error ? err.message : 'breaker asks failed' };
+    }
+
     // Then tell someone, if a gap just became onboardable. Deliberately after
     // the refresh and in its own try: a notification failure must never make a
     // successful feed pull look like a failed one, and the feed data is the
@@ -47,10 +67,10 @@ export async function GET(req: Request) {
       ok: summary.rowsUpserted,
       errors: summary.errors.length,
       skipped: summary.nonSportsSkipped,
-      details: { summary, notify },
+      details: { summary, notify, breakerAsks },
     });
 
-    return NextResponse.json({ ...summary, notify });
+    return NextResponse.json({ ...summary, notify, breakerAsks });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Break feed refresh failed';
     await recordCronRun({
