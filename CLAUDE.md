@@ -73,6 +73,7 @@ Full strategy:
 - [lib/product-lines.ts](./lib/product-lines.ts) — Canonical brand-line taxonomy (~35 values: `bowman_flagship`, `bowman_chrome`, `bowman_best`, `topps_chrome`, `topps_cosmic_chrome`, `panini_prizm`, `panini_donruss_optic`, …). Drives form dropdown + parser context. New lines = TypeScript edit, not a migration. Shipped 2026-05-15.
 - [docs/icebox.md](./docs/icebox.md) — Long-running tracking doc for deferred ideas: per-sale time-weighted pricing, per-product chase rule library, asking-price → fair-value calibration, build-vs-buy CH revisited
 - [docs/plans/2026-11-29-variant-dedupe-and-data-repair.md](./docs/plans/2026-11-29-variant-dedupe-and-data-repair.md) — **the data-repair arc**: why duplicate variants move prices (sets-weighted average only cancels *uniform* duplication, and none of ours is), the dedupe key and the corrected one (`print_run` is load-bearing — without it OPC's base card collapses into its own `/50` and `/199`), the chosen-not-arbitrary survivor rule, the EV-leg and fabricated-centre findings, the `players.team` relocation-vs-transfer question left open, and the separate `number-only` matcher mis-binding on Donruss Football with corrected counts.
+- [docs/data-semantics.md](./docs/data-semantics.md) — **data semantics rule sheet.** Read before any import, hydrate, re-match, player merge or bulk data edit. The non-obvious semantics (`players.team` = team at release date; `print_run` load-bearing in variant identity; never substitute a multiplier for an observed price) plus the invariant harness that enforces what can be enforced.
 - [docs/edge-cases.md](./docs/edge-cases.md) — Running log of known-but-deferred edge cases with decision + revisit trigger. Multi-team / multi-format `/break-price` bundles, price-range handling, etc.
 - [docs/prompts.md](./docs/prompts.md) — **index of every prompt we send Claude**: what each one does, where the live wording is, which `MODELS`/`EFFORT` key it uses, and the rule blocks worth knowing inside the two big parser prompts. Start here before editing any prompt.
 - [lib/insights-parser.ts](./lib/insights-parser.ts) — Discord `/insight` Claude parser rules (the prompt). Edit this when you want to add/change extraction rules — sentiment scoring guidance, new hype-tag categories, new risk flags, anti-substitution rules, etc. Also home of `parseBreakPriceJson` — the deterministic (no-LLM) structured-upload ingest for `/break-price`.
@@ -277,6 +278,22 @@ Production: `breakerz.vercel.app` | Staging branch: `staging` | Repo: `github.co
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `CARDHEDGER_API_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `NEXT_PUBLIC_APP_URL`, `PSA_API_KEY`, `CRON_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_HOBBY`, `STRIPE_PRICE_PRO`, `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`, `FIRECRAWL_API_KEY`
 
 Supabase Vercel integration injects both `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_URL` — `lib/supabase.ts` uses `??` fallbacks for both. Don't remove them.
+
+---
+
+## Data Management Rules
+
+**Before any checklist import, variant hydrate, re-match, player merge, team edit
+or bulk data change: read [docs/data-semantics.md](./docs/data-semantics.md), then
+run `npx tsx scripts/verify-data-invariants.ts`.**
+
+Six rules live there, none inferable from the schema, each from a real defect:
+`players.team` is the team as of the product's **release date** (Kyle, 2026-12-01);
+`print_run` is load-bearing in any variant identity key; the checklist importer's
+key must NOT include `cardhedger_card_id` even though the index does; never
+substitute a multiplier for an observed price; a staleness-keyed cron cannot
+repair freshly-written wrong data; and a duplicate only cancels out of a
+sets-weighted average if it is uniform, which it never is.
 
 ---
 

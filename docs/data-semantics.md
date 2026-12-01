@@ -1,0 +1,73 @@
+# Data semantics — rules for working with BreakIQ's data
+
+**Read this before any checklist import, variant hydrate, re-match, player merge,
+team edit or bulk data change.** Then run the harness:
+
+```bash
+npx tsx scripts/verify-data-invariants.ts
+```
+
+Every rule below was established by a real defect or a real decision, and each
+says *why* — because the failure mode in all of them was the same: the data
+looked fine, nothing errored, and a user saw a wrong number. None of these are
+inferable from the schema, which is why they are written down.
+
+Enforcement, where enforcement is possible, lives in the `check_data_invariants()`
+Postgres function and the script above. A rule with no invariant is a rule that
+depends on whoever is reading this.
+
+---
+
+1. **`players.team` is the team as of the product's RELEASE DATE, not the player's
+   current team.** (Kyle, 2026-12-01, on AJ Dybantsa: `BYU`, "because he was still
+   undrafted at the time the product was released.") In a break, cards are handed
+   out by the team **printed on the card**, so the printed team is the slot the
+   card lands in. Repointing a transferred player to his current club sends his EV
+   to a slot that will never receive his card. This covers college/NIL sets and
+   ordinary transfers identically — it is one rule, not a special case.
+
+   **The one exception is about the slot, not the player:** a *relocated* franchise's
+   old name ("Houston Oilers") is not a slot anybody sells, so those cards have
+   nowhere to land and must be repointed to the current franchise. A *transferred*
+   player's old team is still a live slot, so nothing moves. The test is whether
+   the old label still names a buyable slot.
+
+   Consequence: `no_defunct_franchise_in_slot` has a budget of 0, which holds only
+   because every product in the catalog is a 2024+ release. Onboard a genuinely
+   vintage product and that invariant must be scoped to the product's release year
+   rather than have its budget relaxed.
+
+2. **`print_run` is load-bearing in any variant identity key.** Omit it and
+   `GROUP BY`'s NULL-equality folds a base card into its own `/50` and `/199`
+   parallels — 2,460 real O-Pee-Chee rows. The identity key is
+   `(player_product_id, variant_name, card_number, cardhedger_card_id, print_run)`,
+   enforced by a `UNIQUE NULLS NOT DISTINCT` index. A plain `UNIQUE` does not work:
+   it treats NULLs as distinct, and every unmatched OPC row has two NULLs in the key.
+
+3. **The checklist importer's key must NOT include `cardhedger_card_id`**, even
+   though the DB index does. The importer always writes that column as null, so a
+   key containing it stops recognizing a row once a CH match pass annotates it —
+   which clones every matched variant on the next import (measured: 36,970 of
+   36,970 rows on one product). The importer's identity is the physical card; the
+   card id is a later annotation.
+
+4. **Never substitute a multiplier for an observed price — clamp to the centre.**
+   `deriveEvLegs()` in [lib/cardhedger.ts](lib/cardhedger.ts) is the single
+   assembly site for `ev_low <= ev_mid <= ev_high`. Substituting `2.5 x mid` for a
+   low observed PSA 10 fabricated upward by a median +$111 across 7,641 cards;
+   the symmetric `0.35 x mid` on the low leg turned an observed raw $100 into an
+   EV Low of $14. A fabricated *centre* is worse than either wing and is not
+   caught by leg ordering — 113 rows in `ch_price_cache` carry a psa9 more than
+   20x both wings, one of which was 15.3% of a case on a single player.
+
+5. **A staleness-keyed cron cannot repair freshly-written wrong data.**
+   `/api/cron/refresh-pricing` selects products whose cache is >22h old, so right
+   after a bad nightly run it reports `"all products fresh, nothing to do"` and
+   the wrong numbers stay served. Drive `/api/admin/refresh-product-pricing`
+   per product for a repair; the cron is for staleness, not correctness.
+
+6. **A duplicate only cancels out of a sets-weighted average if it is uniform
+   across that player's variants.** It never is. `evMid = Σ(variantEV × sets)/Σ sets`,
+   so a duplicated cheap `Base` drags a player's mean down and then takes weight
+   from every other player in the break through
+   `slotCost = breakCost × (playerWeight / Σ playerWeights)`.
