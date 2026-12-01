@@ -4,8 +4,28 @@
 team edit or bulk data change.** Then run the harness:
 
 ```bash
-npx tsx scripts/verify-data-invariants.ts
+npm run verify:data
 ```
+
+It also runs itself. `/api/cron/verify-invariants` fires nightly at 07:15 UTC —
+after the pricing fan-out settles — and emails `ALERT_NOTIFY_EMAILS` (falling
+back to `BREAK_FEED_NOTIFY_EMAILS`) only when an invariant goes **over** budget.
+An invariant sitting *at* budget is known debt, and mailing known debt nightly
+trains the recipient to filter the channel. A clean run is silent.
+
+Running it by hand is still the right move straight after a data change, because
+the cron will not tell you for up to 24 hours. From a worktree the script exits
+2 with a message: `SUPABASE_SERVICE_ROLE_KEY` is blank there, so run it from
+`~/Documents/GitHub/breakerz`.
+
+**Nine invariants, each on a ratchet budget.** Over budget fails the run; at or
+under passes but still prints as `debt`. Lowering a budget after a fix is part
+of the fix. The one worth understanding is `no_overnight_ev_collapse`, the only
+one that reads history: it counts players whose EV more than halved overnight,
+because a *single* large drop is often a correction while a *batch* means a run
+wrote numbers it never finished computing. Back-tested over 76 days of
+`player_product_ev_snapshots`, it would have alerted on six separate nights
+(154, 103, 77, 61, 47, 39 players) of which exactly one was ever noticed.
 
 Every rule below was established by a real defect or a real decision, and each
 says *why* — because the failure mode in all of them was the same: the data

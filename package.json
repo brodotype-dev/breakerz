@@ -7,7 +7,9 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "sync-env": "node scripts/sync-claude-env.mjs"
+    "sync-env": "node scripts/sync-claude-env.mjs",
+    "verify:data": "tsx scripts/verify-data-invariants.ts",
+    "verify:names": "tsx scripts/verify-name-guards.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.79.0",
