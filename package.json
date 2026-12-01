@@ -10,7 +10,8 @@
     "sync-env": "node scripts/sync-claude-env.mjs",
     "verify:data": "tsx scripts/verify-data-invariants.ts",
     "verify:names": "tsx scripts/verify-name-guards.ts",
-    "verify:asks": "tsx scripts/verify-breaker-asks.ts"
+    "verify:asks": "tsx scripts/verify-breaker-asks.ts",
+    "verify:titles": "tsx scripts/verify-break-title-match.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.79.0",
