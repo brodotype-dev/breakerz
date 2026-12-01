@@ -5,6 +5,36 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-02 (later) — Shop break titles were unmatchable, for a reason onboarding could never fix
+
+Onboarding `2026 Bowman Chrome Baseball` off the Break Feed gap did not make its break match, and the cause was in `checkSpan`, not the catalog.
+
+**`indexOf` returns the FIRST occurrence, and shop titles name the sport twice.**
+
+```
+Baseball Break 1056 - 2026 Bowman Chrome Baseball Hobby 12 Box Full Case Pick Your Player
+```
+
+For core `[bowman, chrome, baseball]`, "baseball" resolves to **index 0** — the prefix, not the product. The span then ran 0..5 and swallowed "break" and the listing number as intruders, so the title was rejected. **Every title from that storefront failed this way**, which made the source permanently unmatchable no matter which products we added. The bug was invisible until a product existed that *should* have matched.
+
+**Now a minimum-window sweep.** `minimalWindows()` enumerates every window containing at least one occurrence of each core token, shortest first, and the span checks run against each until one passes. The tightest window is the one most likely to be the product name rather than an accidental spread across the whole title.
+
+**Which opened a false positive, caught by measurement.** Making more windows reachable made a two-product mixer reachable too:
+
+```
+4x Case Break - 2026 Topps Pristine & Topps Chrome Baseball Hobby #1
+```
+
+The minimal window lands cleanly on `topps chrome baseball` (the second "topps"), so nothing *inside* the span looks wrong — but the break sells two products and its slot prices reflect both, so attributing them to either alone is exactly the false positive this matcher exists to prevent. Guarded by an `and` abutting the window on either side, which also covers the reverse order. An `and` **inside** a product name is unaffected, since SPAN_FILLER already permits it there — "Topps Allen and Ginter" would still match as itself.
+
+**Measured old vs new across 888 real titles: 888 decisions unchanged.** Zero newly rejected, zero newly matched, zero re-pointed — while the sport-prefixed titles the fix was written for now match. The mixer guard is what took that from "2 newly matched" to zero.
+
+Regression cases in [scripts/verify-break-title-match.ts](scripts/verify-break-title-match.ts) go 18 to 23: both prefixed-title directions, a prefixed title for a product we do **not** carry (so the prefix cannot manufacture a match either), and both mixer orders.
+
+**Also onboarded:** `2026 Bowman Chrome Baseball`, created **inactive** with `ch_set_name` verified against CardHedger's catalog (the set exists, 3,261 30-day sales) and `previous_product_id` pointed at the 2025 product for baseline synthesis. No case costs were invented — left null for WaxStat rather than guessed, per the data-semantics rule against substituting a number for an observed price.
+
+---
+
 ## 2026-12-02 — Break-title matching: a sub-line no longer passes as its base product
 
 `matchBreakTitle` matched **14 `2026 Topps Chrome Baseball Logofractor Edition` boards to base `2026 Topps Chrome Baseball`**, and would have averaged a different product's asks into our delta math the moment a backfill ran.

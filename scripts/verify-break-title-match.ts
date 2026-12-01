@@ -38,6 +38,8 @@ const PRODUCTS: MatchableProduct[] = [
   ['2026 Bowman Baseball', '2026-bowman-baseball'],
   ['2026 Bowman Sapphire Baseball', '2026-bowman-sapphire-baseball'],
   ['2026 Topps Chrome Baseball', '2026-topps-chrome-baseball'],
+  // Onboarded 2026-12-02 off a Break Feed coverage gap.
+  ['2026 Bowman Chrome Baseball', '2026-bowman-chrome-baseball'],
   ['O-Pee-Chee Platinum Hockey', 'o-pee-chee-platinum-hockey'],
 ].map(([name, slug], i) => ({ id: `p${i}`, name, slug }));
 
@@ -132,6 +134,44 @@ const CASES: Case[] = [
     '2025-26 Topps Chrome Basketball Hobby 12 Box Case Break #9',
     '2025-26 Topps Chrome Basketball',
     'matching season',
+  ],
+
+  // ---- sport-prefixed titles (shop storefronts) -------------------------
+  //
+  // These are the reason checkSpan sweeps minimal windows instead of taking
+  // each token's FIRST occurrence. "baseball" appears at index 0 here, so a
+  // first-occurrence span ran 0..5 and swallowed "break" and the listing
+  // number as intruders — every title from this shop was unmatchable.
+  [
+    'Baseball Break 1056 - 2026 Bowman Chrome Baseball Hobby 12 Box Full Case Pick Your Player',
+    '2026 Bowman Chrome Baseball',
+    'sport-prefixed title; the real product name is the tighter window',
+  ],
+  [
+    '2026 Bowman Chrome Baseball Hobby 12 Box Full Case Pick Your Player',
+    '2026 Bowman Chrome Baseball',
+    'same title without the prefix, for contrast',
+  ],
+  [
+    'Baseball Break 1055 - 2026 Topps Series 2 Baseball Jumbo 6 Box Full Case PYT',
+    null,
+    'prefixed, but Series 2 is not onboarded — the prefix must not create a match either',
+  ],
+
+  // ---- multi-product mixers --------------------------------------------
+  //
+  // A two-product break\'s slot prices reflect both products, so attributing
+  // them to either alone is a false positive. The minimal-window sweep makes
+  // these reachable, hence the explicit guard.
+  [
+    '4x Case Break - 2026 Topps Pristine & Topps Chrome Baseball Hobby #1 - PICK YOUR PLAYER',
+    null,
+    'Pristine + Chrome mixer; our product is the second of two',
+  ],
+  [
+    '2026 Topps Chrome Baseball & Topps Pristine Hobby Case Break #2',
+    null,
+    'same mixer, reverse order; our product is the first of two',
   ],
 
   // ---- products we do not carry ----------------------------------------
