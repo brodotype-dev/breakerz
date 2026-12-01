@@ -365,3 +365,75 @@ each of which would have caught something today in seconds:
 
 A nightly job asserting these and writing failures to `cron_run_log` is a
 smaller change than any single fix in this document.
+
+---
+
+## A second, separate bug: `number-only` binds every parallel to one CH card
+
+Found 2026-11-30 while verifying the dedupe key, by the peer session that had
+been assigned the `.order()` task. Verified independently here, with two of its
+numbers corrected. **It is not a dedupe target and the dedupe cannot fix any of
+it** — recorded so the two problems stop being quoted as one.
+
+### Where the "36,209 excess" figure actually comes from
+
+BACKLOG quotes 36,209 excess variants / "13% of CH-bound variants". That number
+conflates two unrelated defects:
+
+| Key | Excess | What it measures |
+|---|---|---|
+| `(pp, cardhedger_card_id)` | 36,209 | CH-bound rows only |
+| `(pp, name, number, card_id, print_run)` | 28,748 | CH-bound rows only — the dedupe |
+| **remainder** | **7,461** | not duplicates at all |
+
+The 7,461 remainder is **genuinely distinct parallels sharing one CH card id**.
+Comparing 36,209 against the headline 31,740 is apples-to-oranges — 31,740 is
+computed over *all* rows and includes the NULL-`card_id` duplicates on OPC,
+Sapphire and Donruss, which no CH-bound count can see.
+
+### The mis-binding, measured
+
+Entirely inside **2025 Panini Donruss Football** (`is_active = false`):
+
+- 1,432 groups share a `cardhedger_card_id`; 11,455 rows involved
+- **10,023 excess under the narrow key** — i.e. the mis-binding is larger than
+  the whole remainder above, because the dedupe also removes rows from these
+  same groups
+- 1,342 groups hold **distinct `variant_name`s**; 1,151 hold distinct `print_run`s
+- 11,120 rows matched `number-only` @ 0.85, **plus 155 `exact-variant` @ 0.98** —
+  so a fix scoped only to `number-only` leaves 155 rows behind
+- `hobby_odds` is **null on all 11,455**, because Panini publishes no odds
+
+Every other product has **0** groups with distinct variant names on a shared
+card id, so their shared-card-id rows are ordinary duplicates the dedupe
+handles. **No active product is affected.**
+
+### Why it moves money
+
+`number-only` binds on card number alone. Donruss #358 has 26 parallels, so all
+26 got bound to whichever single CH card carries number 358. With `hobby_odds`
+null, `lib/pricing-refresh.ts` falls back to the sets-weighted average, and that
+one CH price is counted 26 times into the player's EV.
+
+**Two bugs are stacked on the same rows, and they split cleanly.** Armand Membou
+(#358) has 52 rows = 26 distinct parallels × 2. The dedupe removes the ×2 and
+takes him 52 → 26. The surviving 26 is purely the matcher bug:
+
+```
+Rated Rookies Press Proof Gold Die-Cut   (numbered)  ─┐
+Rated Rookies Press Proof Silver                      ├─ all one CH card id,
+Rated Rookies Jersey Number                           │  all one price
+Optic Rated Rookies Preview Purple       (numbered)  ─┘
+```
+
+A Press Proof Gold Die-Cut and a base Jersey Number card are not worth the same
+thing, and 9 distinct print runs on that one card id say so.
+
+### Not urgent, and deliberately not fixed here
+
+Donruss Football is `is_active = false`, so it serves no consumer pricing today.
+It becomes wrong the moment anyone activates it — which makes it a **gate on
+activating that product**, not a live incident. The fix is in the matcher
+(`number-only` should not bind when the set has multiple parallels on one card
+number), not in any dedupe, and it wants its own branch: two writers on
+`player_product_variants` is how the duplicates were created in the first place.
