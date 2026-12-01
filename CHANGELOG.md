@@ -21,6 +21,26 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-02 — Market Delta counts pricing decisions, not slots
+
+Section 2's thesis verdict was about to start lying. It keys confidence off the number of rows it is handed, and those rows were slot asks — but **slots inside a break are not independent observations.** A 30-team board is one breaker making one pricing decision and applying it across 30 teams. The verified Layton archive is **2,954 priced slots and 88 pricing decisions**, a 33x difference; activating that source would have flipped the verdict from "sample too thin" to a confident reading on evidence that does not exist. Classic clustered-sampling error: it inflates apparent sample size and understates variance at the same time.
+
+**Now clustered by break.** New [lib/delta-clustering.ts](lib/delta-clustering.ts) `clusterByBreak()` collapses slot deltas to one row per break — **median** within a break, not mean, because a board's deltas are skewed by its single chase team and the median is the breaker's central tendency. The verdict then counts breaks, and the UI states both numbers rather than picking the flattering one ("N breaks · M slot asks behind them").
+
+**A second bug surfaced while wiring it: the aggregate was capped at 50 rows.** Section 2's stats were derived from the same `.limit(50)` query that feeds the recent-captures panel, so the thesis never read more than 50 observations no matter how many existed — and once a shop writes a 187-slot board, 50 rows is not even one break. The aggregation now runs its own uncapped query (5,000, unexpired only), separate from the display list.
+
+**Legacy rows cannot be clustered, and that is recorded rather than papered over.** None of the 573 legacy `/break-price` rows stored which break it came from, so each becomes its own cluster — the conservative reading, and the only honest one available. Shop-sourced rows carry `break_ref` and cluster properly. This is also why the clustering problem was invisible before: with one row per capture and no break key, there was nothing to cluster.
+
+**Player-scope asks are now visibly excluded instead of silently dropped.** A pick-your-player board contributes 164 real asks that have no per-player reference to compare against, so they are counted and labelled rather than quietly filtered.
+
+**One shared delta implementation.** The per-slot delta math was inline in the display mapping and would have been copied for the aggregation pass — the same unshared-assembly-sites shape that let Curry render EV Low $461,436 beside EV Mid $4,964. Extracted to `slotDeltaFor()`, called by both.
+
+**Deliberately not done:** shops are *not* equalised. A breaker running 40 boards a month genuinely is more of the market than one running 4, and counting breaks gets that right on its own — more breaks means more weight, while no single board's slot count can inflate it. Pooling team and player distributions is also still avoided rather than solved; today player slots have no comparable at all.
+
+32 regression cases in [scripts/verify-delta-clustering.ts](scripts/verify-delta-clustering.ts) (`npm run verify:clustering`), pure functions, no database — including the specific claim that 247 slots clear the n>=10 bar while the 3 breaks behind them correctly do not, and that a +300% chase outlier moves a break's median by nothing.
+
+---
+
 ## 2026-12-01 (later) — The invariant harness now runs itself, and found five more collapses
 
 The harness shipped earlier today with eight invariants and **no caller**. No GitHub Actions in the repo, not in `package.json`, no cron — the only references were two lines in a doc telling a human to type a command. A check that runs when someone remembers is a check for the failure modes someone remembers, which is the thing it exists to replace.

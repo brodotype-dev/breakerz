@@ -3,6 +3,7 @@ import { Activity, TrendingUp, TrendingDown, Scale } from 'lucide-react';
 import VerdictContextToggle from './VerdictContextToggle';
 import { getTeamFairValuesForProducts } from '@/lib/team-fair-value';
 import { getBreakerAskStats } from '@/lib/breaker-asks-read';
+import { clusterByBreak, median, type ClusterableRow } from '@/lib/delta-clustering';
 import RefreshBreakerAsksButton from './RefreshBreakerAsksButton';
 import { Store } from 'lucide-react';
 
@@ -60,13 +61,6 @@ function bucketFor(deltaPct: number): typeof BUCKETS[number] {
   return BUCKETS.find(b => deltaPct >= b.min && deltaPct < b.max) ?? BUCKETS[3];
 }
 
-function median(nums: number[]): number {
-  if (!nums.length) return 0;
-  const sorted = [...nums].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
-}
-
 // Aggregate stats shared by the bundle thesis (Section 1, from user_breaks)
 // and the slot thesis (Section 2, from market_observations /break-price
 // captures). Pure — takes any row shape that exposes delta_pct, plus a
@@ -78,6 +72,9 @@ interface AggregateRow {
   product_name: string;
   product_lifecycle?: string;
 }
+
+// clusterByBreak + median now live in lib/delta-clustering.ts so they can
+// be unit-tested without rendering this page.
 interface Aggregates {
   total: number;
   meanDelta: number;
@@ -149,9 +146,15 @@ function aggregate(rows: AggregateRow[]): Aggregates {
 
 // Thesis verdict from aggregate p90 + total. Same thresholds across both
 // data sources so the directional read is consistent.
-function verdictFor(agg: Aggregates): { label: string; color: string; detail: string } {
+function verdictFor(
+  agg: Aggregates,
+  // What one row of `agg` actually is. Section 1's rows are whole-break asks
+  // and Section 2's are now break-level medians, so both count breaks — but
+  // naming it keeps the copy honest if a future caller passes something else.
+  unit = 'breaks',
+): { label: string; color: string; detail: string } {
   if (agg.total < 10) {
-    return { label: 'Sample too thin', color: 'var(--text-tertiary)', detail: `Need at least 10 paired observations to interpret. Currently at ${agg.total}.` };
+    return { label: 'Sample too thin', color: 'var(--text-tertiary)', detail: `Need at least 10 independent ${unit} to interpret. Currently at ${agg.total}.` };
   }
   if (agg.p90 < 15) {
     return { label: 'Herd is tight — thesis weak', color: '#f97316', detail: `90% of observed asks fall within ±${agg.p90.toFixed(0)}% of our number. If this holds, BreakIQ is close to a CardHedger wrapper.` };
@@ -186,6 +189,59 @@ type BreakPriceCapture = {
   delta_pct: number | null;
   fair_value: number | null;
 };
+
+type FairValueIndex = Awaited<ReturnType<typeof getTeamFairValuesForProducts>>;
+
+/**
+ * Delta of one slot ask against our per-team fair value, or null when there
+ * is nothing honest to compare.
+ *
+ * ONE implementation, called by both the display mapping and the aggregation
+ * pass. It was inline in the display map and would have been copied for the
+ * aggregate — the same four-unshared-assembly-sites shape that let Curry
+ * render EV Low $461,436 beside EV Mid $4,964 (see the 2026-12-01 EV leg
+ * entry). Two copies of a pricing comparison is one too many.
+ *
+ * Returns null for: no product, non-team scope (no per-team comparable
+ * exists for a player slot yet), mixed composition (the 1-case-equivalent
+ * reference would need a custom case mix), and any product with no
+ * pricing_cache snapshot.
+ */
+function slotDeltaFor(
+  row: {
+    product_id: string | null;
+    scope_type: string;
+    scope_team: string | null;
+    payload: Record<string, unknown>;
+  },
+  fairValuesByProduct: FairValueIndex,
+): { delta_pct: number | null; fair_value: number | null } {
+  const composition = parseCompositionFromPayload(row.payload);
+  if (
+    row.scope_type !== 'team' ||
+    !row.scope_team ||
+    !row.product_id ||
+    Object.keys(composition).length !== 1
+  ) {
+    return { delta_pct: null, fair_value: null };
+  }
+
+  const snapshot = fairValuesByProduct.get(row.product_id);
+  const teamFv = snapshot?.teams.get(row.scope_team);
+  if (!teamFv) return { delta_pct: null, fair_value: null };
+
+  const fmt = Object.keys(composition)[0] as 'hobby' | 'bd' | 'jumbo';
+  const teamRef =
+    fmt === 'hobby' ? teamFv.marketHobby : fmt === 'bd' ? teamFv.marketBd : teamFv.marketJumbo;
+  if (!(teamRef > 0)) return { delta_pct: null, fair_value: null };
+
+  const priceLow = Number(row.payload.price_low) || 0;
+  const priceHigh = Number(row.payload.price_high) || 0;
+  const askMid = (priceLow + priceHigh) / 2;
+  if (!(askMid > 0)) return { delta_pct: null, fair_value: null };
+
+  return { delta_pct: ((askMid - teamRef) / teamRef) * 100, fair_value: teamRef };
+}
 
 function renderComposition(comp: CompositionMap): string {
   const ORDER: Array<'hobby' | 'bd' | 'jumbo'> = ['hobby', 'bd', 'jumbo'];
@@ -297,12 +353,31 @@ export default async function MarketDeltaPage({
     .order('observed_at', { ascending: false })
     .limit(50);
 
+  // Aggregation set, SEPARATE from the 50-row display list above.
+  //
+  // The captures panel shows the most recent 50 observations, and the thesis
+  // aggregate used to be computed from that same slice — so the verdict was
+  // never reading more than 50 rows no matter how many existed. Once a shop
+  // ingest writes a 187-slot board, 50 rows is not even one break.
+  const { data: aggObsRows } = await supabaseAdmin
+    .from('market_observations')
+    .select('id, product_id, scope_type, scope_team, payload')
+    .eq('observation_type', 'asking_price')
+    .is('superseded_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .order('observed_at', { ascending: false })
+    .limit(5000);
+
   // Slice B — batch-fetch per-team fair values for every distinct product
   // referenced in the captures list. Dedupes by product_id; one
   // `pricing_cache` query per product (chunked internally for large
   // rosters). Avoids N+1 over the captures map below.
   const captureProductIds = Array.from(
-    new Set(((obsRows ?? []).map((r: any) => r.product_id).filter(Boolean) as string[])),
+    new Set(
+      [...(obsRows ?? []), ...(aggObsRows ?? [])]
+        .map((r: any) => r.product_id)
+        .filter(Boolean) as string[],
+    ),
   );
   const fairValuesByProduct = await getTeamFairValuesForProducts(captureProductIds);
 
@@ -348,27 +423,15 @@ export default async function MarketDeltaPage({
     // reference (engine would need a custom case mix); player/variant/
     // product scopes don't have a per-team comparable; legacy rows
     // without composition/format get skipped.
-    let delta_pct: number | null = null;
-    let fair_value: number | null = null;
-    if (
-      r.scope_type === 'team'
-      && r.scope_team
-      && r.product_id
-      && !isMixed
-      && Object.keys(composition).length === 1
-    ) {
-      const snapshot = fairValuesByProduct.get(r.product_id);
-      const teamFv = snapshot?.teams.get(r.scope_team);
-      const fmt = Object.keys(composition)[0] as 'hobby' | 'bd' | 'jumbo';
-      const teamRef = teamFv
-        ? (fmt === 'hobby' ? teamFv.marketHobby : fmt === 'bd' ? teamFv.marketBd : teamFv.marketJumbo)
-        : 0;
-      if (teamRef > 0) {
-        const askMid = (price_low + price_high) / 2;
-        fair_value = teamRef;
-        delta_pct = ((askMid - teamRef) / teamRef) * 100;
-      }
-    }
+    const { delta_pct, fair_value } = slotDeltaFor(
+      {
+        product_id: (r.product_id as string | null) ?? null,
+        scope_type: r.scope_type,
+        scope_team: r.scope_team ?? null,
+        payload,
+      },
+      fairValuesByProduct,
+    );
 
     return {
       id: r.id,
@@ -413,20 +476,56 @@ export default async function MarketDeltaPage({
   })));
   const bundleVerdict = verdictFor(bundleAgg);
 
-  // Section 2 — Observed slot-pricing thesis (Discord /break-price captures).
-  // Filter to team-scoped captures with a computable delta_pct (single-format,
-  // product has the relevant SKU). Mixed/legacy captures excluded from the
-  // aggregates; the table below still shows them with "—" delta.
-  const slotDeltaRows = allCaptures
-    .filter(c => c.delta_pct !== null && c.product_id)
-    .map(c => ({
-      delta_pct: c.delta_pct as number,
-      product_key: c.product_id ?? c.product_name,
-      product_name: c.product_name,
+  // Section 2 — Observed slot-pricing thesis.
+  //
+  // Computed over the full unexpired set, then CLUSTERED BY BREAK so the
+  // verdict counts pricing decisions rather than slots. See clusterByBreak.
+  const productNameById = new Map<string, string>();
+  for (const c of allCaptures) {
+    if (c.product_id) productNameById.set(c.product_id, c.product_name);
+  }
+
+  const slotClusterable: ClusterableRow[] = [];
+  let playerScopeNotComparable = 0;
+  for (const r of (aggObsRows ?? []) as Array<{
+    id: string;
+    product_id: string | null;
+    scope_type: string;
+    scope_team: string | null;
+    payload: Record<string, unknown> | null;
+  }>) {
+    const payload = r.payload ?? {};
+    const { delta_pct } = slotDeltaFor(
+      {
+        product_id: r.product_id,
+        scope_type: r.scope_type,
+        scope_team: r.scope_team,
+        payload,
+      },
+      fairValuesByProduct,
+    );
+    if (delta_pct === null) {
+      // Player slots are real asks we simply cannot compare yet — no
+      // per-player reference exists. Counted so they are visibly excluded
+      // rather than silently dropped.
+      if (r.scope_type === 'player' || r.scope_type === 'variant') playerScopeNotComparable++;
+      continue;
+    }
+    const key = r.product_id ?? 'unknown';
+    slotClusterable.push({
+      delta_pct,
+      product_key: key,
+      product_name: productNameById.get(key) ?? 'Unknown',
       product_lifecycle: '',
-    }));
-  const slotAgg = aggregate(slotDeltaRows);
-  const slotVerdict = verdictFor(slotAgg);
+      // Shop rows carry the break they came from; legacy /break-price rows
+      // never recorded it, so each becomes its own cluster.
+      cluster_key: (payload.break_ref as string | undefined) ?? r.id,
+    });
+  }
+
+  const slotClusters = clusterByBreak(slotClusterable);
+  const slotAgg = aggregate(slotClusters.rows);
+  const slotVerdict = verdictFor(slotAgg, 'breaks');
 
   // Section 3 — Breaker storefronts. Automated per-slot asks pulled nightly
   // from a breaker's own Shopify catalog. Unlike Sections 1 and 2 this needs
@@ -658,9 +757,20 @@ export default async function MarketDeltaPage({
           </div>
           <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             {slotVerdict.detail}
-            {slotAgg.total < totalCaptures && (
+            {' '}
+            <span style={{ color: 'var(--text-tertiary)' }}>
+              Counted as <strong>{slotClusters.clusterCount} breaks</strong>, not{' '}
+              {slotClusters.slotCount} slot asks: slots inside one break are a single
+              pricing decision applied across teams, so counting them separately would
+              overstate the sample.
+              {slotClusters.multiSlotClusters > 0 &&
+                ` ${slotClusters.multiSlotClusters} break${slotClusters.multiSlotClusters === 1 ? '' : 's'} held more than one slot.`}
+            </span>
+            {playerScopeNotComparable > 0 && (
               <span style={{ color: 'var(--text-tertiary)' }}>
-                {' '}({totalCaptures - slotAgg.total} of {totalCaptures} captures excluded — mixed composition or missing per-team fair value.)
+                {' '}{playerScopeNotComparable} player-scope ask
+                {playerScopeNotComparable === 1 ? '' : 's'} excluded — no per-player
+                reference exists yet, so they are recorded but not comparable.
               </span>
             )}
           </div>
@@ -668,7 +778,11 @@ export default async function MarketDeltaPage({
 
         {/* Stat grid (slot) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard label="Captures with Δ" value={String(slotAgg.total)} sub={`of ${totalCaptures} total`} />
+          <StatCard
+            label="Breaks with Δ"
+            value={String(slotAgg.total)}
+            sub={`${slotClusters.slotCount} slot asks behind them`}
+          />
           <StatCard label="Mean delta" value={`${slotAgg.meanDelta >= 0 ? '+' : ''}${slotAgg.meanDelta.toFixed(1)}%`} sub={`median ${slotAgg.medianDelta >= 0 ? '+' : ''}${slotAgg.medianDelta.toFixed(1)}%`} />
           <StatCard label="Overcharge" value={`${slotAgg.overchargePct.toFixed(0)}%`} sub={`${slotAgg.overchargeCount} of ${slotAgg.total}`} color="#f97316" icon={TrendingUp} />
           <StatCard label="Steal" value={`${slotAgg.stealPct.toFixed(0)}%`} sub={`${slotAgg.stealCount} of ${slotAgg.total}`} color="#22c55e" icon={TrendingDown} />
@@ -700,7 +814,8 @@ export default async function MarketDeltaPage({
             ))}
           </div>
           <div className="mt-4 px-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Same bucket boundaries as the bundle distribution above. {slotAgg.fairPct.toFixed(0)}% of slot asks fall inside ±20% of our model.
+            Same bucket boundaries as the bundle distribution above. {slotAgg.fairPct.toFixed(0)}% of
+            breaks have a median slot ask inside ±20% of our model. One bar is one break, not one slot.
           </div>
         </Section>
       )}
