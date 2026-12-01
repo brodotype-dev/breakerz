@@ -45,6 +45,18 @@ export interface BreakMatch {
 }
 
 /**
+ * Words that mark the end of the product name and the start of break
+ * configuration copy. Shared by `productPhrase` (where they bound the phrase)
+ * and `POST_NAME_CONFIG` (where they are what may legally follow a match).
+ */
+const CONFIG_BOUNDARY_WORDS = [
+  'hobby', 'jumbo', 'box', 'boxes', 'case', 'cases', 'half', 'pyt', 'pyts',
+  'random', 'mixer', 'mixers', 'group', 'break', 'breaks', 'breaking',
+  'blaster', 'cello', 'tin', 'tins', 'pack', 'packs', 'fotl', 'retail',
+  'mega', 'live', 'presale', 'w', 'with', 'release', 'day', 'two', 'one',
+];
+
+/**
  * Tokens that may sit inside a matched span without disqualifying it.
  * Keep this list tiny — every addition is a chance for a false positive.
  */
@@ -132,7 +144,38 @@ interface SpanCheck {
   ok: boolean;
   intruder?: string;
   missing?: string;
+  /** A product-line qualifier sitting immediately after the matched span. */
+  qualifier?: string;
 }
+
+/**
+ * Words that may follow a product name without changing which product it is:
+ * break configuration, pack format and sales copy.
+ *
+ * This exists because the intruder check below only guards the span BETWEEN
+ * the first and last core token. A qualifier that TRAILS the span was
+ * invisible to it, so `2026 Topps Chrome Baseball Logofractor Edition` matched
+ * base `2026 Topps Chrome Baseball` — 14 boards' worth on one shop — while
+ * `2025 Topps Chrome Black Football` was correctly rejected only because
+ * "black" happened to land inside the span. Same class of error, opposite
+ * outcome, decided by word order.
+ *
+ * Phrased as an allowlist of configuration words rather than a denylist of
+ * sub-lines, for the same reason as the intruder check: we cannot enumerate
+ * every line Topps will ship, but we can enumerate how a break is described.
+ * An unknown word after the product name means an unknown product.
+ */
+const POST_NAME_CONFIG = new Set([
+  ...CONFIG_BOUNDARY_WORDS,
+  // Formats the boundary list did not need but this check does.
+  'delight', 'breakers', 'breaker', 'sealed',
+  // Case/box quantities.
+  'full', 'single', 'singles', 'double', 'triple', 'quad', 'dual',
+  // Break style copy.
+  'pick', 'your', 'team', 'teams', 'player', 'players', 'spot', 'spots',
+  'choose', 'draft', 'drafted', 'division', 'divisions', 'serial',
+  'personal', 'rip', 'rips', 'pyp', 'pyps',
+]);
 
 /**
  * Does `core` appear in `titleTokens` with nothing foreign wedged inside the
@@ -158,6 +201,24 @@ function checkSpan(titleTokens: string[], core: string[]): SpanCheck {
     if (SPAN_FILLER.has(token)) continue;
     if (isSeasonToken(token, titleTokens[i + 1])) continue;
     return { ok: false, intruder: token };
+  }
+
+  // The token immediately AFTER the span. Only one token is examined, not the
+  // whole tail: a break title legitimately continues into configuration copy
+  // ("Jumbo 8 Box Case Break #25 - PICK YOUR TEAM") and scanning all of it
+  // would reject almost everything. But the word directly abutting the product
+  // name is where a sub-line lives — "… Baseball Logofractor Edition",
+  // "… Basketball Cactus Jack" — so that one position decides it.
+  const next = titleTokens[hi + 1];
+  if (
+    next !== undefined &&
+    !coreSet.has(next) &&
+    !SPAN_FILLER.has(next) &&
+    !POST_NAME_CONFIG.has(next) &&
+    !isSeasonToken(next, titleTokens[hi + 2]) &&
+    !/^\d+$/.test(next)
+  ) {
+    return { ok: false, qualifier: next };
   }
 
   return { ok: true };
@@ -198,7 +259,17 @@ export function matchBreakTitle(title: string, products: MatchableProduct[]): Br
     for (const { core, confidence } of candidates) {
       if (core.length === 0) continue;
       const span = checkSpan(titleTokens, core);
-      if (!span.ok) continue;
+      if (!span.ok) {
+        // A trailing qualifier is worth reporting: it means the title names a
+        // sub-line of a product we DO carry, which is a different onboarding
+        // decision from "we have never heard of this".
+        if (span.qualifier) {
+          rejections.push(
+            `${product.name}: title continues with "${span.qualifier}" — looks like a different line`
+          );
+        }
+        continue;
+      }
 
       if (!seasonOk) {
         rejections.push(
@@ -230,12 +301,7 @@ export function matchBreakTitle(title: string, products: MatchableProduct[]): Br
  * Division Group Break #5 - Steve" is one product described six ways; for
  * ranking a coverage gap we only want the product.
  */
-const CONFIG_BOUNDARY = new Set([
-  'hobby', 'jumbo', 'box', 'boxes', 'case', 'cases', 'half', 'pyt', 'pyts',
-  'random', 'mixer', 'mixers', 'group', 'break', 'breaks', 'breaking',
-  'blaster', 'cello', 'tin', 'tins', 'pack', 'packs', 'fotl', 'retail',
-  'mega', 'live', 'presale', 'w', 'with', 'release', 'day', 'two', 'one',
-]);
+const CONFIG_BOUNDARY = new Set(CONFIG_BOUNDARY_WORDS);
 
 /**
  * Collapse a break title to the product it is selling, for grouping the
