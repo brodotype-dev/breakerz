@@ -71,6 +71,25 @@ Section 2's thesis verdict was about to start lying. It keys confidence off the 
 
 ---
 
+## 2026-12-01 (security) — Paywall bypass via RLS/grant interaction, and three world-writable tables
+
+Audit prompted by Brody. Supabase's linter reported one ERROR; the more serious finding was not in the linter at all, because **the linter checks RLS and does not check column grants.**
+
+**HIGH — any logged-in user could grant themselves Pro.** Verified by impersonating a real user as the `authenticated` role inside a rolled-back transaction: `plan_before=free plan_after=pro ESCALATION_POSSIBLE=t`. Two correct-looking things combined:
+
+- the policy `profiles: self update` — `UPDATE ... USING (auth.uid() = id)`. The intent is right.
+- the grant — `UPDATE` on **all 29 columns** to `anon` and `authenticated`, Supabase's default for a new table, never narrowed.
+
+**RLS decides which rows; grants decide which columns.** The policy was working perfectly and still allowed `update({ subscription_plan: 'pro', analyses_used: 0 })` from any user's devtools, because the anon key ships in the browser bundle. Fixed by column-scoped `UPDATE` covering only the 18 fields the two user-session writers actually set; every `stripe_*`, `subscription_*` and `analyses_*` column is written solely by service-role code (the Stripe webhook, `lib/usage.ts`, the auth callback) which bypasses RLS and is unaffected.
+
+**Three tables were readable, writable and truncatable by anyone on the internet.** The `archive_merged_*_20261129` tables from the player merge were created with no grants, so they inherited the default full DML to `anon`/`authenticated` with RLS never enabled. The data is public card information, so the exposure that mattered was **write**: anyone could have truncated the only record of what the merge moved — the thing that makes it reversible. This is gotcha #12's own "admin-only / internal" case, forgotten by the merge migration.
+
+**Verified NOT exploitable**, since reasoning is not evidence — all rolled back: a user cannot promote themselves through `user_roles` (`SELECT`-only policy, so RLS denies the insert whatever the grant says), cannot write the admin-gated `product_chase_cards`, and cannot edit another user's profile.
+
+**Known and deliberately left:** ~20 tables grant `anon` full DML while RLS denies it for want of a matching policy. Not currently exploitable and not urgent, but it is the same latent shape as the `profiles` bug — one accidental `FOR ALL` policy from being live. The linter's ten `rls_enabled_no_policy` INFO items are the *correct* end state for internal tables, not findings. Leaked-password protection (HaveIBeenPwned) is still off and is a dashboard toggle, not SQL.
+
+---
+
 ## 2026-12-01 (later) — The invariant harness now runs itself, and found five more collapses
 
 The harness shipped earlier today with eight invariants and **no caller**. No GitHub Actions in the repo, not in `package.json`, no cron — the only references were two lines in a doc telling a human to type a command. A check that runs when someone remembers is a check for the failure modes someone remembers, which is the thing it exists to replace.
