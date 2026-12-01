@@ -5,6 +5,35 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-01 (later) — The invariant harness now runs itself, and found five more collapses
+
+The harness shipped earlier today with eight invariants and **no caller**. No GitHub Actions in the repo, not in `package.json`, no cron — the only references were two lines in a doc telling a human to type a command. A check that runs when someone remembers is a check for the failure modes someone remembers, which is the thing it exists to replace.
+
+**It now runs nightly.** `/api/cron/verify-invariants` at 07:15 UTC, after the pricing fan-out settles, emailing only when something goes **over** budget. A clean run is silent and known debt is silent, because mailing either nightly is how an alert channel becomes noise. Concretely: this would have reported today's 201 inverted EV legs at 07:15, four hours after the cron created them, instead of us finding them by hand that afternoon.
+
+**A ninth invariant, and the only one that reads history.** `player_product_ev_snapshots` has held a daily `ev_mid` per `player_product` since 2026-09-17 — 174,952 rows over 76 days — and nothing read it for verification. `no_overnight_ev_collapse` counts players whose EV more than halved overnight.
+
+Why a count rather than a per-player rule: **a legitimate correction and a collapse are indistinguishable at row level.** Raynaud fell $2,950 → $334 today because `deriveEvLegs` dropped a fabricated psa9 of exactly 5000 — that is the fix working. What identifies a bug is the *batch*. Measured over the 11 days to 2026-12-01, players halving overnight ran 0–10 per day (median 4; today 6). Budget 25, roughly 2.5× the observed ceiling.
+
+**Back-tested before shipping, which is the only reason to trust that threshold — and it found more than it was built for.** Over the full 76-day series it would have alerted on **six nights, not one**:
+
+| night | players | |
+|---|---|---|
+| 2026-10-29 | **154** | the incident documented in gotcha #15 |
+| 2026-11-04 | 103 | not previously known |
+| 2026-10-23 | 77 | not previously known |
+| 2026-10-30 | 61 | not previously known |
+| 2026-11-05 | 47 | not previously known |
+| 2026-11-06 | 39 | not previously known |
+
+So the collapse recurred at least six times and was noticed once. All six cluster before the 36h-TTL fix and none appear after it, which independently confirms that fix held — a conclusion the harness produced for free on its first real use.
+
+**Also:** the Cron Status panel monitored 4 of 9 crons, so five including this one would have been invisible — and a check that stopped running looks exactly like a codebase with no problems. All nine are now listed, WaxStat on an 8-day stale window since it is weekly. `npm run verify:data` and `npm run verify:names` so the commands are not paths to remember.
+
+Rule sheet: [docs/data-semantics.md](docs/data-semantics.md).
+
+---
+
 ## 2026-12-01 — Breaker storefront asks: automated per-slot market pricing
 
 New ingest that pulls **every team/player slot price off a breaker's own Shopify catalog** and projects the attributable ones into `market_observations`, so Market Delta stops depending on a human watching a stream. Architecture doc: [docs/breaker-asks.md](docs/breaker-asks.md).

@@ -300,3 +300,96 @@ export async function sendActionableGapEmail({
   });
   unwrap(result as ResendResult, 'sendActionableGapEmail');
 }
+
+/**
+ * Recipients for automated alerts.
+ *
+ * `ALERT_NOTIFY_EMAILS` first, falling back to `BREAK_FEED_NOTIFY_EMAILS` so
+ * the one already configured covers both without a second variable to set. Env
+ * rather than hardcoded: these are personal addresses and they do not belong in
+ * a git history.
+ *
+ * Empty means alerting is off. Every caller must say so in its summary rather
+ * than returning success — an alert that quietly reaches nobody is the same
+ * class of bug as one that quietly fires every night.
+ */
+export function alertRecipients(): string[] {
+  const raw = process.env.ALERT_NOTIFY_EMAILS ?? process.env.BREAK_FEED_NOTIFY_EMAILS ?? '';
+  return raw
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Alert that a data invariant has gone over budget.
+ *
+ * Only over-budget invariants are sent. An invariant sitting AT its budget is
+ * known debt and mailing it nightly would train the recipient to ignore the
+ * whole thing — the same reasoning as the gap notice above.
+ *
+ * Budgets are a ratchet: over budget means something regressed, or a fix moved
+ * data without moving its budget. Both need a human.
+ */
+export async function sendInvariantAlertEmail({
+  to,
+  failing,
+  checkedAt,
+}: {
+  to: string[];
+  failing: Array<{ invariant: string; violations: number; budget: number; note: string | null }>;
+  checkedAt: string;
+}) {
+  if (to.length === 0 || failing.length === 0) return;
+  const base = appBaseUrl();
+
+  const rows = failing
+    .map(
+      f => `
+        <tr>
+          <td style="padding: 12px 0; border-top: 1px solid #1e293b;">
+            <div style="font-size: 15px; font-weight: 700; color: #f1f5f9;">
+              ${escapeHtml(f.invariant)} &mdash; ${f.violations.toLocaleString()} / budget ${f.budget.toLocaleString()}
+            </div>
+            <p style="font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 4px 0 0;">
+              ${escapeHtml(f.note ?? '')}
+            </p>
+          </td>
+        </tr>`,
+    )
+    .join('');
+
+  const result = await getResend().emails.send({
+    from: FROM_HELLO,
+    to,
+    subject:
+      failing.length === 1
+        ? `Data invariant over budget: ${failing[0].invariant}`
+        : `${failing.length} data invariants over budget`,
+    html: emailShell({
+      preheader: 'Something regressed, or a fix moved data without moving its budget.',
+      bodyHtml: `
+        <h1 style="font-size: 24px; font-weight: 700; margin: 0 0 12px; color: #f1f5f9;">${failing.length} invariant${failing.length === 1 ? '' : 's'} over budget</h1>
+        <p style="font-size: 15px; line-height: 1.6; color: #94a3b8; margin: 0 0 24px;">
+          Checked ${escapeHtml(checkedAt)}. Budgets are a ratchet, so over budget means either
+          something regressed or a fix moved data without moving its budget. Invariants sitting
+          <em>at</em> budget are known debt and are not listed here.
+        </p>
+
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width:100%; margin: 0 0 24px;">
+          ${rows}
+        </table>
+
+        <p style="font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 0 0 8px;">
+          To see the full picture, including what is at budget:
+        </p>
+        <p style="font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #f1f5f9; margin: 0 0 24px;">
+          npx tsx scripts/verify-data-invariants.ts
+        </p>
+        <a href="${base}/admin/data-health" style="font-size: 15px; font-weight: 700; color: #3b82f6; text-decoration: none;">Open Data Health &rarr;</a>
+        <p style="font-size: 13px; color: #64748b; margin: 24px 0 0;">&mdash; BreakIQ, automatically</p>
+      `,
+    }),
+  });
+  unwrap(result as ResendResult, 'sendInvariantAlertEmail');
+}
