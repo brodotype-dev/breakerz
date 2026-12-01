@@ -5,6 +5,22 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-02 — Break-title matching: a sub-line no longer passes as its base product
+
+`matchBreakTitle` matched **14 `2026 Topps Chrome Baseball Logofractor Edition` boards to base `2026 Topps Chrome Baseball`**, and would have averaged a different product's asks into our delta math the moment a backfill ran.
+
+**Two near-misses existed and only one was caught, decided by word order.** The intruder check guards the span BETWEEN the first and last core token, so `2025 Topps Chrome BLACK Football` was correctly rejected — "black" happens to sit inside the span. A qualifier that TRAILS the span was invisible: in `… Chrome Baseball Logofractor Edition` the core tokens are contiguous and "logofractor" is simply the next word. Same class of error, opposite outcome, and nothing about the first case's success implied the second was handled.
+
+**The fix examines exactly one position** — the token immediately after the span — against an allowlist of break/format/sales copy (`POST_NAME_CONFIG`, now sharing one word list with `productPhrase`'s `CONFIG_BOUNDARY`). Only one token, because break titles legitimately run on into configuration (`Jumbo 8 Box Case Break #25 - PICK YOUR TEAM`) and scanning the whole tail would reject nearly everything; but the word directly abutting the product name is where a sub-line lives. Phrased as an allowlist of how breaks are described rather than a denylist of sub-lines, for the same reason as the intruder check: we cannot enumerate every line Topps will ship, but we can enumerate how a break is sold. **An unknown word after the product name means an unknown product.**
+
+**Measured against 888 real break titles**, old matcher vs new: **859 decisions unchanged, 0 newly matched** (the rule only tightens), **24 newly rejected** — 14 Logofractor plus 10 `Topps Chrome Baseball Sapphire Edition`, a line we do not carry — and **5 re-pointed**, where `2026 Bowman Baseball Sapphire Edition` now resolves to `2026 Bowman Sapphire Baseball` instead of base Bowman Baseball. Those five were silent mis-attributions before; rejecting the base match lets the loop reach the aliased Sapphire product. The fix corrects as much as it blocks.
+
+**The allowlist needed widening, and the data said so.** `Breakers Delight` is a *format* of the same product, 14 titles' worth. A naive version of this check would have rejected all of them. `delight` / `breakers` and the pick-your-team vocabulary are in the set for that reason, not speculatively.
+
+**Pre-existing and live, not introduced by the breaker-asks ingest** — this is the same matcher the Steel City feed has used since 2026-11-23. All three currently-matched production titles were verified to still match (two Cosmic Chrome, one Bowman Sapphire alias). 18 regression cases in [scripts/verify-break-title-match.ts](scripts/verify-break-title-match.ts) (`npm run verify:titles`), pure functions, no database — covering both near-miss kinds, the formats that must stay allowed, aliases, season mismatch, and four products we do not carry.
+
+---
+
 ## 2026-12-02 — Market Delta counts pricing decisions, not slots
 
 Section 2's thesis verdict was about to start lying. It keys confidence off the number of rows it is handed, and those rows were slot asks — but **slots inside a break are not independent observations.** A 30-team board is one breaker making one pricing decision and applying it across 30 teams. The verified Layton archive is **2,954 priced slots and 88 pricing decisions**, a 33x difference; activating that source would have flipped the verdict from "sample too thin" to a confident reading on evidence that does not exist. Classic clustered-sampling error: it inflates apparent sample size and understates variance at the same time.
