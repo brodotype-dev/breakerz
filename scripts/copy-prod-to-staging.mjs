@@ -45,7 +45,16 @@ async function copyTable(table) {
   let all = [];
   let from = 0;
   while (true) {
-    const { data, error } = await prod.from(name).select('*').range(from, from + PAGE - 1);
+    // Gotcha #14: .range() pagination without a stable sort repeats rows on one
+    // page and silently drops others, so the copy would neither match prod nor
+    // be internally consistent. Every table here is keyed on `id` already --
+    // the wipe below filters on it and the upsert's onConflict defaults to it --
+    // and select('*') carries it. Do not remove this .order().
+    const { data, error } = await prod
+      .from(name)
+      .select('*')
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
     if (error) { console.error(`  ✗ fetch failed:`, error.message); return; }
     if (!data.length) break;
     all = all.concat(data);
