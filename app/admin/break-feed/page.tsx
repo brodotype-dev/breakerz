@@ -77,11 +77,29 @@ export default async function BreakFeedPage() {
   const covered = sports.filter(r => r.matched_product_id);
   const gaps = sports.filter(r => !r.matched_product_id);
 
-  // Rank the gap by how many breaks are selling it. One listing is noise;
-  // three breakers running the same product this week is a roster decision.
+  // Rank the gap by the DOLLARS on offer, not the number of listings.
+  //
+  // Counting breaks treats five $40 spots as bigger than three $900 Gilded
+  // breaks, which is backwards for an onboarding queue — the question is how
+  // much market we can't price, and that is `price × spots_available`.
+  // Listing count is still shown, because "three different breakers are
+  // running this" is a different and also useful signal from "one expensive
+  // break"; it just doesn't decide the order.
+  //
+  // Live-platform rows contribute 0 ask dollars by construction (no price is
+  // published before a show starts), so they fall to the bottom on value and
+  // are ordered by listing count among themselves via the tiebreak.
   const gapGroups = new Map<
     string,
-    { phrase: string; count: number; reason: string; sport: string | null; examples: BreakRow[] }
+    {
+      phrase: string;
+      count: number;
+      askDollars: number;
+      pricedListings: number;
+      reason: string;
+      sport: string | null;
+      examples: BreakRow[];
+    }
   >();
   let unnamedShows = 0;
   for (const row of gaps) {
@@ -94,15 +112,30 @@ export default async function BreakFeedPage() {
       unnamedShows++;
       continue;
     }
+    // Ask value on this listing. `spots_available` is what's LEFT, not the
+    // original spot count, so this measures unsold market rather than the
+    // break's full value — which is the right quantity for "what are we
+    // failing to price right now". A priced row with 0 spots left contributes
+    // nothing and that is correct: it already sold.
+    const askDollars =
+      row.price !== null && row.spots_available !== null
+        ? Number(row.price) * row.spots_available
+        : 0;
+    const isPriced = row.price !== null;
+
     const key = phrase.toLowerCase();
     const existing = gapGroups.get(key);
     if (existing) {
       existing.count++;
+      existing.askDollars += askDollars;
+      if (isPriced) existing.pricedListings++;
       if (existing.examples.length < 3) existing.examples.push(row);
     } else {
       gapGroups.set(key, {
         phrase,
         count: 1,
+        askDollars,
+        pricedListings: isPriced ? 1 : 0,
         reason: row.match_reason ?? '',
         sport: row.sport,
         examples: [row],
@@ -110,7 +143,10 @@ export default async function BreakFeedPage() {
     }
   }
   const rankedGaps = [...gapGroups.values()].sort(
-    (a, b) => b.count - a.count || a.phrase.localeCompare(b.phrase)
+    (a, b) =>
+      b.askDollars - a.askDollars ||
+      b.count - a.count ||
+      a.phrase.localeCompare(b.phrase)
   );
 
   const coveragePct = sports.length > 0 ? Math.round((covered.length / sports.length) * 100) : 0;
@@ -207,8 +243,8 @@ export default async function BreakFeedPage() {
           </EmptyNote>
         ) : (
           <TableShell
-            head={['Product being broken', 'Breaks', 'Sport', 'Why we miss it']}
-            widths={['w-[38%]', 'w-[8%]', 'w-[12%]', 'w-[42%]']}
+            head={['Product being broken', 'Unsold asks', 'Breaks', 'Sport', 'Why we miss it']}
+            widths={['w-[34%]', 'w-[10%]', 'w-[7%]', 'w-[11%]', 'w-[38%]']}
           >
             {rankedGaps.map(g => (
               <tr
@@ -222,6 +258,21 @@ export default async function BreakFeedPage() {
                     {g.examples[0]?.title.slice(0, 72)}
                     {(g.examples[0]?.title.length ?? 0) > 72 ? '…' : ''}
                   </div>
+                </td>
+                <td className="px-4 py-2.5 tabular-nums">
+                  {g.askDollars > 0 ? (
+                    <span style={{ color: 'var(--text-primary)' }}>
+                      ${Math.round(g.askDollars).toLocaleString()}
+                    </span>
+                  ) : (
+                    /* No published price — live-platform shows, by design. */
+                    <span title="No price published before the show starts">—</span>
+                  )}
+                  {g.pricedListings > 0 && g.pricedListings < g.count && (
+                    <div className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                      {g.pricedListings} of {g.count} priced
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-2.5 tabular-nums">{g.count}</td>
                 <td className="px-4 py-2.5">{g.sport ?? '—'}</td>

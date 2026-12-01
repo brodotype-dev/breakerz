@@ -44,6 +44,8 @@ export interface BreakFeedSummary {
   sourcesProcessed: number;
   rowsSeen: number;
   rowsUpserted: number;
+  /** Append-only price/spots history rows written this run. */
+  snapshotsWritten: number;
   matched: number;
   unmatchedSports: number;
   nonSportsSkipped: number;
@@ -353,6 +355,7 @@ export async function refreshBreakFeed(): Promise<BreakFeedSummary> {
     sourcesProcessed: 0,
     rowsSeen: 0,
     rowsUpserted: 0,
+    snapshotsWritten: 0,
     matched: 0,
     unmatchedSports: 0,
     nonSportsSkipped: 0,
@@ -425,6 +428,41 @@ export async function refreshBreakFeed(): Promise<BreakFeedSummary> {
           .upsert(slice, { onConflict: 'kind,source_ref' });
         if (error) throw error;
         summary.rowsUpserted += slice.length;
+      }
+
+      // Append-only history. The upsert above just overwrote `price` and
+      // `spots_available` on every row it touched; this is the only place the
+      // previous values survive. One row per listing per refresh, written
+      // unconditionally — see 20261129120000_upcoming_break_snapshots.sql.
+      //
+      // Only listings that carry a price are worth a row: live-platform shows
+      // (Fanatics Live) publish no price or spot count by design, so a
+      // snapshot of them would be two nulls and a timestamp.
+      //
+      // Deliberately NOT inside the throw path above. A snapshot failure must
+      // not fail the refresh or trip the disappeared-sweep guard — losing a
+      // night of history is bad, marking a live board as gone is worse.
+      const snapshots = records
+        .filter(r => r.price !== null || r.spots_available !== null)
+        .map(r => ({
+          kind: r.kind,
+          source_ref: r.source_ref,
+          matched_product_id: r.matched_product_id,
+          price: r.price,
+          spots_available: r.spots_available,
+          observed_at: now,
+        }));
+
+      for (let i = 0; i < snapshots.length; i += 200) {
+        const slice = snapshots.slice(i, i + 200);
+        const { error: snapErr } = await supabaseAdmin
+          .from('upcoming_break_snapshots')
+          .insert(slice);
+        if (snapErr) {
+          console.error('[break-feed] snapshot insert failed:', snapErr.message);
+          break;
+        }
+        summary.snapshotsWritten += slice.length;
       }
 
       await supabaseAdmin
