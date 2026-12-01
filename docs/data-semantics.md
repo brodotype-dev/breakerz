@@ -118,3 +118,27 @@ depends on whoever is reading this.
    evidence about RLS, not about exposure. Audit grants separately —
    `information_schema.role_column_grants` is the one that would have caught
    the `profiles` bug, and it is not what the linter reads.
+
+8. **A permissive policy must be re-justified whenever its write path moves.**
+   `waitlist` carried `INSERT ... WITH CHECK (true)` for `public` plus an `anon`
+   INSERT grant, dating from a design where the browser inserted directly. The
+   write later moved to `/api/waitlist`, which uses the service role — and the
+   permission stayed behind.
+
+   Because `status` and `invite_code` are ordinary columns, an anonymous visitor
+   could insert their own **pre-approved** row with a chosen code, then walk
+   through `/auth/signup?code=…`: `app/auth/callback/route.ts` checks exactly
+   `.eq('invite_code', code)` then `status === 'approved'`. Verified as `anon` in
+   a rolled-back transaction — insert accepted, gate would pass. A self-service
+   bypass of the entire private beta.
+
+   The fix was a **deletion, not a narrowing**, which is the tell: nothing in the
+   codebase used the policy or the grant, so removing them changed no behaviour
+   and keeping them was the whole vulnerability. **When a write moves
+   server-side, delete the client permission in the same change** — a policy
+   nothing needs is not inert, it is unreviewed attack surface.
+
+   Corollary learned the hard way in the same session: I preserved that grant one
+   migration earlier because a policy existed for it. **Infer requirements from
+   the code, never from the schema** — `grep` for the writer and check which
+   client it uses.

@@ -30,6 +30,12 @@
 -- authenticated keeps SELECT on the public catalog tables, INSERT+UPDATE on
 -- user_breaks, full DML on user_chase_list and product_chase_cards, and anon
 -- keeps INSERT on waitlist for the public signup form.
+--
+-- CORRECTION, see 20261201110000: that last clause was wrong. It inferred the
+-- requirement from the policy's existence rather than from the code, and the
+-- signup form does NOT need it — app/waitlist/page.tsx POSTs to /api/waitlist,
+-- which inserts through supabaseAdmin. anon's INSERT there was vestigial and
+-- was the private-beta bypass. Schema inference is not code evidence.
 
 revoke truncate, references, trigger on ch_price_cache from anon, authenticated;
 revoke truncate, references, trigger on market_observations from anon, authenticated;
