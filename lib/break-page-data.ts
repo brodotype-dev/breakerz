@@ -39,6 +39,7 @@ import {
   filterObservationsForPlayer,
   type CascadeObservation,
 } from './cascading-sentiment';
+import { OBSERVATION_LOOKBACK_DAYS } from './observation-ranking';
 import type {
   AskingPriceObsRow,
   ChaseCard,
@@ -133,6 +134,11 @@ async function loadTrendByTeam(productId: string): Promise<Record<string, number
 async function loadBreakPageDataRaw(product: ProductWithSport): Promise<BreakPageData> {
   const productId = product.id;
   const nowIso = new Date().toISOString();
+  // Fetch window for asking prices — matched to the decay that ranks them.
+  // See the asking_price query below for why these don't use expires_at.
+  const askCutoffIso = new Date(
+    Date.now() - OBSERVATION_LOOKBACK_DAYS * 86_400_000,
+  ).toISOString();
   const sportSlug = (product.sport?.slug ?? '').toLowerCase();
 
   // Phase 1 — pricing + chase cards in parallel. Pricing comes from the
@@ -207,12 +213,32 @@ async function loadBreakPageDataRaw(product: ProductWithSport): Promise<BreakPag
       .eq('observation_type', 'team_sentiment')
       .gt('expires_at', nowIso)
       .is('superseded_at', null),
+    // Asking prices are windowed on observed_at, NOT on the expires_at cliff
+    // every other observation type above uses.
+    //
+    // Why they differ: hype tags and sentiment carry their own decay_days and
+    // genuinely stop applying at expiry — an expired hype tag must not move a
+    // price. An asking price is evidence, not an adjustment: a 20-day-old ask
+    // is weaker context, not false context, and the consumer already treats it
+    // that way. `rankObservations` weights these by `recencyWeight()`, which
+    // fades linearly to zero at OBSERVATION_LOOKBACK_DAYS.
+    //
+    // The cliff was stricter than the decay that consumes it (14d TTL vs a 30d
+    // fade) and it fails silently: rows vanish from the surface with no empty
+    // state and no log. On 2026-11-28 all 573 asking_price rows were past
+    // expiry, so the side-by-side comparison on /break/[slug] had been
+    // rendering empty in production for five months while /admin/market-delta
+    // — which does not filter on expiry — showed a healthy panel.
+    //
+    // Matching the fetch window to the decay window makes the two consistent:
+    // nothing is fetched that would rank at zero, and nothing that would rank
+    // above zero is hidden.
     supabaseAdmin
       .from('market_observations')
       .select('scope_type, scope_id, scope_team, payload, observed_at, source_narrative')
       .eq('product_id', productId)
       .eq('observation_type', 'asking_price')
-      .gt('expires_at', nowIso)
+      .gt('observed_at', askCutoffIso)
       .is('superseded_at', null),
     // Variant odds for PYP — only hobby_odds is needed (v1 PYP is hobby-only).
     // Inner-join filter avoids the 200-UUID Kong cap on .in() filters.

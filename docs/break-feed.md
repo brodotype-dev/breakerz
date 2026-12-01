@@ -148,6 +148,34 @@ nothing here is consumer-facing yet.
 The disappeared-sweep only runs when **every** source refreshed cleanly, so a
 partial failure can never mark a live board as gone.
 
+### `upcoming_break_snapshots` — the sell-through curve
+
+Migration `20261129120000_upcoming_break_snapshots.sql`. Append-only, one row
+per priced listing per refresh.
+
+`upcoming_breaks` upserts on `(kind, source_ref)`, so **every nightly refresh
+overwrote `price` and `spots_available`.** 12 spots left → 7 → 2, and every
+price change, were destroyed on write. That curve is the only unbiased demand
+signal in the system — per product, per breaker, per price point — and it
+cannot be reconstructed later from anyone else's data.
+
+Design notes worth keeping:
+
+- **No FK to `upcoming_breaks`.** The series is the durable record and must
+  outlive any cleanup of the listing table. `kind` + `source_ref` is a soft
+  reference matching the parent's unique key.
+- **`matched_product_id` is denormalised on purpose** — a product rollup needs
+  no join, and the series keeps the attribution that was true *at the time*. A
+  later re-match must not silently rewrite history.
+- **Written unconditionally, not only on change.** ~96 listings/night is ~35k
+  rows/year, which is nothing, and an unconditional insert has no comparison
+  logic to get wrong. The point of the table is to stop losing data.
+- **Outside the throw path.** A snapshot failure logs and continues; it must
+  never fail the refresh or trip the disappeared-sweep guard. Losing a night of
+  history is bad; marking a live board as gone is worse.
+- Only listings carrying a price get a row — live-platform shows publish
+  neither price nor spots, so their snapshot would be two nulls and a timestamp.
+
 ---
 
 ## Refresh
@@ -192,7 +220,23 @@ onboarding queue, ranked by how many breakers are running each product.
 - **Pre-filled logging.** A known break could prefill product, format counts,
   breaker and date into `/my-breaks?view=new`, leaving only team and ask price
   — most of the manual-work complaint. Same gate.
-- **Per-team slot asks from shop detail pages.** The list endpoint gives a
-  break-level price; per-team breakdown inside a PYT would need
-  `products/get_product` per break. Unverified, and a real multiplier on
-  `market_observations` if it works.
+- ~~**Per-team slot asks from shop detail pages.**~~ **Checked 2026-11-29 —
+  not available. Don't retry this.** `products/get_product`'s contract returns
+  exactly one price per product (`price`, `regular_price`, `sale_price`,
+  `available`) — the same shape as the list endpoint, with no per-team
+  breakdown anywhere. Steel City sells a group break as a single e-commerce
+  product; the team assignment happens after purchase (random) or by
+  negotiation (PYT), so a per-team price simply isn't published.
+
+  **Consequence, and the reason nothing bridges into `market_observations`:** a
+  break-level spot price is not a team ask. Writing `$139.95` against a named
+  team would fabricate attribution the source never asserted — the same
+  false-positive failure the matcher is deliberately tuned against. The
+  side-by-side comparison on `/break/[slug]` therefore stays dependent on
+  human-captured team asks.
+
+  What *would* work, if it ever earns the effort: a break-level ask is directly
+  comparable to a **bundle** fair value (`runBreakAnalysis` output, the shape
+  Market Delta's Section 1 already compares against `user_breaks`). That needs
+  case count and format parsed out of the title, which is lossy — `configurationFromTitle`
+  gets the shape but not the quantities.
