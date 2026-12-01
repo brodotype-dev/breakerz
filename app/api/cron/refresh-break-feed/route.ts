@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { refreshBreakFeed } from '@/lib/break-feed';
+import { notifyActionableGaps } from '@/lib/break-feed-notify';
 import { recordCronRun, recordCronStart } from '@/lib/cron-log';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,17 @@ export async function GET(req: Request) {
   try {
     const summary = await refreshBreakFeed();
 
+    // Then tell someone, if a gap just became onboardable. Deliberately after
+    // the refresh and in its own try: a notification failure must never make a
+    // successful feed pull look like a failed one, and the feed data is the
+    // thing with downstream value.
+    let notify: Awaited<ReturnType<typeof notifyActionableGaps>> | { error: string };
+    try {
+      notify = await notifyActionableGaps();
+    } catch (err) {
+      notify = { error: err instanceof Error ? err.message : 'gap notify failed' };
+    }
+
     await recordCronRun({
       cronPath: '/api/cron/refresh-break-feed',
       startedAt: started,
@@ -35,10 +47,10 @@ export async function GET(req: Request) {
       ok: summary.rowsUpserted,
       errors: summary.errors.length,
       skipped: summary.nonSportsSkipped,
-      details: { summary },
+      details: { summary, notify },
     });
 
-    return NextResponse.json(summary);
+    return NextResponse.json({ ...summary, notify });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Break feed refresh failed';
     await recordCronRun({
