@@ -91,3 +91,30 @@ depends on whoever is reading this.
    so a duplicated cheap `Base` drags a player's mean down and then takes weight
    from every other player in the break through
    `slotCost = breakCost × (playerWeight / Σ playerWeights)`.
+
+7. **RLS is not the whole gate, and the linter only checks RLS.** Rows and
+   columns are two separate permissions, and one of them is unlinted:
+
+   * **RLS decides which ROWS. Grants decide which COLUMNS.** `profiles` had
+     correct RLS, a correct policy (`USING (auth.uid() = id)`), a clean linter
+     report — and a live paywall bypass, because `UPDATE` was granted on all 29
+     columns including `subscription_plan` and `analyses_used`. Any logged-in
+     user could `update({ subscription_plan: 'pro' })` from devtools, since the
+     anon key ships in the browser bundle. Verified by impersonation in a
+     rolled-back transaction, 2026-12-01. **When a table holds a column users
+     must not write, grant `UPDATE (col, col, …)`, never table-wide `UPDATE`.**
+
+   * **RLS does not cover `TRUNCATE` at all.** Row policies apply to SELECT,
+     INSERT, UPDATE and DELETE. Tested as `anon` on a table with RLS enabled
+     and no permissive policy: `DELETE` removed 0 rows (RLS held), and
+     `TRUNCATE` emptied all 297 (rolled back). So "RLS denies it anyway" is
+     true for DML and false for `TRUNCATE` — the one privilege with no backstop.
+     PostgREST exposes no TRUNCATE verb, so the public anon key cannot reach it
+     today, which makes this latent rather than live. **`TRUNCATE`,
+     `REFERENCES` and `TRIGGER` should never be granted to `anon` or
+     `authenticated`; PostgREST never uses them.**
+
+   The practical consequence: `get_advisors('security')` returning clean is
+   evidence about RLS, not about exposure. Audit grants separately —
+   `information_schema.role_column_grants` is the one that would have caught
+   the `profiles` bug, and it is not what the linter reads.
