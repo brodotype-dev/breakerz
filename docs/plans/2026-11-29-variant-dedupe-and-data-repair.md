@@ -292,10 +292,38 @@ The distinction is whether the old label still names a buyable slot. That is
 why tonight's franchise work stands and the roster "corrections" must not be
 applied.
 
-**Where this does need a decision:** `2025-26 Bowman Basketball Sapphire` is a
-college/NIL set, so AJ Dybantsa is listed as `BYU` ($1,857). Is the slot "BYU"
-or "Washington Wizards"? Checklist-team says BYU and is probably right, but a
-breaker selling an NBA-team board would disagree. Worth 10 minutes with Kyle.
+**RESOLVED by Kyle, 2026-12-01.** `2025-26 Bowman Basketball Sapphire` is a
+college/NIL set listing AJ Dybantsa as `BYU` ($1,857), and the question was
+whether the slot is "BYU" or "Washington Wizards". Kyle: **BYU — because he was
+still undrafted when the product was released.**
+
+That answer is worth more than the one case, because it supplies the general
+rule the three sections above were circling without naming:
+
+> **`players.team` is the team as of the product's RELEASE DATE, not the
+> player's current team.**
+
+Every case in this document falls out of that single rule:
+
+| Case | Team at release | Correct value | Why |
+|---|---|---|---|
+| AJ Dybantsa, Bowman Sapphire | undrafted, at BYU | `BYU` | the slot a breaker could sell when the product shipped |
+| LeBron, 2025-26 Topps Chrome | Lakers | `Lakers` | the card is printed Lakers and is handed to the Lakers buyer |
+| Warren Moon, vintage | Houston Oilers | **normalize to Titans** | the franchise no longer names a buyable slot — see below |
+
+Note the Dybantsa and LeBron rows are the *same* rule, not a special case for
+college sets: in both, the printed team is the team at print time, and that is
+the slot the card lands in. The Warren Moon row is the genuine exception, and
+it is an exception about the *slot* rather than the player — a relocated
+franchise's old name is not a slot anyone sells, so the card has nowhere to
+land and must be repointed. A transferred player's old team is still a live
+slot, so nothing moves.
+
+**One consequence to watch.** The `no_defunct_franchise_in_slot` invariant has a
+budget of 0, which is correct while every product in the catalog is a 2024+
+release. Onboard a genuinely vintage product and it would start flagging
+legitimately-printed franchise names. At that point the invariant needs scoping
+to the product's release year rather than relaxing its budget.
 
 ### What external verification *did* confirm
 

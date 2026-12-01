@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { productPhrase, phraseNamesProduct } from '@/lib/break-feed-match';
 import { AlertTriangle, CheckCircle2, Radio, Store, ExternalLink } from 'lucide-react';
 import RefreshBreakFeedButton from './RefreshBreakFeedButton';
+import PrepareGapButton from './PrepareGapButton';
 
 // Break feed — what the market is actually breaking, and what of it we can
 // price.
@@ -243,8 +244,15 @@ export default async function BreakFeedPage() {
           </EmptyNote>
         ) : (
           <TableShell
-            head={['Product being broken', 'Unsold asks', 'Breaks', 'Sport', 'Why we miss it']}
-            widths={['w-[34%]', 'w-[10%]', 'w-[7%]', 'w-[11%]', 'w-[38%]']}
+            head={[
+              'Product being broken',
+              'Unsold asks',
+              'Breaks',
+              'Sport',
+              'Why we miss it',
+              'Onboard',
+            ]}
+            widths={['w-[26%]', 'w-[9%]', 'w-[6%]', 'w-[9%]', 'w-[28%]', 'w-[22%]']}
           >
             {rankedGaps.map(g => (
               <tr
@@ -277,6 +285,12 @@ export default async function BreakFeedPage() {
                 <td className="px-4 py-2.5 tabular-nums">{g.count}</td>
                 <td className="px-4 py-2.5">{g.sport ?? '—'}</td>
                 <td className="px-4 py-2.5 text-[11px]">{g.reason}</td>
+                <td className="px-4 py-2.5 align-top">
+                  {/* Derives everything derivable about onboarding this gap —
+                      CH set name, checklist availability, line, year — and
+                      creates the product INACTIVE. See PrepareGapButton. */}
+                  <PrepareGapButton phrase={g.phrase} sport={g.sport} />
+                </td>
               </tr>
             ))}
           </TableShell>

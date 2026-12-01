@@ -211,3 +211,92 @@ export async function sendWelcomeEmail({
   });
   unwrap(result as ResendResult, 'sendWelcomeEmail');
 }
+
+/**
+ * Tell the team a Break Feed coverage gap has become onboardable.
+ *
+ * Sent by the nightly break-feed cron, at most once per gap — see the
+ * `break_feed_gap_notices` table, which exists so this fires on the TRANSITION
+ * to actionable rather than every night. An alert that repeats itself gets
+ * filtered, and a filtered alert is worse than no alert.
+ *
+ * "Actionable" is a deliberately high bar: CardHedger carries the set, a
+ * checklist exists, and we know the sport. Anything weaker and the mail is
+ * asking someone to go do research, which the admin board already shows them.
+ */
+export async function sendActionableGapEmail({
+  to,
+  gaps,
+}: {
+  to: string[];
+  gaps: Array<{
+    phrase: string;
+    sport: string | null;
+    askDollars: number;
+    breakCount: number;
+    chSetName: string | null;
+    checklistCards: number | null;
+  }>;
+}) {
+  if (to.length === 0 || gaps.length === 0) return;
+  const base = appBaseUrl();
+  const plural = gaps.length === 1 ? '' : 's';
+
+  const rows = gaps
+    .map(
+      g => `
+        <tr>
+          <td style="padding: 12px 0; border-top: 1px solid #1e293b;">
+            <div style="font-size: 15px; font-weight: 700; color: #f1f5f9;">${escapeHtml(g.phrase)}</div>
+            <p style="font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 4px 0 0;">
+              ${
+                g.askDollars > 0
+                  ? `$${Math.round(g.askDollars).toLocaleString()} of unsold asks`
+                  : 'No published price'
+              } &middot; ${g.breakCount} break${g.breakCount === 1 ? '' : 's'}${
+                g.sport ? ` &middot; ${escapeHtml(g.sport)}` : ''
+              }
+            </p>
+            <p style="font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 4px 0 0;">
+              CardHedger: ${g.chSetName ? escapeHtml(g.chSetName) : '&mdash;'} &middot; Checklist: ${
+                g.checklistCards ? `${g.checklistCards.toLocaleString()} rows` : 'found'
+              }
+            </p>
+          </td>
+        </tr>`,
+    )
+    .join('');
+
+  const result = await getResend().emails.send({
+    from: FROM_HELLO,
+    to,
+    subject:
+      gaps.length === 1
+        ? `Ready to onboard: ${gaps[0].phrase}`
+        : `${gaps.length} products ready to onboard`,
+    html: emailShell({
+      preheader: `CardHedger and a checklist are both available for ${gaps.length} gap${plural}.`,
+      bodyHtml: `
+        <h1 style="font-size: 24px; font-weight: 700; margin: 0 0 12px; color: #f1f5f9;">${gaps.length} product${plural} ready to onboard</h1>
+        <p style="font-size: 15px; line-height: 1.6; color: #94a3b8; margin: 0 0 24px;">
+          The market is breaking ${gaps.length === 1 ? 'this' : 'these'} and we can&rsquo;t price
+          ${gaps.length === 1 ? 'it' : 'them'} yet. CardHedger carries the set and a checklist
+          exists, so nothing blocks the build except case costs.
+        </p>
+
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width:100%; margin: 0 0 24px;">
+          ${rows}
+        </table>
+
+        <a href="${base}/admin/break-feed" style="font-size: 15px; font-weight: 700; color: #3b82f6; text-decoration: none;">Open the Break Feed and hit Prepare &rarr;</a>
+        <p style="font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 8px 0 0;">
+          Prepare derives the CardHedger set name and checklist for you, then creates the product
+          inactive. Case costs are the one thing it won&rsquo;t guess &mdash; they drive every slot
+          price through the break cost.
+        </p>
+        <p style="font-size: 13px; color: #64748b; margin: 24px 0 0;">&mdash; BreakIQ, automatically</p>
+      `,
+    }),
+  });
+  unwrap(result as ResendResult, 'sendActionableGapEmail');
+}
