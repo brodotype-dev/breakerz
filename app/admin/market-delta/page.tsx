@@ -2,6 +2,9 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { Activity, TrendingUp, TrendingDown, Scale } from 'lucide-react';
 import VerdictContextToggle from './VerdictContextToggle';
 import { getTeamFairValuesForProducts } from '@/lib/team-fair-value';
+import { getBreakerAskStats } from '@/lib/breaker-asks-read';
+import RefreshBreakerAsksButton from './RefreshBreakerAsksButton';
+import { Store } from 'lucide-react';
 
 // Market Delta Watch — admin-only thesis validation surface.
 //
@@ -425,6 +428,22 @@ export default async function MarketDeltaPage({
   const slotAgg = aggregate(slotDeltaRows);
   const slotVerdict = verdictFor(slotAgg);
 
+  // Section 3 — Breaker storefronts. Automated per-slot asks pulled nightly
+  // from a breaker's own Shopify catalog. Unlike Sections 1 and 2 this needs
+  // no human in the loop, which is the point: /break-price captures depend on
+  // an SME watching a stream, and that is why the asking-price table went
+  // five months without a fresh row.
+  //
+  // Failure here must not blank the page — the two human-sourced theses above
+  // are the established surface and do not depend on this.
+  let askStats: Awaited<ReturnType<typeof getBreakerAskStats>> | null = null;
+  let askStatsError: string | null = null;
+  try {
+    askStats = await getBreakerAskStats();
+  } catch (err) {
+    askStatsError = err instanceof Error ? err.message : 'failed to read breaker asks';
+  }
+
   return (
     <div className="max-w-7xl mx-auto space-y-8">
       {/* Hero */}
@@ -838,6 +857,197 @@ export default async function MarketDeltaPage({
           </div>
           <div className="mt-3 px-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
             Δ vs model uses a 1-case-equivalent per-team fair value (matches the consumer page math; applies lifecycle-aware market markup). Mixed-composition captures show "—" until per-mix engine reference math ships.
+          </div>
+        </Section>
+      )}
+
+      {/* ─── Section 3 — Breaker storefronts (automated per-slot asks) ─── */}
+
+      <div
+        className="rounded-2xl px-6 py-5"
+        style={{ background: 'var(--gradient-hero)', border: '1px solid var(--terminal-border)' }}
+      >
+        <div className="mb-3 flex items-center gap-2 flex-wrap">
+          <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--accent-green, #4ade80)' }}>
+            Section 3 · Breaker storefronts
+          </span>
+          <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+            Shopify catalog pull · every team/player slot a breaker is asking for · no human in the loop
+          </span>
+        </div>
+
+        <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
+          Market observation, <span style={{ color: 'var(--text-primary)' }}>not catalog truth</span> — CardHedger
+          remains the source of truth for card value. This is what breakers charge, which is a different
+          quantity and frequently a wrong one. Pulled nightly; matched breaks are projected into{' '}
+          <code>market_observations</code> so they feed Section 2&apos;s math and the consumer side-by-side.
+        </p>
+
+        <RefreshBreakerAsksButton />
+      </div>
+
+      {askStatsError && (
+        <div
+          className="rounded-xl border p-4 text-sm"
+          style={{ borderColor: 'var(--danger, #b4433a)', color: 'var(--danger, #b4433a)' }}
+        >
+          Could not read breaker asks: {askStatsError}
+          <div className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
+            If this says the relation does not exist, the breaker_slot_asks migration has not been applied yet.
+          </div>
+        </div>
+      )}
+
+      {askStats && (
+        <Section
+          title="Storefront ask boards"
+          subtitle={
+            askStats.lastPullAt
+              ? `Last pull ${new Date(askStats.lastPullAt).toLocaleString()} · ${askStats.totalAskRows.toLocaleString()} slot asks recorded all-time`
+              : 'No pull yet — hit "Pull breaker asks" above.'
+          }
+        >
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <StatCard
+              label="Breaks on board"
+              value={String(askStats.boards.length)}
+              sub={`${askStats.shops} shop${askStats.shops === 1 ? '' : 's'}`}
+              icon={Store}
+            />
+            <StatCard
+              label="Slots priced"
+              value={askStats.slotsPriced.toLocaleString()}
+              sub="this pull"
+            />
+            <StatCard
+              label="Matched to a product"
+              value={`${askStats.boards.filter(b => b.matchedProductId).length}/${askStats.boards.length}`}
+              sub="breaks we can price"
+              color={
+                askStats.boards.length > 0 && askStats.boards.every(b => !b.matchedProductId)
+                  ? 'var(--danger, #b4433a)'
+                  : 'var(--text-primary)'
+              }
+            />
+            <StatCard
+              label="Live observations"
+              value={askStats.liveObservations.toLocaleString()}
+              sub="unexpired, feeding delta"
+              color={askStats.liveObservations > 0 ? 'var(--accent-green, #4ade80)' : 'var(--text-tertiary)'}
+            />
+          </div>
+
+          {askStats.boards.length === 0 ? (
+            <div
+              className="rounded-xl border p-6 text-center text-sm"
+              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)', color: 'var(--text-secondary)' }}
+            >
+              Nothing pulled yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {askStats.boards.map(board => {
+                const top = board.slots.slice(0, 3);
+                const bottom = board.slots.slice(-3).reverse();
+                // The spread IS the signal: a 29× gap between the priciest and
+                // cheapest slot inside one break is the compression curve
+                // measured rather than assumed.
+                const spread = board.minAsk > 0 ? board.maxAsk / board.minAsk : 0;
+
+                return (
+                  <div
+                    key={`${board.shop}-${board.breakRef}`}
+                    className="rounded-xl border p-4"
+                    style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+                  >
+                    <div className="flex items-start justify-between gap-3 flex-wrap mb-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                          {board.breakUrl ? (
+                            <a href={board.breakUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                              {board.breakTitle}
+                            </a>
+                          ) : (
+                            board.breakTitle
+                          )}
+                        </div>
+                        <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                          {board.shop} · {board.sport ?? 'sport unknown'} ·{' '}
+                          {board.configuration === 'pyp' ? 'pick your player' : board.configuration === 'pyt' ? 'pick your team' : 'format unknown'} ·{' '}
+                          {board.slots.length} slots
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        {board.matchedProductId ? (
+                          <span
+                            className="text-[10px] px-2 py-0.5 rounded-full"
+                            style={{ backgroundColor: 'rgba(74, 222, 128, 0.12)', color: 'var(--accent-green, #4ade80)' }}
+                          >
+                            {board.matchedProductName ?? 'matched'}
+                          </span>
+                        ) : (
+                          <span
+                            className="text-[10px] px-2 py-0.5 rounded-full"
+                            style={{ backgroundColor: 'rgba(180, 67, 58, 0.12)', color: 'var(--danger, #b4433a)' }}
+                            title="We do not carry this product, so these asks cannot be compared to a model number yet."
+                          >
+                            not in catalog
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1 text-xs font-mono mb-3" style={{ color: 'var(--text-secondary)' }}>
+                      <div>
+                        board <span style={{ color: 'var(--text-primary)' }}>${Math.round(board.boardTotal).toLocaleString()}</span>
+                      </div>
+                      <div>
+                        range ${board.minAsk.toFixed(2)}–${board.maxAsk.toFixed(2)}
+                      </div>
+                      <div title="Highest slot ask divided by the lowest — how steeply this breaker prices the top of the board.">
+                        spread <span style={{ color: 'var(--text-primary)' }}>{spread.toFixed(1)}×</span>
+                      </div>
+                      <div>
+                        {board.claimedSlots} claimed · {board.projectedSlots} projected
+                      </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-x-6 gap-y-1">
+                      <div>
+                        <div className="terminal-label-muted mb-1">Priciest slots</div>
+                        {top.map(s => (
+                          <div key={s.slotLabel} className="flex justify-between text-xs font-mono">
+                            <span className="truncate pr-2" style={{ color: s.isAvailable === false ? 'var(--text-tertiary)' : 'var(--text-secondary)', textDecoration: s.isAvailable === false ? 'line-through' : undefined }}>
+                              {s.slotLabel}
+                            </span>
+                            <span style={{ color: 'var(--text-primary)' }}>${s.askPrice.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div>
+                        <div className="terminal-label-muted mb-1">Cheapest slots</div>
+                        {bottom.map(s => (
+                          <div key={s.slotLabel} className="flex justify-between text-xs font-mono">
+                            <span className="truncate pr-2" style={{ color: s.isAvailable === false ? 'var(--text-tertiary)' : 'var(--text-secondary)', textDecoration: s.isAvailable === false ? 'line-through' : undefined }}>
+                              {s.slotLabel}
+                            </span>
+                            <span style={{ color: 'var(--text-primary)' }}>${s.askPrice.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-3 px-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
+            A break marked <span style={{ color: 'var(--danger, #b4433a)' }}>not in catalog</span> still has its asks
+            recorded — that is readable market structure, and the mismatch is itself the signal that our roster is
+            behind what breakers are selling. Only matched breaks become <code>market_observations</code> rows, so
+            only they can carry a Δ vs model. Struck-through slots are already claimed.
           </div>
         </Section>
       )}

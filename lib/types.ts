@@ -57,7 +57,16 @@ export type ObservationSourceType =
   | 'breaker_estimate'
   | 'historical_sale';
 
-export type AskingPriceSource = 'ebay_listing' | 'stream_ask' | 'social_post' | 'other';
+// `shop_listing` is the one value NOT emitted by the Discord parsers — it is
+// written only by lib/breaker-asks.ts, which reads a breaker's own Shopify
+// storefront. The parsers' `validSources` allowlists deliberately exclude it,
+// so an LLM cannot claim a narrative capture came from a storefront.
+export type AskingPriceSource =
+  | 'ebay_listing'
+  | 'stream_ask'
+  | 'social_post'
+  | 'shop_listing'
+  | 'other';
 
 // Maps the existing `source` channel to its epistemic kind. Trade-off
 // accepted: not 100% accurate (a `social_post` could be a competitor's
@@ -69,6 +78,9 @@ export function deriveSourceType(source: AskingPriceSource): ObservationSourceTy
     case 'stream_ask':   return 'competitor_listing';
     case 'ebay_listing': return 'competitor_listing';
     case 'social_post':  return 'breaker_estimate';
+    // A published storefront price IS a competitor's ask — the most
+    // literal competitor_listing we collect.
+    case 'shop_listing': return 'competitor_listing';
     case 'other':        return 'competitor_listing';
   }
 }
