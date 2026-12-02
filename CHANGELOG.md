@@ -3599,3 +3599,41 @@ Supported formats:
 ### 0.1.0
 - Initial prototype: static player data (2025-26 Topps Finest Basketball), Vite + React + Tailwind
 - Break pricing engine: `Slot Cost = Break Cost × (evMid × sets) / Σ(evMid × sets)`
+
+## 2026-12-02 — Grant hygiene applied, and its ratchet closed to 0
+
+Ran the least-privilege pass from `20261201100000_revoke_client_grants_hygiene.sql`
+against prod. `no_truncate_granted_to_client` went **34 → 0**, verified three
+ways: zero truncate/references/trigger grants to `anon`/`authenticated`, zero
+DML grants with no covering RLS policy, and 43 client grants remaining, all
+policy-backed. Public routes unchanged afterwards (`/` 307, `/waitlist` 200,
+`/api/pricing` 401).
+
+The follow-up migration takes that budget to **0**, because a budget of 34
+against 0 violations is a free slot — the alert fires only on
+`violations > budget`, so 34 fresh TRUNCATE grants could appear in silence.
+At 0 it is a tripwire rather than accepted debt, which is the point: Supabase
+auto-grants every privilege on a new public table (gotcha #12), so a table
+added without the GRANT/REVOKE stanza arrives carrying TRUNCATE — the one
+privilege RLS does not gate at all.
+
+**The migration rewrites `check_data_invariants()` in place instead of
+restating it.** The function holds regex classes containing literal Unicode
+combining marks, and retyping 150 lines to change one integer is how a
+comparison other invariants depend on gets silently corrupted. It reads the
+live definition, substitutes the budget and its note, and raises rather than
+guessing when the expected text is absent. Verified after applying: all 17
+invariants present, 0 alerting, and the two Unicode-bearing invariants
+(`no_wrong_player_ch_binding` 2,978, `no_colliding_player_names` 99) return
+values identical to before the rewrite.
+
+**A verification mistake worth recording.** The first pass at confirming the
+revokes were safe matched `pg_policies.roles` against the grantee literally,
+which reads a policy created with no `TO` clause (`roles = {public}`) as "no
+policy at all". That made `user_chase_list`, `user_breaks`,
+`product_chase_cards` and `profiles` look like they held uncovered grants the
+hygiene file was failing to revoke — i.e. it argued for over-revoking and
+breaking My Breaks and My Chase. The file was right and the check was wrong.
+A `{public}` policy applies to every role; a coverage query must treat it that
+way. Same failure shape as the `translate()` diacritic bug the same day: a
+normalization that silently under-matches, producing confident false findings.
