@@ -1,0 +1,16 @@
+-- no_stale_pre_release budget 1 -> 0 after the O-Pee-Chee flip.
+--
+-- Applied to prod 2026-12-02 as ratchet_stale_pre_release_to_zero.
+--
+-- O-Pee-Chee was the last product sitting in pre_release past its own release
+-- date, so the floor is genuinely 0 now: any product that drifts past its
+-- release date while still flagged pre_release is a real defect rather than
+-- accepted debt. Lowering a budget after a fix is part of the fix.
+--
+-- NOTE on applying this one: the migration call timed out, and the change had
+-- in fact landed. Verified after rather than retried — a blind retry of a
+-- CREATE OR REPLACE is harmless here, but checking first is the habit that
+-- matters when the statement is not idempotent.
+--
+-- Body not duplicated here so two copies cannot drift. Read the live one with
+--   select pg_get_functiondef('public.check_data_invariants'::regproc);
