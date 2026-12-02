@@ -38,6 +38,33 @@ a `pre_release` product legitimately has no CardHedger data — synthesis from
 crons, so a check written against `is_active` alone would fire on it wrongly and
 teach everyone to ignore the channel.
 
+**Ratchet hygiene: a budget above the true count is a free slot.** The harness
+fires only when `violations > budget`, so slack is not a safety margin — it is a
+hole a *new* defect can fall into unseen. `live_product_has_ch_bindings` sat at
+budget 2 with 1 real violation, and that one spare slot is exactly where
+`2026 Bowman Sapphire Baseball` lived for six months. After fixing a violation,
+lower the budget in the same change.
+
+Two cases to keep apart, because one must NOT be tightened:
+
+- **Accepted debt** — a real, known, owned violation. Lower the budget to the
+  true count and name the owner and the exit in the `note`
+  (`live_product_has_ch_bindings` → O-Pee-Chee / CardHedger;
+  `no_truncate_granted_to_client` → the hygiene revokes). These need
+  **re-tightening when the owner clears**, or the slot silently reopens.
+- **A detection threshold** — a budget set above normal churn so the check only
+  fires on a batch. `no_overnight_ev_collapse` is 25 against ~10 of observed
+  daily churn. Ratcheting it to the current count would page on every ordinary
+  night. Its note says so explicitly; believe the note.
+
+And prefer removing the violation's *cause* from an invariant's scope over
+raising its budget. `pricing_not_stale` reached budget 0 not by accepting
+O-Pee-Chee but by observing that a product with no CardHedger bindings cannot
+be priced at all, so its never-priced state is already counted by
+`live_product_has_ch_bindings` — one defect was raising two alerts, and the
+second was spending the budget that protects everything else. A budget of 0
+needs no future re-tightening, which makes it strictly safer than a pinned one.
+
 **Which rules are enforced, and which are only written down.** Rules 2, 4 and 6
 are asserted by the data invariants. Rules 7 and 8 are asserted by the four
 security invariants added 2026-12-01 — `no_truncate_granted_to_client`,
