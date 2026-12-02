@@ -1,0 +1,42 @@
+-- Add a 14th invariant: does a CardHedger binding point at the right PERSON?
+--
+-- Applied to prod 2026-12-02 as invariant_ch_binding_player_agreement.
+--
+-- The matcher keys on (card_number, variant_name) within a set and NEVER
+-- compares player names. Player name enters in exactly one place —
+-- accent-folded first-name narrowing of CANDIDATES for the Claude tier when
+-- there is no card-number hit (lib/card-knowledge/match.ts). So nothing
+-- verified that a binding landed on the right human.
+--
+-- It is free to verify, which is the point: CardHedger returns `player_name` on
+-- every card and we already cache it in ch_set_cache. One join.
+--
+-- Measured over all 166,917 bound variants:
+--
+--   2025 Panini Donruss Football    9,275 bound   2,978 wrong person   43%
+--   2025-26 Topps Cosmic Chrome BB  3,487 bound      16 wrong person  0.5%
+--   every other product           ~154,000 bound       0 wrong person
+--
+-- Matching is sound everywhere except Donruss, and this independently confirms
+-- the number-only mis-binding found there from a different angle:
+--
+--   our "Brian Thomas Jr."  -> CardHedger's "Derrick Henry"  (21 variants)
+--   our "Caleb Williams"    -> "Saquon Barkley"
+--   our "Emmitt Smith"      -> "Calvin Johnson"
+--   our "Kurt Warner"       -> "Bo Nix"
+--
+-- Donruss is is_active = false, so none of it serves a price today.
+--
+-- WHY PREFIX MATCHES ARE EXCLUDED. Folding away non-letters makes
+-- "Marvin Harrison Jr." differ from CardHedger's "Marvin Harrison", and our own
+-- self-duplicated junk rows ("Tetairoa McMillan/Tetairoa McMillan") differ from
+-- the clean name. Both are real defects, but a DIFFERENT defect, and folding
+-- them in here would bury the signal under ~1,007 rows of suffix noise. This
+-- invariant answers one question: is it the wrong human.
+--
+-- Budget 2,994 = today's count. DROP IT after a Donruss re-match; the floor is
+-- 0 once that product is re-bound and the Sengun pair is merged.
+--
+-- Body not duplicated here, so two copies cannot drift. Read the live one with
+--   select pg_get_functiondef('public.check_data_invariants'::regproc);
+-- The single added invariant is `no_wrong_player_ch_binding`.
