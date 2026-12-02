@@ -5,6 +5,117 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-02 (latest) — Sapphire was priced off nothing, and the fix was a catalog hydrate, not a checklist
+
+`live_product_has_ch_bindings` flagged `2026 Bowman Sapphire Baseball` the day it
+shipped: 0 of 345 variants CH-bound, no `ch_set_name`, no odds, no baseline —
+and **150 priced players at $1–$20 with `confidence = null`**. Now: **1,468
+variants, 100% bound, 150/150 priced from real CardHedger data, zero on a
+fallback rung.** The invariant drops 2 → 1 (O-Pee-Chee remains, which is a
+genuine CH catalog gap, not ours).
+
+**This was never a CardHedger gap.** CH has had `2026 Bowman Sapphire Baseball`
+all along — 1,468 cards, 2,188 30-day sales, the busiest Sapphire set it
+carries. Nobody ever set `ch_set_name`, and `match_tier` was NULL on all 345
+rows, so matching had never *run*, let alone failed.
+
+Worth knowing for the next diagnosis: **the CardHedger MCP's `search_sets`
+ignores its query** and returned the same 25 top-selling sets (mostly Pokémon)
+for both `"2026 Bowman Sapphire Baseball"` and `"Sapphire"`. Read literally it
+says CH has no Sapphire set at all. Our own `searchSets` wrapper answered
+correctly. Do not conclude a catalog gap from that tool.
+
+**Picking the set needed more than the name.** CH also has
+`2026 Bowman Chrome Sapphire Baseball` — plausible by name, different
+checklist (324 numeric base cards we do not have). The decisive check was
+**card-number set equality**: our 195 distinct numbers equal CH's 195 exactly,
+zero on either side, with the prefix signature matching too (BCP 150, BSPA 31,
+SSA 9, HG 5 against CH's 150×8, 31×7, 9×4, 5×3 parallels). Name equality would
+have been a coin flip; set equality is proof. This check is now the documented
+precondition in the script below.
+
+**Hydrate, not match.** The shallow import had 5 SECTION names and zero
+parallels where CH has 9 (Base, Green, Yellow, Orange, Gold, Black, Red,
+Padparadscha, SuperFractor). `hydrateVariantsFromCatalog` replaces a product's
+variants with one row per catalog card, each born with `cardhedger_card_id`
+set — which is how every other healthy active product reached 100% bound, and
+it skips the matcher entirely. Result: inserted 1,468, deleted 345, **0 skipped
+players, 0 auto-created players, 0 scoped out** (`productScopeSize` 195).
+
+That also disposed of a duplicate without a delete: `Base` and
+`Base - Chrome Prospects` covered an identical 150 `(player, card_number)`
+pairs, byte-identical in every column outside the identity key, sharing one
+`created_at` to the microsecond — one import emitting two sections for the same
+150 physical cards. It skewed the 32 players who also have an autograph or
+Hidden Gems row, where the duplication is non-uniform and so does not cancel
+out of the sets-weighted average. Pre-hydrate rows archived to
+`archive_sapphire_variants_20261202`.
+
+**A detection test that looks right and is wrong, recorded so nobody builds it:**
+"two `variant_name`s covering an identical `(player, card_number)` set" is NOT a
+duplicate signal — that is the normal shape of a PARALLEL, since a parallel set
+covers the same checklist as its base. Run across the table it flags ~100
+legitimate groups (25 Topps Chrome Football wave/leather refractors over the
+same 399 cards, and so on). No invariant was added for it. What actually marked
+the Sapphire pair was that CH's catalog has no `Base - Chrome Prospects`
+parallel at all.
+
+### Two findings this surfaced, neither fixed here
+
+1. **The 1/1 filter is inert almost everywhere.** `lib/pricing-refresh.ts:705`
+   keeps variants where `print_run == null`, and hydrate can only recover a
+   print run from a trailing `/N` in CH's variant string — which CH does not
+   put there (`"Padparadscha"`, not `"Padparadscha /1"`). So **~97,000 of
+   ~102,000 active variants have a NULL `print_run`** and the filter that
+   exists to stop the Austin Reaves blowup excludes nothing on any hydrated
+   product. Only O-Pee-Chee (4,922, from a Beckett XLSX with a `#'d` column)
+   and Topps Chrome Baseball (178) carry print runs at all.
+
+2. **Sapphire's top of the EV distribution is set by 1/1 sales, not prospects.**
+   Padparadscha is Sapphire's 1/1: 7 of 181 have a sale, averaging $1,401.
+   Eight players have a 1/1-class price folded into their sets-weighted
+   average, and **the product's entire top-6 EV is exactly those players**
+   (Henry Lalane $1,202, Arjun Nimmala $822, Leo De Vries $697, Konnor Griffin
+   $583, Braden Nett $515, Ethan Holliday $474). Gage Jump is the tell: a
+   $2,000 1/1 against an $84 EV. Because slot cost is a weight SHARE, those
+   eight soak weight from everyone else, so this distorts slot prices and not
+   just the displayed EV.
+
+   The designed lever is already built — per-product `anchor_strategy`
+   (`curated_variants`) and the conversational configurator at
+   `/admin/products/[id]/anchor-config`. Sapphire is on `sets_weighted_all`.
+   Which parallels should anchor Sapphire's value is a pricing judgment, so it
+   is left for Brody rather than guessed.
+
+Also honest about what did NOT improve: **average CH confidence is 0.161** —
+"Cold" on the `confidenceTier()` scale. The prices are genuinely sales-derived
+now rather than name-search guesses, but CH's own confidence in them is low,
+which is what a just-released prospect set should look like. The change that
+matters is that it is measured and shown instead of silently null.
+
+Still open on Sapphire: no odds (so `hobbyEVPerBox` still falls back to a flat
+average) and `hobby_autos_per_case` NULL (so PYP stays dead) — the latter is
+true of all 11 active products, per `active_products_have_autos`.
+
+**New:** [scripts/onboard-from-ch-catalog.ts](scripts/onboard-from-ch-catalog.ts)
+— `ch_set_name` → `refreshSetCatalog` → `hydrateVariantsFromCatalog` as one
+dry-by-default CLI, with a guard that refuses a set name CH does not know
+exactly (an unknown name stores fine and then makes `card-search` return the
+FULL corpus rather than erroring — silently wrong, which is worse than
+failing).
+
+**Operational note (CLAUDE.md gotcha #9, confirmed again):** this worktree's
+`.env.local` has a BLANK `SUPABASE_SERVICE_ROLE_KEY`, and the main checkout's
+is rejected as "Invalid API key", with `POSTGRES_URL` blank in both and no
+`psql` on the box. That is why the harness cannot run here. The work was driven
+instead through the production routes that accept
+`Authorization: Bearer $CRON_SECRET` — and note `match-cardhedger` with
+`limit: 1` refreshes an empty catalog as a side effect, which is the cheapest
+way to populate `ch_set_cache` without a local service role. Also re-confirmed:
+POST to the bare apex 307s; the www alias is required.
+
+---
+
 ## 2026-12-02 (later) — Shop break titles were unmatchable, for a reason onboarding could never fix
 
 Onboarding `2026 Bowman Chrome Baseball` off the Break Feed gap did not make its break match, and the cause was in `checkSpan`, not the catalog.
