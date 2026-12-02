@@ -982,3 +982,104 @@ function parsePaniniXlsx(
   const sections = sectionOrder.map(n => sectionMap.get(n)!);
   return { productName: '', detectedFormat: 'panini-xlsx', sections };
 }
+
+/**
+ * Parse the setchecklists.com CSV dialect.
+ *
+ *   Set,Subset,Tab,Card #,Name,Team,Rookie,Tags,Notes
+ *   2025 Topps Chrome Football,Base Cards,Base,1,Marvin Harrison Jr.,Arizona Cardinals,,,
+ *
+ * A SEPARATE function rather than a branch inside `parseChecklistCsv`, because
+ * that one detects Panini headers (ATHLETE / CARD SET / CARD NUMBER) and
+ * otherwise falls through to the HEADERLESS Bowman parser. This dialect is
+ * neither, so routing it through there would silently consume the header row as
+ * a data row and mis-shape every section.
+ *
+ * Why this dialect is worth supporting: measured against our own ground-truth
+ * import of 2025 Topps Chrome Football, it is DEEPER than ours — 563 distinct
+ * players vs our 400, 1,472 card numbers vs our 1,155, 144 rookies vs our 100.
+ * And its naming convention matches ours exactly on all 30 of the cases that
+ * normally fork a player identity (A.J. Brown, CJ Stroud, Patrick Mahomes II,
+ * Ja'Marr Chase, Amon-Ra St. Brown, Henry To'oTo'o, Kenneth Walker III …), so
+ * importing it adds players rather than duplicating them.
+ *
+ * NOT handled here, deliberately:
+ *   - print runs and parallels, which live in the sibling `-odds.csv` under a
+ *     `Parallels` cell. With no `parallels` array the importer creates one
+ *     variant per card named after its section, which is the correct
+ *     conservative shape.
+ *   - odds. The site marks some as "Estimated"/derived rather than published,
+ *     and odds feed hobby_odds -> PYP and the EV money path. Different trust
+ *     class, so it stays a separate explicitly-reviewed import.
+ */
+export function parseSetchecklistsCsv(text: string): ParsedChecklist {
+  // The file is served with a UTF-8 BOM, which would otherwise end up inside
+  // the first header name and break the column lookup.
+  const clean = text.replace(/^﻿/, '');
+  const lines = clean.split('\n').filter(l => l.trim().length > 0);
+  if (lines.length < 2) return { productName: '', detectedFormat: 'generic', sections: [] };
+
+  const header = parseCsvLine(lines[0]).map(h => h.replace(/"/g, '').trim().toUpperCase());
+  const col = (name: string) => header.indexOf(name.toUpperCase());
+
+  const setIdx    = col('Set');
+  const subsetIdx = col('Subset');
+  const cardIdx   = col('Card #');
+  const nameIdx   = col('Name');
+  const teamIdx   = col('Team');
+  const rookieIdx = col('Rookie');
+  const tagsIdx   = col('Tags');
+
+  // Require the columns the importer actually depends on. A silent mis-parse
+  // here would write a wrong roster, so fail loudly instead.
+  if (nameIdx < 0 || cardIdx < 0) {
+    throw new Error(
+      `setchecklists CSV is missing required columns (found: ${header.join(', ')})`,
+    );
+  }
+
+  const sectionMap = new Map<string, ParsedSection>();
+  const order: string[] = [];
+  let productName = '';
+
+  for (let i = 1; i < lines.length; i++) {
+    const f = parseCsvLine(lines[i]);
+    const get = (idx: number) => (idx >= 0 && idx < f.length ? f[idx].trim() : '');
+
+    const playerName = get(nameIdx);
+    if (!playerName) continue;
+
+    if (!productName && setIdx >= 0) productName = get(setIdx);
+
+    // Subset is the section ("Base Cards", "Rookies", "Rookie Prem1ere Patch
+    // Autographs"). It is what the importer names the variant after.
+    const sectionName = get(subsetIdx) || 'Base Cards';
+    const tags = get(tagsIdx);
+
+    const card: ParsedCard = {
+      playerName,
+      team: get(teamIdx) || undefined,
+      cardNumber: get(cardIdx) || undefined,
+      // Any non-empty Rookie cell means rookie; he uses "RC"/"Y"/"1"
+      // inconsistently across sets and the distinction carries no meaning.
+      isRookie: get(rookieIdx).length > 0,
+      isSP: /\bSP\b|SHORT\s*PRINT/i.test(tags),
+      hasBackVariation: false,
+      rawLine: lines[i],
+    };
+
+    let section = sectionMap.get(sectionName);
+    if (!section) {
+      section = { sectionName, cards: [], flagged: [] };
+      sectionMap.set(sectionName, section);
+      order.push(sectionName);
+    }
+    section.cards.push(card);
+  }
+
+  return {
+    productName,
+    detectedFormat: 'generic',
+    sections: order.map(n => sectionMap.get(n)!),
+  };
+}
