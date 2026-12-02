@@ -303,7 +303,19 @@ function repairToken(token: string): string {
 export function hasSuspiciousNameChars(name: string): boolean {
   const n = (name ?? '').trim();
   if (!n) return false;
-  return /[^\p{L}\s.'’\-/]/u.test(n);
+  if (/[^\p{L}\s.'’\-/]/u.test(n)) return true;
+  // A HOMOGLYPH is a letter, so the class above waves it through. We held
+  // three rows for one player — "Egor Demin" (plain e), "Egor D\u00EBmin" (Latin
+  // \u00EB) and "Egor D\u0451min" (CYRILLIC \u0451) — and the third is invisible both to
+  // the eye and to accent folding, because stripping its combining mark leaves
+  // Cyrillic \u0435, which an [A-Za-z] filter then deletes entirely rather than
+  // reducing to "e". So it never collided with the other two.
+  //
+  // Any Cyrillic or Greek letter inside an otherwise-Latin roster name is a
+  // transliteration artifact, never a real spelling. Flag for review rather
+  // than reject: these are real people whose cards must still import.
+  if (/[\u0400-\u04FF\u0370-\u03FF]/u.test(n)) return true;
+  return false;
 }
 
 /**
