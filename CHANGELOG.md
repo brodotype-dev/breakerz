@@ -3599,3 +3599,43 @@ Supported formats:
 ### 0.1.0
 - Initial prototype: static player data (2025-26 Topps Finest Basketball), Vite + React + Tailwind
 - Break pricing engine: `Slot Cost = Break Cost × (evMid × sets) / Σ(evMid × sets)`
+
+## 2026-12-02 — The matcher never asked who the card was of
+
+`lib/card-knowledge/match.ts`'s tier ladder keyed on `(card_number, variant)`
+or on the card number alone. That is correct where a number identifies one
+player and catastrophic where numbering collides: on **2025 Panini Donruss
+Football, 2,959 of 9,112 number-only bindings (32%) are bound to a CardHedger
+card for the wrong person**, plus 19 via exact-variant — the whole of the
+`no_wrong_player_ch_binding` budget.
+
+Every local tier now filters its candidate bucket through `playerNamesAgree`
+before picking a survivor. The gate is exempt for combined-name subset rows
+(`Skubal / Blanco / Valdez`), which match no single CH player by construction
+and are already `insert_only`.
+
+**The gate's semantics are deliberately identical to the SQL comparison inside
+`check_data_invariants()`'s `no_wrong_player_ch_binding`** — NFD fold, strip
+combining marks, lowercase, drop non-letters, then exact-or-containment. The
+matcher therefore cannot mint a binding the nightly harness will immediately
+flag: gate and detector agree by construction, and tightening one is a change
+to both or neither.
+
+It lives in its own import-free leaf module (`player-name-agreement.ts`)
+because `match.ts` reaches `lib/supabase`, which builds its client at module
+scope — a pure function's regression test should not need a populated
+environment to run.
+
+`npm run verify:player-gate` pins 23 pairs in both directions. Four of them —
+`Nikola Topić`, `Egor Dëmin`, `Alperen Şengün`, `Kristaps Porziņģis` — are
+there because an ad-hoc audit query written during this work used `translate()`
+with a hand-listed set of accented characters instead of NFD. `[^a-z]` then
+dropped `ć` outright, `nikolatopi` stopped matching `nikolatopic`, and the
+query reported **414 wrong-player bindings that do not exist**, on seven
+basketball products the invariant correctly reads as clean. The invariant was
+right and the audit was wrong; the test now makes that class of mistake
+impossible to repeat in the TypeScript gate.
+
+Existing wrong bindings are NOT repaired by this change — matching only visits
+variants whose `cardhedger_card_id` is null, so the 2,978 must be cleared
+before a re-match can fix them, and the budget stays at 2,978 until that runs.

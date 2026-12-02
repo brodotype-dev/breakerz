@@ -1,6 +1,9 @@
 import type { ManufacturerDescriptor } from './types';
 import type { CatalogCard, CatalogIndex } from '../cardhedger-catalog';
 import { pickCanonicalVariant } from '../cardhedger-catalog';
+import { playerNamesAgree } from './player-name-agreement';
+
+export { playerNamesAgree };
 
 /**
  * Tiered local matcher — the core of catalog-preload matching.
@@ -97,13 +100,45 @@ function pickUnique(bucket: CatalogCard[] | undefined): CatalogCard | null {
   return bucket[0];
 }
 
+
+/**
+ * Drop catalog candidates that belong to a DIFFERENT person.
+ *
+ * This is the guard the tier ladder was missing. Every local tier keyed on
+ * (number, variant) or number alone, never on who the card is of — which is
+ * correct only where a card number identifies one player. On 2025 Panini
+ * Donruss Football, where numbering collides across players, 2,959 of 9,112
+ * number-only bindings (32%) landed on the wrong person.
+ *
+ * `applyGate` is false for rows where our own playerName is not a person:
+ * combined-name subset rows ("Skubal / Blanco / Valdez") match no single CH
+ * player, yet CH files that one physical card under one of them, so binding
+ * to it is right and gating would strand the row.
+ *
+ * A filtered-to-empty bucket returns no match, so the row falls through to the
+ * Claude tier with in-set candidates — which can read `description` and judge.
+ * That is strictly better than a confident wrong answer.
+ */
+function forPlayer(
+  bucket: CatalogCard[] | undefined,
+  playerName: string,
+  applyGate: boolean,
+): CatalogCard[] | undefined {
+  if (!bucket || !applyGate) return bucket;
+  return bucket.filter(c => playerNamesAgree(playerName, c.player_name));
+}
+
 function tierExactVariant(
   index: CatalogIndex,
   number: string,
   cleaned: string,
+  playerName: string,
+  gate: boolean,
 ): LocalMatch | null {
   if (!cleaned) return null;
-  const hit = pickUnique(index.byNumberVariant.get(`${number}::${cleaned.toLowerCase()}`));
+  const hit = pickUnique(
+    forPlayer(index.byNumberVariant.get(`${number}::${cleaned.toLowerCase()}`), playerName, gate),
+  );
   if (!hit) return null;
   return {
     cardId: hit.card_id,
@@ -118,11 +153,15 @@ function tierSynonym(
   index: CatalogIndex,
   number: string,
   cleaned: string,
+  playerName: string,
+  gate: boolean,
 ): LocalMatch | null {
   if (!cleaned) return null;
   const synonyms = findSynonyms(descriptor, cleaned);
   for (const candidate of synonyms) {
-    const hit = pickUnique(index.byNumberVariant.get(`${number}::${candidate.toLowerCase()}`));
+    const hit = pickUnique(
+      forPlayer(index.byNumberVariant.get(`${number}::${candidate.toLowerCase()}`), playerName, gate),
+    );
     if (hit) {
       return {
         cardId: hit.card_id,
@@ -142,8 +181,16 @@ function findSynonyms(descriptor: ManufacturerDescriptor, cleaned: string): stri
   return key ? descriptor.variantSynonyms[key] : [];
 }
 
-function tierNumberOnly(index: CatalogIndex, number: string): LocalMatch | null {
-  const bucket = index.byNumber.get(number);
+function tierNumberOnly(
+  index: CatalogIndex,
+  number: string,
+  playerName: string,
+  gate: boolean,
+): LocalMatch | null {
+  // The player gate matters MOST here. This tier knows only the card number,
+  // so without it a colliding number hands back a confident 0.85 match on
+  // whoever happens to sort first — the 2,959 wrong-person Donruss bindings.
+  const bucket = forPlayer(index.byNumber.get(number), playerName, gate);
   if (!bucket || bucket.length === 0) return null;
   const picked = pickCanonicalVariant(bucket);
   if (!picked) return null;
@@ -222,13 +269,18 @@ export function tryLocalMatch(
     return { match: null, cleaned, isInsertSetName, isMultiPlayer };
   }
 
-  const exact = tierExactVariant(index, number, cleaned);
+  // Gate every number-keyed tier on player agreement, EXCEPT for combined-name
+  // subset rows, where our playerName is not one person and CH files the card
+  // under a single one of them.
+  const gate = !isMultiPlayer;
+
+  const exact = tierExactVariant(index, number, cleaned, input.playerName, gate);
   if (exact) return { match: exact, cleaned, isInsertSetName, isMultiPlayer };
 
-  const synonym = tierSynonym(descriptor, index, number, cleaned);
+  const synonym = tierSynonym(descriptor, index, number, cleaned, input.playerName, gate);
   if (synonym) return { match: synonym, cleaned, isInsertSetName, isMultiPlayer };
 
-  const numberOnly = tierNumberOnly(index, number);
+  const numberOnly = tierNumberOnly(index, number, input.playerName, gate);
   if (numberOnly) return { match: numberOnly, cleaned, isInsertSetName, isMultiPlayer };
 
   return { match: null, cleaned, isInsertSetName, isMultiPlayer };
