@@ -148,6 +148,10 @@ const CARD_SUBSET_CODE_RE = /^[\p{Lu}\p{N}]{1,6}-[\p{L}\p{N}]{1,8}$/u;
 
 export function isMultiPlayerName(name: string): boolean {
   if (name.includes('/')) return true;
+  // "Joe Burrow & Ja'Marr Chase" — setchecklists.com joins dual-autograph
+  // names with an ampersand where Beckett/Topps use a slash. Checked with
+  // surrounding spaces so a legitimate "A&M"-style token cannot trip it.
+  if (/\s&\s/.test(name)) return true;
   if (CARD_SUBSET_CODE_RE.test(name.trim())) return true;
   return false;
 }
@@ -189,6 +193,14 @@ export function normalizePlayerName(name: string): string {
   return repairShoutedCaps(
     (name ?? '')
       .replace(/[®™]/g, '')
+      // Fold smart punctuation to ASCII. A curly apostrophe is invisible next
+      // to a straight one and `UNIQUE(name, sport_id)` treats them as two
+      // different players: setchecklists.com ships both "Dont'e Thornton Jr."
+      // and "Dont\u2019e Thornton Jr." in the same file, which would import as
+      // two rows. Curly double quotes get the same treatment ("Raheim
+      // \u201cRocket\u201d Sanders").
+      .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+      .replace(/[\u201C\u201D\u2033]/g, '"')
       .replace(/^\s*\d+[\s.\-]+/, '')
       .trim(),
   );
@@ -291,7 +303,19 @@ function repairToken(token: string): string {
 export function hasSuspiciousNameChars(name: string): boolean {
   const n = (name ?? '').trim();
   if (!n) return false;
-  return /[^\p{L}\s.'’\-/]/u.test(n);
+  if (/[^\p{L}\s.'’\-/]/u.test(n)) return true;
+  // A HOMOGLYPH is a letter, so the class above waves it through. We held
+  // three rows for one player — "Egor Demin" (plain e), "Egor D\u00EBmin" (Latin
+  // \u00EB) and "Egor D\u0451min" (CYRILLIC \u0451) — and the third is invisible both to
+  // the eye and to accent folding, because stripping its combining mark leaves
+  // Cyrillic \u0435, which an [A-Za-z] filter then deletes entirely rather than
+  // reducing to "e". So it never collided with the other two.
+  //
+  // Any Cyrillic or Greek letter inside an otherwise-Latin roster name is a
+  // transliteration artifact, never a real spelling. Flag for review rather
+  // than reject: these are real people whose cards must still import.
+  if (/[\u0400-\u04FF\u0370-\u03FF]/u.test(n)) return true;
+  return false;
 }
 
 /**
@@ -315,5 +339,9 @@ export function isNonPlayerName(name: string): boolean {
   if (isCardSubsetCode(n)) return true;   // dash code (90CAS-DO, MLMDA2-X)
   // All-caps, multi-word descriptor / section header.
   if (/\s/.test(n) && /[A-Z]/.test(n) && n === n.toUpperCase()) return true;
+  // Placeholders. A checklist published before the roster is final carries
+  // these literally — setchecklists.com ships a row named "TBA" — and without
+  // this they import as a player and rent a slot.
+  if (/^(TBA|TBD|N\/A|NA|\?+|UNKNOWN|UNANNOUNCED)$/i.test(n)) return true;
   return false;
 }

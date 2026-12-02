@@ -63,8 +63,114 @@ export async function POST(req: NextRequest) {
   // logic itself lives in lib/checklist-aggregates.ts so both paths share it.
   const uniquePlayers: PlayerAggregate[] = playersOverride ?? computePlayerAggregates(sections);
 
+  // --- Step 1b: Resolve incoming names onto EXISTING players ---
+  //
+  // The upsert below conflicts on (name, sport_id), i.e. EXACT string match.
+  // That is the limitation the `no_colliding_player_names` invariant already
+  // names: "UNIQUE(name,sport_id) misses accents, case, punctuation and
+  // NFC/NFD twins". So an import that spells a player differently from the row
+  // we already hold creates a second identity rather than updating the first.
+  //
+  // That is not hypothetical. setchecklists.com's own 2025 Topps Chrome
+  // Football file contains BOTH spellings of five players:
+  //
+  //   C.J. Stroud / CJ Stroud          Cooper DeJean / Cooper Dejean
+  //   DeAndre Hopkins / Deandre Hopkins    TreVeyon Henderson / Treveyon Henderson
+  //   Dont'e Thornton Jr. / Dont’e Thornton Jr.   (curly apostrophe)
+  //
+  // Importing it unresolved would have added five forked identities to the 100
+  // collision pairs already on the books — and unlike a wrong price, a forked
+  // player row never self-heals: it splits EV across two slots, survives every
+  // refresh, and shows up in the Discord parser's roster.
+  //
+  // So: fold each incoming name to the same normalized key the invariant uses,
+  // and if an existing player for this sport already matches, adopt THAT row's
+  // canonical spelling. First writer wins, which keeps our existing data as
+  // the authority rather than letting a third party's file rename our players.
+  const nameKey = (n: string) =>
+    n
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  // Canonical spelling = the one ALREADY IN USE, measured by how many
+  // player_products point at it — not the first one alphabetically.
+  //
+  // That distinction matters because we already hold both spellings for three
+  // of these, from an earlier import: C.J. Stroud and CJ Stroud, Cooper Dejean
+  // and Cooper DeJean, Treveyon and TreVeyon Henderson. Ordering by name would
+  // pick "C.J. Stroud" (the period sorts before J) while every product roster
+  // actually uses "CJ Stroud", so the import would quietly repoint slots at
+  // the unused twin. Usage is the only signal that says which row is real.
+  const canonicalByKey = new Map<string, { name: string; uses: number }>();
+  {
+    const { data, error } = await supabaseAdmin
+      .from('players')
+      .select('name, player_products(count)')
+      .eq('sport_id', product.sport_id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    for (const r of data ?? []) {
+      const name = r.name as string;
+      const k = nameKey(name);
+      if (!k) continue;
+      // PostgREST returns an aggregate embed as [{ count: n }].
+      const embed = (r as unknown as { player_products?: Array<{ count?: number }> })
+        .player_products;
+      const uses = Number(embed?.[0]?.count ?? 0);
+      const held = canonicalByKey.get(k);
+      // Most-used wins; ties fall to the lexicographically smaller name purely
+      // so the choice is deterministic across runs.
+      if (!held || uses > held.uses || (uses === held.uses && name < held.name)) {
+        canonicalByKey.set(k, { name, uses });
+      }
+    }
+  }
+
+  // Also fold duplicates WITHIN this import, so a file carrying both spellings
+  // of a player new to us still lands as one row.
+  let namesFolded = 0;
+  for (const p of uniquePlayers) {
+    const k = nameKey(p.name);
+    if (!k) continue;
+    const canonical = canonicalByKey.get(k);
+    if (canonical && canonical.name !== p.name) {
+      p.name = canonical.name;
+      namesFolded++;
+    } else if (!canonical) {
+      canonicalByKey.set(k, { name: p.name, uses: 0 });
+    }
+  }
+
+  // Folding can collide two aggregates onto one name, and the upsert below
+  // would then fail outright — Postgres refuses an ON CONFLICT statement that
+  // touches the same row twice ("cannot affect row a second time"). Merge
+  // instead of letting one silently win: sets ADD (the player really does
+  // appear in both sections), rookie and base-appearance OR, card numbers
+  // union, and the first team seen is kept since that is the one our existing
+  // row already carries.
+  const mergedPlayers: PlayerAggregate[] = [];
+  {
+    const byName = new Map<string, PlayerAggregate>();
+    for (const p of uniquePlayers) {
+      const existing = byName.get(p.name);
+      if (!existing) {
+        byName.set(p.name, { ...p, cardNumbers: [...p.cardNumbers] });
+        continue;
+      }
+      existing.hobbySets += p.hobbySets;
+      existing.bdSets += p.bdSets;
+      existing.isRookie = existing.isRookie || p.isRookie;
+      existing.hasBaseAppearance = existing.hasBaseAppearance || p.hasBaseAppearance;
+      existing.cardNumbers = Array.from(new Set([...existing.cardNumbers, ...p.cardNumbers]));
+    }
+    mergedPlayers.push(...byName.values());
+  }
+
   // --- Step 2: Bulk upsert players ---
-  const playerRows = uniquePlayers.map(p => ({
+  const playerRows = mergedPlayers.map(p => ({
     name: p.name,
     team: p.team,
     sport_id: product.sport_id,
@@ -92,7 +198,7 @@ export async function POST(req: NextRequest) {
   // this flag. checklist_card_numbers is the union of all this player's
   // card_numbers from the parsed checklist — hydrate uses it to scope CH
   // variant attachment.
-  const ppRows = uniquePlayers.map(p => {
+  const ppRows = mergedPlayers.map(p => {
     const playerId = playerNameToId.get(p.name);
     if (!playerId) return null;
     return {

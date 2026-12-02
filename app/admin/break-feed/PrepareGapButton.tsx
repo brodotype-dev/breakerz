@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Wand2, Check, X, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Wand2, Check, X, ExternalLink, AlertTriangle, Download } from 'lucide-react';
 import { errText } from '@/lib/format-error';
 import { createProduct } from '@/app/admin/products/actions';
 
@@ -37,7 +37,9 @@ type Status =
   | { kind: 'preparing' }
   | { kind: 'ready'; prepared: PreparedGap }
   | { kind: 'creating'; prepared: PreparedGap }
-  | { kind: 'created'; id: string }
+  | { kind: 'created'; id: string; prepared: PreparedGap }
+  | { kind: 'importing'; id: string; prepared: PreparedGap }
+  | { kind: 'imported'; id: string; cards: number; players: number; variants: number }
   | { kind: 'error'; msg: string };
 
 export default function PrepareGapButton({
@@ -104,23 +106,98 @@ export default function PrepareGapButton({
         setStatus({ kind: 'error', msg: errText(res.error, 'Create failed') });
         return;
       }
-      setStatus({ kind: 'created', id: res.id });
+      setStatus({ kind: 'created', id: res.id, prepared });
       router.refresh();
     } catch (err) {
       setStatus({ kind: 'error', msg: errText(err, 'Create failed') });
     }
   }
 
-  if (status.kind === 'created') {
+  async function importChecklist(id: string, prepared: PreparedGap) {
+    setStatus({ kind: 'importing', id, prepared });
+    try {
+      const res = await fetch('/api/admin/break-feed/import-checklist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: id, checklistUrl: prepared.checklist.checklistUrl }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setStatus({ kind: 'error', msg: errText(json?.error, `HTTP ${res.status}`) });
+        return;
+      }
+      setStatus({
+        kind: 'imported',
+        id,
+        cards: Number(json?.cards ?? 0),
+        players: Number(json?.rosterPlayers ?? 0),
+        variants: Number(json?.variantsCreated ?? 0),
+      });
+      router.refresh();
+    } catch (err) {
+      setStatus({ kind: 'error', msg: errText(err, 'Import failed') });
+    }
+  }
+
+  // Created, but the roster is still empty. The import is the obvious next
+  // action, so it is the primary (filled) control and it carries the row count
+  // — the count is the last cheap moment to notice a checklist is for the
+  // wrong set, which is why this is a second click rather than part of Create.
+  if (status.kind === 'created' || status.kind === 'importing') {
+    const { prepared } = status;
+    const busy = status.kind === 'importing';
+    const n = prepared.checklist.cards;
     return (
-      <a
-        href={`/admin/products/${status.id}`}
-        className="inline-flex items-center gap-1 text-[11px] hover:underline"
-        style={{ color: 'var(--positive, #2e7d4f)' }}
-      >
-        <Check className="w-3 h-3" />
-        Created (inactive) — open
-      </a>
+      <div className="space-y-1.5">
+        {prepared.checklist.available ? (
+          <button
+            onClick={() => importChecklist(status.id, prepared)}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-60"
+            style={{ backgroundColor: '#2563eb', color: '#fff', border: '1px solid #1d4ed8' }}
+          >
+            <Download className={`w-3.5 h-3.5 ${busy ? 'animate-pulse' : ''}`} />
+            {busy
+              ? 'Importing checklist…'
+              : `Import checklist${n ? ` — ${n.toLocaleString()} cards` : ''}`}
+          </button>
+        ) : (
+          <div className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+            Created inactive. No checklist CSV — source one manually.
+          </div>
+        )}
+        <a
+          href={`/admin/products/${status.id}`}
+          className="block text-[10px] hover:underline"
+          style={{ color: 'var(--text-tertiary)' }}
+        >
+          Open product (inactive) ↗
+        </a>
+      </div>
+    );
+  }
+
+  if (status.kind === 'imported') {
+    return (
+      <div className="space-y-1">
+        <div
+          className="inline-flex items-center gap-1 text-[11px] font-medium"
+          style={{ color: 'var(--positive, #2e7d4f)' }}
+        >
+          <Check className="w-3 h-3" />
+          {status.cards.toLocaleString()} cards · {status.players.toLocaleString()} players
+        </div>
+        <div className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+          {status.variants.toLocaleString()} variants. Odds not imported — separate step.
+        </div>
+        <a
+          href={`/admin/products/${status.id}`}
+          className="block text-[10px] hover:underline"
+          style={{ color: 'var(--text-tertiary)' }}
+        >
+          Open product → match CardHedger ↗
+        </a>
+      </div>
     );
   }
 

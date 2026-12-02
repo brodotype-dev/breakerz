@@ -1,0 +1,38 @@
+-- Fold Cyrillic homoglyphs in the collision key, and ratchet the CH-binding
+-- budget after the Sengun merge.
+--
+-- Applied to prod 2026-12-02 as invariant_fold_cyrillic_homoglyphs.
+--
+-- 1. no_colliding_player_names could not see a CYRILLIC HOMOGLYPH.
+--
+--    Three rows, one player:
+--      "Egor Demin"  plain e          0 player_products /   0 variants
+--      "Egor Dëmin"  Latin ë U+00EB  10 player_products / 596 variants
+--      "Egor Dёmin"  CYRILLIC ё U+0451  1 player_product /   1 variant
+--
+--    The first two collided correctly: ë decomposes to e + combining diaeresis
+--    and the mark is stripped. The third did not. ё decomposes to Cyrillic е +
+--    diaeresis, and the [^A-Za-z ] filter then DELETES that е instead of
+--    reducing it to "e", so the key came out "egor dmin" and never matched its
+--    own twins. Invisible to the eye and to accent folding both.
+--
+--    translate() now maps the Cyrillic letters that are visually identical to
+--    Latin ones. In a Latin roster these are transliteration artifacts, never a
+--    real spelling, so the fold cannot merge two genuinely different people.
+--
+--    NOTE the count does not move: the invariant counts GROUPS, and
+--    {Demin, Dëmin} was already one. The fold pulls the Cyrillic row INTO that
+--    group rather than forming a new one — so whoever merges it now sees all
+--    three rows instead of two. Correctness, not arithmetic.
+--
+-- 2. no_wrong_player_ch_binding 2,994 -> 2,979 after the Sengun merge. Fifteen
+--    card-#44 variants cleared; the sixteenth Cosmic Chrome mismatch was this
+--    Demin homoglyph and clears when that merge runs.
+--
+-- 3. Also recorded in its note: no_overnight_ev_collapse's budget of 25 is a
+--    DETECTION THRESHOLD (~2.5x observed nightly churn), not accepted debt.
+--    Ratcheting it down to the current 5 would make it fire on normal churn.
+--    The ratchet rule applies to debt counts, not to thresholds.
+--
+-- Body not duplicated here so two copies cannot drift. Read the live one with
+--   select pg_get_functiondef('public.check_data_invariants'::regproc);

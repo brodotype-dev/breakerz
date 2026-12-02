@@ -1,0 +1,24 @@
+-- Ratchet two budgets down after the Sengun and Demin merges.
+--
+-- Applied to prod 2026-12-02 as ratchet_budgets_after_name_merges.
+--
+--   no_wrong_player_ch_binding   2,979 -> 2,978
+--   no_colliding_player_names      100 -> 99
+--
+-- Lowering a budget after a fix is part of the fix: left alone, the slack is
+-- room for the next defect to hide in.
+--
+-- Both merges landed exactly as predicted. Sengun cleared 15 (not 16 — the
+-- autograph variant was already on the correct player, so it was never a
+-- mismatch). Demin cleared the 16th and collapsed a three-row collision group
+-- to one, which is why the collision count moved too.
+--
+-- The remaining 2,978 are now ALL on 2025 Panini Donruss Football, which is
+-- is_active = false. ZERO wrong-person bindings exist on any live product, so
+-- the number-only matcher fix is the only thing between this and 0.
+--
+-- Deliberately NOT ratcheted: no_overnight_ev_collapse sits at 5/25, and 25 is
+-- a detection threshold rather than accepted debt. See its note.
+--
+-- Body not duplicated here so two copies cannot drift. Read the live one with
+--   select pg_get_functiondef('public.check_data_invariants'::regproc);

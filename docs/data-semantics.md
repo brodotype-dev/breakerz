@@ -18,7 +18,7 @@ the cron will not tell you for up to 24 hours. From a worktree the script exits
 2 with a message: `SUPABASE_SERVICE_ROLE_KEY` is blank there, so run it from
 `~/Documents/GitHub/breakerz`.
 
-**Nine invariants, each on a ratchet budget.** Over budget fails the run; at or
+**Thirteen invariants, each on a ratchet budget — nine on data, four on security posture.** Over budget fails the run; at or
 under passes but still prints as `debt`. Lowering a budget after a fix is part
 of the fix. The one worth understanding is `no_overnight_ev_collapse`, the only
 one that reads history: it counts players whose EV more than halved overnight,
@@ -26,6 +26,15 @@ because a *single* large drop is often a correction while a *batch* means a run
 wrote numbers it never finished computing. Back-tested over 76 days of
 `player_product_ev_snapshots`, it would have alerted on six separate nights
 (154, 103, 77, 61, 47, 39 players) of which exactly one was ever noticed.
+
+**Which rules are enforced, and which are only written down.** Rules 2, 4 and 6
+are asserted by the data invariants. Rules 7 and 8 are asserted by the four
+security invariants added 2026-12-01 — `no_truncate_granted_to_client`,
+`no_unprotected_public_table`, `no_permissive_insert_policy`,
+`no_client_writable_billing_cols`. Rules 1, 3 and 5 are **judgement, not
+checkable**: nothing can tell you a player's team is wrong for the product's
+release date, or that a cron keyed on staleness will not repair fresh bad data.
+Those three depend on whoever is reading this.
 
 Every rule below was established by a real defect or a real decision, and each
 says *why* — because the failure mode in all of them was the same: the data
@@ -91,3 +100,54 @@ depends on whoever is reading this.
    so a duplicated cheap `Base` drags a player's mean down and then takes weight
    from every other player in the break through
    `slotCost = breakCost × (playerWeight / Σ playerWeights)`.
+
+7. **RLS is not the whole gate, and the linter only checks RLS.** Rows and
+   columns are two separate permissions, and one of them is unlinted:
+
+   * **RLS decides which ROWS. Grants decide which COLUMNS.** `profiles` had
+     correct RLS, a correct policy (`USING (auth.uid() = id)`), a clean linter
+     report — and a live paywall bypass, because `UPDATE` was granted on all 29
+     columns including `subscription_plan` and `analyses_used`. Any logged-in
+     user could `update({ subscription_plan: 'pro' })` from devtools, since the
+     anon key ships in the browser bundle. Verified by impersonation in a
+     rolled-back transaction, 2026-12-01. **When a table holds a column users
+     must not write, grant `UPDATE (col, col, …)`, never table-wide `UPDATE`.**
+
+   * **RLS does not cover `TRUNCATE` at all.** Row policies apply to SELECT,
+     INSERT, UPDATE and DELETE. Tested as `anon` on a table with RLS enabled
+     and no permissive policy: `DELETE` removed 0 rows (RLS held), and
+     `TRUNCATE` emptied all 297 (rolled back). So "RLS denies it anyway" is
+     true for DML and false for `TRUNCATE` — the one privilege with no backstop.
+     PostgREST exposes no TRUNCATE verb, so the public anon key cannot reach it
+     today, which makes this latent rather than live. **`TRUNCATE`,
+     `REFERENCES` and `TRIGGER` should never be granted to `anon` or
+     `authenticated`; PostgREST never uses them.**
+
+   The practical consequence: `get_advisors('security')` returning clean is
+   evidence about RLS, not about exposure. Audit grants separately —
+   `information_schema.role_column_grants` is the one that would have caught
+   the `profiles` bug, and it is not what the linter reads.
+
+8. **A permissive policy must be re-justified whenever its write path moves.**
+   `waitlist` carried `INSERT ... WITH CHECK (true)` for `public` plus an `anon`
+   INSERT grant, dating from a design where the browser inserted directly. The
+   write later moved to `/api/waitlist`, which uses the service role — and the
+   permission stayed behind.
+
+   Because `status` and `invite_code` are ordinary columns, an anonymous visitor
+   could insert their own **pre-approved** row with a chosen code, then walk
+   through `/auth/signup?code=…`: `app/auth/callback/route.ts` checks exactly
+   `.eq('invite_code', code)` then `status === 'approved'`. Verified as `anon` in
+   a rolled-back transaction — insert accepted, gate would pass. A self-service
+   bypass of the entire private beta.
+
+   The fix was a **deletion, not a narrowing**, which is the tell: nothing in the
+   codebase used the policy or the grant, so removing them changed no behaviour
+   and keeping them was the whole vulnerability. **When a write moves
+   server-side, delete the client permission in the same change** — a policy
+   nothing needs is not inert, it is unreviewed attack surface.
+
+   Corollary learned the hard way in the same session: I preserved that grant one
+   migration earlier because a policy existed for it. **Infer requirements from
+   the code, never from the schema** — `grep` for the writer and check which
+   client it uses.
