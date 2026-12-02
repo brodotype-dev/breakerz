@@ -9,6 +9,7 @@
 
 import { supabaseAdmin } from './supabase';
 import { loadCatalogIndex } from './cardhedger-catalog';
+import { resolvePrintRun } from './card-knowledge/print-run';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -308,7 +309,7 @@ export async function hydrateVariantsFromCatalog(productId: string): Promise<Hyd
       hobby_sets: 1,
       bd_only_sets: 0,
       is_sp: isShortPrint(c.variant ?? '', printRun),
-      print_run: printRun,
+      print_run: resolvePrintRun(variantName, printRun),
       match_confidence: 1.0,
       match_tier: 'ch-native',
     });

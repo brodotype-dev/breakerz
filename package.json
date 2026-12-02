@@ -14,7 +14,8 @@
     "verify:clustering": "tsx scripts/verify-delta-clustering.ts",
     "verify:titles": "tsx scripts/verify-break-title-match.ts",
     "verify:setchecklists": "tsx scripts/verify-setchecklists-parser.ts",
-    "verify:player-gate": "tsx scripts/verify-player-gate.ts"
+    "verify:player-gate": "tsx scripts/verify-player-gate.ts",
+    "verify:print-run": "tsx scripts/verify-print-run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.79.0",

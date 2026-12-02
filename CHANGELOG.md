@@ -5,7 +5,72 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-02 (latest) — Grant hygiene applied, and its ratchet closed to 0
+## 2026-12-02 (latest) — The 1/1 filter that never excluded a 1/1
+
+`lib/pricing-refresh.ts` drops variants with `print_run <= 1` from a player's
+sets-weighted EV. That filter was added 2026-04-29 for the Austin Reaves bug —
+one $2,200 SuperFractor sale pulling his slot to $4,400 — shipped, documented
+as done, and **never once excluded a SuperFractor.** It keeps NULLs, correctly,
+since NULL means "unknown" rather than "common"; and `print_run` is NULL on
+every SuperFractor and Padparadscha in the database, 7,154 rows.
+
+Measured 2026-12-02: **2,019 players across 9 active products** carry an
+inflated EV, averaging +7% to +48% by product, worst +2,612%. And because
+`slotCost = breakCost × (w_i / Σ w_j)` is a weight *share*, those inflated
+players also drag every other slot in the same break the other way — a local
+error becomes a global one.
+
+**The gap is manufacturer-shaped, so no parser fixes it.** Only three of twenty
+products have any `print_run` at all: O-Pee-Chee Platinum Hockey (59%, Beckett
+XLSX `#'d` column), 2025 Panini Donruss Football (52%, Master Checklist
+`SEQUENCE`), and 2026 Topps Chrome Baseball (2%, entirely a parse artifact).
+Panini publishes `SEQUENCE` and Upper Deck publishes `#'d`; Topps and Bowman
+publish print run in **no** parsed column, and the only recovery is a trailing
+`/N` in the label — Topps writes "Superfractor", never "Superfractor /1". The
+source will not start supplying it, so the fact now lives as manufacturer
+knowledge in [lib/card-knowledge/print-run.ts](lib/card-knowledge/print-run.ts),
+applied at both write paths (`hydrateVariantsFromCatalog` and the checklist
+importer). `isShortPrint` already special-cased SuperFractor for `is_sp` — the
+knowledge existed in exactly one place and simply never reached `print_run`.
+
+**The same filter is also wrong in the opposite direction.** CardHedger's
+catalog for 2026 Topps Chrome Baseball carries the literal variant string
+`FrozenFractor -5/0`. The `/N` parser stored print run `0`, and since `0 <= 1`
+the filter reads it as a 1/1 and **excludes 178 real parallels** (avg EV $175)
+from the aggregate on a live product. `resolvePrintRun` now rejects `0` and
+negatives as parse artifacts and stores NULL — honestly unknown. It does **not**
+infer 5 from the `-5`: the true print run is not recoverable from that string,
+and guessing would be inventing data.
+
+Precedence is the design point: an **observed** print run always beats
+knowledge. That is the "never substitute a multiplier for an observed price"
+rule from [docs/data-semantics.md](docs/data-semantics.md) applied to print
+runs — if a set ever ships a numbered SuperFractor, the published number wins.
+
+The name list is deliberately short: only parallels that are 1/1 across the
+entire Topps/Bowman Chrome family. Bowman "Red" is /5. Panini "Black" is often
+1/1 but Panini *supplies* it, so inferring would override observed data with a
+guess. A wrong entry moves real money, so the bar is "true for the family by
+definition", not "usually true".
+
+**The root cause is the missing signal, not the missing number.** This ran from
+April to December with no alert of any kind, which is why the migration adds
+two invariants — `no_unnumbered_one_of_one` and `no_nonpositive_print_run`,
+both budget 0 and meant to stay there. Unlike `live_product_has_ch_bindings`
+(budget 1 = a CardHedger gap we don't control), both conditions are entirely
+ours to hold at zero, so any violation is a regression in our own write paths.
+The SQL keeps its own copy of the name list, in step with
+`ONE_OF_ONE_PARALLELS` — same contract as `playerNamesAgree` and
+`no_wrong_player_ch_binding`: writer and detector agree by construction, and
+widening one without the other is caught by the other.
+
+Dry run verified against prod before any write: 7,154 rows to `1`
+(SuperFractor 4,886 · Superfractor 1,309 · Padparadscha 959) and 178 to NULL,
+with no unexpected variant name swept in. `npm run verify:print-run` pins both
+directions, including that `print_run <= 1` must never be reached by an
+ordinary parallel.
+
+## 2026-12-02 — Grant hygiene applied, and its ratchet closed to 0
 
 Ran the least-privilege pass from `20261201100000_revoke_client_grants_hygiene.sql`
 against prod. `no_truncate_granted_to_client` went **34 → 0**, verified three
