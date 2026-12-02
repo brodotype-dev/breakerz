@@ -12,6 +12,7 @@
 import {
   normalizePlayerName,
   isNonPlayerName,
+  isMultiPlayerName,
   hasSuspiciousNameChars,
 } from '../lib/checklist-aggregates';
 
@@ -51,6 +52,26 @@ const REJECT = [
   // prefix in CARD_SUBSET_CODE_RE, and so admitted as a player. Caught in
   // review 2026-12-01; the whole-name guard in repairShoutedCaps is the fix.
   '90CAS-Do', 'MLMDA2-Xy', 'TFAP2-Ab', 'HLAR2-Dj',
+  // Placeholder rows. setchecklists.com ships a literal "TBA" row on a
+  // checklist published before the roster was final; without this it imports
+  // as a player and rents a slot. Caught 2026-12-02.
+  'TBA', 'TBD', 'N/A', 'UNKNOWN',
+];
+
+// Multi-player rows joined with "&" rather than "/". setchecklists.com uses
+// the ampersand for dual autographs where Beckett/Topps use a slash, and
+// "Joe Burrow & Ja'Marr Chase" was already in `players` as a person before
+// isMultiPlayerName learned to see it. These must be FLAGGED (insert_only),
+// not rejected — they are real cards, just not real individuals.
+const FLAG_MULTI = ["Joe Burrow & Ja'Marr Chase", 'Josh Allen & Jim Kelly'];
+
+// Smart punctuation must fold to ASCII. A curly apostrophe is invisible beside
+// a straight one and UNIQUE(name, sport_id) treats them as different players —
+// setchecklists.com ships BOTH "Dont'e Thornton Jr." spellings in one file.
+const FOLD_PUNCTUATION: Array<[string, string]> = [
+  ['Dont\u2019e Thornton Jr.', "Dont'e Thornton Jr."],
+  ['Ja\u2019Marr Chase', "Ja'Marr Chase"],
+  ['Raheim \u201cRocket\u201d Sanders', 'Raheim "Rocket" Sanders'],
 ];
 
 // Hyphenated REAL names, the false-positive guard for CARD_SUBSET_CODE_RE.
@@ -150,13 +171,24 @@ for (const n of FLAG_SUSPICIOUS) {
 for (const n of NOT_SUSPICIOUS) {
   if (hasSuspiciousNameChars(n)) bad(`clean name wrongly flagged ${JSON.stringify(n)}`);
 }
+for (const n of FLAG_MULTI) {
+  const norm = normalizePlayerName(n);
+  if (!isMultiPlayerName(norm)) bad(`"&" multi-player row not flagged ${JSON.stringify(n)}`);
+}
+for (const [raw, want] of FOLD_PUNCTUATION) {
+  const got = normalizePlayerName(raw);
+  if (got !== want) {
+    bad(`smart punctuation not folded ${JSON.stringify(raw)} -> ${JSON.stringify(got)} (want ${JSON.stringify(want)})`);
+  }
+}
 for (const n of KEEP_HYPHENATED) {
   if (isNonPlayerName(normalizePlayerName(n))) bad(`hyphenated real name wrongly rejected ${JSON.stringify(n)}`);
 }
 
 if (fail === 0) {
   const total = KEEP.length + STRIP.length + REJECT.length + KEEP_MULTI.length
-    + REPAIR_CAPS.length + FLAG_SUSPICIOUS.length + NOT_SUSPICIOUS.length + KEEP_HYPHENATED.length;
+    + REPAIR_CAPS.length + FLAG_SUSPICIOUS.length + NOT_SUSPICIOUS.length + KEEP_HYPHENATED.length
+    + FLAG_MULTI.length + FOLD_PUNCTUATION.length;
   console.log(`name-guards: ALL PASS (${total} cases)`);
   process.exit(0);
 } else {
