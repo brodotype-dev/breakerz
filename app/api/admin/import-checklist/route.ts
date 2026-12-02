@@ -10,6 +10,7 @@ import {
   type PlayerAggregate,
   type SectionInput,
 } from '@/lib/checklist-aggregates';
+import { resolvePrintRun } from '@/lib/card-knowledge/print-run';
 
 // Larger jumbo checklists (Panini Prizm Football: 32k+ cards across all
 // sections + parallels) exceed Vercel's 4.5 MB Function ingress in a single
@@ -269,7 +270,7 @@ export async function POST(req: NextRequest) {
           bd_only_sets: section.bdSets,
           card_number: card.cardNumber ?? null,
           is_sp: card.isSP,
-          print_run: card.printRun ?? null,
+          print_run: resolvePrintRun(variantName, card.printRun),
         });
       }
     }

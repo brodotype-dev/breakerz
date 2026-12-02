@@ -13,7 +13,8 @@
     "verify:asks": "tsx scripts/verify-breaker-asks.ts",
     "verify:clustering": "tsx scripts/verify-delta-clustering.ts",
     "verify:titles": "tsx scripts/verify-break-title-match.ts",
-    "verify:setchecklists": "tsx scripts/verify-setchecklists-parser.ts"
+    "verify:setchecklists": "tsx scripts/verify-setchecklists-parser.ts",
+    "verify:print-run": "tsx scripts/verify-print-run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.79.0",
