@@ -18,7 +18,7 @@ the cron will not tell you for up to 24 hours. From a worktree the script exits
 2 with a message: `SUPABASE_SERVICE_ROLE_KEY` is blank there, so run it from
 `~/Documents/GitHub/breakerz`.
 
-**Thirteen invariants, each on a ratchet budget — nine on data, four on security posture.** Over budget fails the run; at or
+**Seventeen invariants, each on a ratchet budget — nine on data, four on security posture, three on onboarding completeness, one on lifecycle.** Over budget fails the run; at or
 under passes but still prints as `debt`. Lowering a budget after a fix is part
 of the fix. The one worth understanding is `no_overnight_ev_collapse`, the only
 one that reads history: it counts players whose EV more than halved overnight,
@@ -26,6 +26,17 @@ because a *single* large drop is often a correction while a *batch* means a run
 wrote numbers it never finished computing. Back-tested over 76 days of
 `player_product_ev_snapshots`, it would have alerted on six separate nights
 (154, 103, 77, 61, 47, 39 players) of which exactly one was ever noticed.
+
+**Corruption vs incompletion.** The invariants split into two jobs. Most catch a
+*corruption* — a value that is wrong. Three catch an *incompletion*: a product
+that stopped partway through onboarding and still renders prices.
+`live_product_has_ch_bindings`, `active_pre_release_has_baseline` and
+`pricing_not_stale` are the second kind, and each is **scoped by
+`lifecycle_status`, not by `is_active`**. That distinction is the whole design:
+a `pre_release` product legitimately has no CardHedger data — synthesis from
+`pre_release_base_ev` is its pricing path — and it skips the daily pricing
+crons, so a check written against `is_active` alone would fire on it wrongly and
+teach everyone to ignore the channel.
 
 **Which rules are enforced, and which are only written down.** Rules 2, 4 and 6
 are asserted by the data invariants. Rules 7 and 8 are asserted by the four

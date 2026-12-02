@@ -1,0 +1,64 @@
+-- Three invariants for ONBOARDING COMPLETENESS, each scoped by lifecycle.
+--
+-- Applied to prod 2026-12-02 as invariants_onboarding_completeness.
+--
+-- Every invariant before these catches a CORRUPTION. None caught an
+-- INCOMPLETION — a product that quietly stopped partway through onboarding and
+-- still renders prices.
+--
+-- BRODY'S CONSTRAINT, and the reason there are three checks rather than one:
+-- do not conflate is_active with lifecycle_status. A pre_release product
+-- legitimately has NO CardHedger data — that is the whole premise of the
+-- pre_release_base_ev synthesis path — and it skips the daily pricing crons, so
+-- a naive "active products must have CH bindings / fresh prices" rule would
+-- fire on it wrongly.
+--
+-- Today all 11 active products are live and both pre_release products are
+-- inactive, so that scoping is forward-looking rather than a current fix. It
+-- still has to be right now: the day someone activates a pre-release is the day
+-- a mis-scoped invariant starts crying wolf, and an alert that cries wolf is an
+-- alert nobody reads.
+--
+-- One idea, expressed per lifecycle — an active product must have a pricing
+-- basis APPROPRIATE TO ITS LIFECYCLE:
+--
+--   live         -> CardHedger bindings        (released; CH should carry it)
+--   pre_release  -> a pre-release baseline     (unreleased; synthesis is the path)
+--   live/dormant -> pricing that is not stale  (pre_release exempt by design)
+--
+-- 1. live_product_has_ch_bindings — budget 2, both real.
+--
+--    2026 Bowman Sapphire Baseball: no ch_set_name, 0 of 345 variants bound,
+--    0 odds, 0 baselines — and 150 PRICED players at $1-$20 with
+--    confidence = null. Not fabricated, but sourced from the weakest fallback
+--    rung (name-based CardHedger search) rather than any bound card, and
+--    nothing told anyone.
+--
+--    O-Pee-Chee Platinum Hockey: 0 of 8,398 bound, because CardHedger's 2025
+--    set is a 4-card shell. Both are honest incompletions; both now surface.
+--
+-- 2. active_pre_release_has_baseline — budget 0.
+--
+--    The pre_release mirror of #1. An active pre-release with no
+--    pre_release_base_ev renders its entire roster at $0 — exactly what
+--    O-Pee-Chee did for six months. Zero violations today only because no
+--    pre-release is active.
+--
+--    Worth recording: NO product in the database has ever had a
+--    pre_release_base_ev, so the synthesis path shipped in August has never
+--    actually been run on anything.
+--
+-- 3. pricing_not_stale — budget 1.
+--
+--    The May incident — 19 of 20 products stale 66-92h while the cron reported
+--    success — would have tripped NOTHING until now. The Cron Status panel
+--    showed it; no invariant asserted it.
+--
+--    Windows follow each lifecycle's real cadence: 30h for live (the pricing
+--    cron fans out daily between 03:00 and 06:40 UTC, so 26h plus slack), 17
+--    days for dormant (its 1st-and-15th biweekly refresh). A product that has
+--    NEVER been priced counts as stale, via the 1970 floor — "no prices at all"
+--    is the worst case of stale, not an exemption from it.
+--
+-- Body not duplicated here so two copies cannot drift. Read the live one with
+--   select pg_get_functiondef('public.check_data_invariants'::regproc);
