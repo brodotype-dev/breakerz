@@ -136,7 +136,6 @@ Use empty strings for any field not visible or not applicable.`,
       let brand = psaCert?.Brand ?? null;
       let cardNum = psaCert?.CardNumber ?? null;
       let variety = psaCert?.Variety ?? null;
-      const grade = psaCert?.CardGrade ?? null;
       const certInfo = psaCert
         ? { grader: 'PSA', cert: certTrimmed, grade: psaCert.CardGrade, description: psaCert.GradeDescription }
         : { grader: grader ?? '', cert: certTrimmed, grade: '', description: '' };

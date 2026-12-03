@@ -3,7 +3,7 @@
 import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Zap, TrendingUp, Search, ChevronRight } from 'lucide-react';
+import { Zap, TrendingUp, ChevronRight } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { Logo } from '@/components/Logo';

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
-import type { ParsedCard } from '@/lib/checklist-parser';
 import { checkRole } from '@/lib/auth';
 import {
   computePlayerAggregates,
