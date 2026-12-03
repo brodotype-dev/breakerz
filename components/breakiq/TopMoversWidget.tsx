@@ -22,7 +22,7 @@ export default function TopMoversWidget({ players }: Props) {
     <div
       className="rounded-lg border px-4 py-3 flex items-center gap-3 flex-wrap"
       style={{
-        borderColor: 'var(--terminal-border)',
+        borderColor: 'var(--rule)',
         backgroundColor: 'rgba(26, 128, 67, 0.06)',
       }}
     >
@@ -35,7 +35,7 @@ export default function TopMoversWidget({ players }: Props) {
       </div>
 
       {/* Divider */}
-      <div className="w-px h-4 shrink-0" style={{ backgroundColor: 'var(--terminal-border)' }} />
+      <div className="w-px h-4 shrink-0" style={{ backgroundColor: 'var(--rule)' }} />
 
       {/* Mover list */}
       <div className="flex items-center gap-3 flex-wrap">

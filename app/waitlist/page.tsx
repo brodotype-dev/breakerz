@@ -88,7 +88,7 @@ export default function WaitlistPage() {
 
   if (state === 'success' || state === 'already') {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--bg)' }}>
         <div className="w-full max-w-sm text-center space-y-4">
           <div
             className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-2"
@@ -110,11 +110,11 @@ export default function WaitlistPage() {
                 href={DISCORD_INVITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-colors hover:bg-[var(--terminal-surface-hover)]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-colors hover:bg-[var(--subtle)]"
                 style={{
-                  border: '1px solid var(--terminal-border)',
+                  border: '1px solid var(--rule)',
                   color: 'var(--text-primary)',
-                  backgroundColor: 'var(--terminal-surface)',
+                  backgroundColor: 'var(--panel)',
                 }}
               >
                 <DiscordIcon className="text-[#5865F2]" size={16} />
@@ -210,7 +210,7 @@ export default function WaitlistPage() {
           <div>
             <div
               className="rounded-xl overflow-hidden"
-              style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+              style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
             >
               <div className="h-1" style={{ background: 'var(--accent-key)' }} />
               <div className="p-8 space-y-6">
@@ -237,7 +237,7 @@ export default function WaitlistPage() {
                       autoComplete="name"
                       placeholder="Your name"
                       className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
 
@@ -252,7 +252,7 @@ export default function WaitlistPage() {
                       required
                       placeholder="you@example.com"
                       className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
 
@@ -265,7 +265,7 @@ export default function WaitlistPage() {
                       rows={2}
                       placeholder="e.g. Bowman Draft, Prizm Basketball, running breaks on YouTube..."
                       className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
-                      style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
 
@@ -337,7 +337,7 @@ export default function WaitlistPage() {
             {/* Free trial */}
             <div
               className="rounded-xl border p-6"
-              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+              style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
             >
               <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
                 Free trial
@@ -359,7 +359,7 @@ export default function WaitlistPage() {
               className="relative rounded-xl border p-6"
               style={{
                 borderColor: 'var(--accent-key)',
-                backgroundColor: 'var(--terminal-surface)',
+                backgroundColor: 'var(--panel)',
                 boxShadow: '0 0 0 1px var(--accent-key), 0 8px 32px -8px rgba(127,168,201,0.3)',
               }}
             >
@@ -385,7 +385,7 @@ export default function WaitlistPage() {
             {/* Pro */}
             <div
               className="rounded-xl border p-6"
-              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+              style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
             >
               <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-purple)' }}>
                 Pro

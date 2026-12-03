@@ -110,8 +110,8 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
           height: `calc(100vh - ${topOffset}px)`,
           width: 'min(480px, 100vw)',
           transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
-          backgroundColor: 'var(--terminal-bg)',
-          borderLeft: '1px solid var(--terminal-border)',
+          backgroundColor: 'var(--bg)',
+          borderLeft: '1px solid var(--rule)',
           boxShadow: 'var(--shadow-drawer)',
         }}
         role="dialog"
@@ -120,13 +120,13 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
         {/* Header */}
         <div
           className="flex items-start justify-between px-5 pt-5 pb-4 border-b"
-          style={{ borderColor: 'var(--terminal-border)' }}
+          style={{ borderColor: 'var(--rule)' }}
         >
           <div>
             {loading ? (
               <div className="space-y-2">
-                <div className="h-5 w-36 rounded animate-pulse" style={{ backgroundColor: 'var(--terminal-surface-hover)' }} />
-                <div className="h-3 w-20 rounded animate-pulse" style={{ backgroundColor: 'var(--terminal-surface-hover)' }} />
+                <div className="h-5 w-36 rounded animate-pulse" style={{ backgroundColor: 'var(--subtle)' }} />
+                <div className="h-3 w-20 rounded animate-pulse" style={{ backgroundColor: 'var(--subtle)' }} />
               </div>
             ) : data ? (
               <div>
@@ -195,11 +195,11 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                 </p>
                 <div
                   className="rounded-lg overflow-x-auto"
-                  style={{ border: '1px solid var(--terminal-border)' }}
+                  style={{ border: '1px solid var(--rule)' }}
                 >
                   <table className="w-full min-w-[460px] text-xs">
                     <thead>
-                      <tr style={{ backgroundColor: 'var(--terminal-surface)', borderBottom: '1px solid var(--terminal-border)' }}>
+                      <tr style={{ backgroundColor: 'var(--panel)', borderBottom: '1px solid var(--rule)' }}>
                         <th className="text-left px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
                           Variant
                         </th>
@@ -272,8 +272,8 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                             key={v.id}
                             className="border-t"
                             style={{
-                              borderColor: 'var(--terminal-border)',
-                              backgroundColor: i % 2 === 0 ? 'var(--terminal-surface)' : 'var(--terminal-bg)',
+                              borderColor: 'var(--rule)',
+                              backgroundColor: i % 2 === 0 ? 'var(--panel)' : 'var(--bg)',
                             }}
                           >
                             <td className="px-2 sm:px-3 py-2" style={{ color: 'var(--text-primary)' }}>
@@ -343,7 +343,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                       <div
                         key={i}
                         className="flex items-center justify-between px-2 sm:px-3 py-2 rounded-lg"
-                        style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}
+                        style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}
                       >
                         <div className="flex items-center gap-2">
                           <GradeBadge grade={comp.grade} />

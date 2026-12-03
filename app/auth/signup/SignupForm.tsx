@@ -190,9 +190,9 @@ export default function SignupForm({
 
           {/* Divider */}
           <div className="flex items-center gap-3">
-            <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
+            <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
             <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>or</span>
-            <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
+            <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
           </div>
 
           {!showEmail ? (
@@ -200,9 +200,9 @@ export default function SignupForm({
               onClick={() => setShowEmail(true)}
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-all"
               style={{
-                backgroundColor: 'var(--terminal-surface)',
+                backgroundColor: 'var(--panel)',
                 color: 'var(--text-secondary)',
-                border: '1px solid var(--terminal-border)',
+                border: '1px solid var(--rule)',
               }}
             >
               Sign up with email
@@ -215,7 +215,7 @@ export default function SignupForm({
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
               <input
                 type="password"
@@ -224,7 +224,7 @@ export default function SignupForm({
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') signUpWithEmail(); }}
                 className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
               {emailError && (
                 <p className="text-xs" style={{ color: 'var(--signal-pass)' }}>{emailError}</p>

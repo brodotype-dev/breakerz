@@ -177,8 +177,8 @@ export default function PricingFeedback({
           onClick={(e) => e.stopPropagation()}
           className="absolute right-0 top-full mt-1 z-50 w-72 rounded-lg p-3 shadow-lg"
           style={{
-            backgroundColor: 'var(--terminal-surface)',
-            border: '1px solid var(--terminal-border)',
+            backgroundColor: 'var(--panel)',
+            border: '1px solid var(--rule)',
           }}
         >
           <div className="flex items-start justify-between mb-2">
@@ -203,9 +203,9 @@ export default function PricingFeedback({
               onChange={(e) => setCategory(e.target.value as Category | '')}
               className="w-full rounded px-2 py-1.5 text-xs"
               style={{
-                backgroundColor: 'var(--terminal-bg)',
+                backgroundColor: 'var(--bg)',
                 color: 'var(--text-primary)',
-                border: '1px solid var(--terminal-border)',
+                border: '1px solid var(--rule)',
               }}
               required
             >
@@ -221,9 +221,9 @@ export default function PricingFeedback({
               rows={2}
               className="w-full rounded px-2 py-1.5 text-xs resize-none"
               style={{
-                backgroundColor: 'var(--terminal-bg)',
+                backgroundColor: 'var(--bg)',
                 color: 'var(--text-primary)',
-                border: '1px solid var(--terminal-border)',
+                border: '1px solid var(--rule)',
               }}
             />
             {error && (

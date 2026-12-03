@@ -292,7 +292,7 @@ export default function PreReleaseLayout({
           className="rounded-xl border px-4 py-3 flex items-center flex-wrap gap-x-5 gap-y-2"
           style={{
             borderColor: sportPrimary + '40',
-            backgroundColor: 'var(--terminal-surface)',
+            backgroundColor: 'var(--panel)',
             backgroundImage: `linear-gradient(90deg, ${sportPrimary}10 0%, transparent 60%)`,
           }}
         >
@@ -371,16 +371,16 @@ export default function PreReleaseLayout({
       {watchList.length > 0 && (
         <div
           className="rounded-xl border overflow-hidden"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
-          <div className="px-5 py-3 border-b" style={{ borderColor: 'var(--terminal-border)' }}>
+          <div className="px-5 py-3 border-b" style={{ borderColor: 'var(--rule)' }}>
             <h3 className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>
               Watching · top of the checklist by 90-day raw avg
             </h3>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-px" style={{ backgroundColor: 'var(--terminal-border)' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-px" style={{ backgroundColor: 'var(--rule)' }}>
             {watchList.map(({ p, snap }, i) => (
-              <div key={p.id} className="px-4 py-3 flex flex-col gap-1" style={{ backgroundColor: 'var(--terminal-surface)' }}>
+              <div key={p.id} className="px-4 py-3 flex flex-col gap-1" style={{ backgroundColor: 'var(--panel)' }}>
                 <div className="flex items-center gap-2">
                   <Badge tone="purple" size="sm" className="size-5 p-0 font-mono">
                     ▲{i + 1}
@@ -410,7 +410,7 @@ export default function PreReleaseLayout({
       {players.length > 0 && (
         <div
           className="rounded-xl border overflow-hidden"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           {/* Header: title + description (with inline group-by-team toggle as
               a secondary affordance, not a competing button) */}
@@ -478,7 +478,7 @@ export default function PreReleaseLayout({
           </div>
 
           <div className="hidden md:grid grid-cols-[1fr_80px_80px_80px_70px_60px] gap-3 px-5 py-2 border-b text-[10px] uppercase tracking-wider font-bold"
-            style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-tertiary)', backgroundColor: 'var(--terminal-surface-hover)' }}>
+            style={{ borderColor: 'var(--rule)', color: 'var(--text-tertiary)', backgroundColor: 'var(--subtle)' }}>
             <span>Player</span>
             <span className="text-right">Raw avg</span>
             <span className="text-right">PSA 9</span>
@@ -489,16 +489,16 @@ export default function PreReleaseLayout({
 
           {/* Rows: either flat (sorted) or grouped by team */}
           {grouped ? (
-            <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="divide-y" style={{ borderColor: 'var(--rule)' }}>
               {grouped.map(([team, list]) => (
                 <div key={team}>
                   <div
                     className="px-5 py-1.5 text-[10px] font-bold uppercase tracking-widest sticky top-0 z-[1]"
-                    style={{ backgroundColor: 'var(--terminal-surface-hover)', color: 'var(--text-secondary)' }}
+                    style={{ backgroundColor: 'var(--subtle)', color: 'var(--text-secondary)' }}
                   >
                     {team} · {list.length}
                   </div>
-                  <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+                  <div className="divide-y" style={{ borderColor: 'var(--rule)' }}>
                     {list.map(p => (
                       <PlayerRow
                         key={p.id}
@@ -514,7 +514,7 @@ export default function PreReleaseLayout({
               ))}
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="divide-y" style={{ borderColor: 'var(--rule)' }}>
               {visiblePlayers.map(p => (
                 <PlayerRow
                   key={p.id}
@@ -539,7 +539,7 @@ export default function PreReleaseLayout({
       {players.length === 0 && chaseCards.length === 0 && (
         <div
           className="rounded-xl border border-dashed p-10 text-center"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <p className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
             Checklist not loaded yet
@@ -614,7 +614,7 @@ function PlayerRow({
   return (
     <div
       className="px-4 sm:px-5 py-2.5 flex flex-col gap-1 md:grid md:grid-cols-[1fr_80px_80px_80px_70px_60px] md:gap-3 md:items-center"
-      style={{ borderColor: 'var(--terminal-border)' }}
+      style={{ borderColor: 'var(--rule)' }}
     >
       {/* Row 1 — player name + chips */}
       <div className="flex items-center gap-2 min-w-0 flex-wrap">

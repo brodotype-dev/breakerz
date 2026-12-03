@@ -32,8 +32,8 @@ function FilterSelect({
         onChange={e => onChange(e.target.value)}
         className="appearance-none h-9 pl-3 pr-8 rounded-lg text-sm font-medium cursor-pointer outline-none"
         style={{
-          border: '1px solid var(--terminal-border)',
-          backgroundColor: 'var(--terminal-surface)',
+          border: '1px solid var(--rule)',
+          backgroundColor: 'var(--panel)',
           color: 'var(--text-primary)',
         }}
       >
@@ -125,7 +125,7 @@ export default function ActiveProductsBrowser({
       <div className="flex flex-wrap items-center gap-2">
         <div
           className="flex items-center gap-2 flex-1 min-w-[220px] h-9 px-3 rounded-lg"
-          style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-tertiary)' }} />
           <input
@@ -173,7 +173,7 @@ export default function ActiveProductsBrowser({
       {filtered.length === 0 ? (
         <div
           className="rounded-xl border border-dashed p-12 text-center"
-          style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-secondary)' }}
+          style={{ borderColor: 'var(--rule)', color: 'var(--text-secondary)' }}
         >
           <p className="font-semibold mb-1">No products match these filters.</p>
           <p className="text-sm">Try clearing the search or switching sport/year.</p>

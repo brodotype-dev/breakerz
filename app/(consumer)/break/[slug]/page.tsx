@@ -59,14 +59,14 @@ export default async function BreakPage({ params }: PageProps) {
     : undefined;
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       <BreakHero product={product} />
 
       {/* Product-driven banners — render immediately, no data dependency.
           The data-driven banners (estimated count, EV-only) live inside
           BreakPageClient since they need the streamed-in pricing data. */}
       {isPreRelease && (
-        <div className="border-b px-4 sm:px-6 py-3" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'rgba(141,134,184,0.08)' }}>
+        <div className="border-b px-4 sm:px-6 py-3" style={{ borderColor: 'var(--rule)', backgroundColor: 'rgba(141,134,184,0.08)' }}>
           <p className="text-xs font-semibold" style={{ color: 'var(--purple)' }}>
             Pre-release · {product.release_date ? `${product.name} launches ${formatReleaseDate(product.release_date)}` : `${product.name} hasn't launched yet`}
           </p>
@@ -111,7 +111,7 @@ function BreakHero({ product }: { product: ProductWithSport }) {
        handoff's words, and a blurred colour blob is a glow whether it is
        spelled box-shadow or a div. The hue already identifies the sport; the
        glow only decorated it. */
-    <div className="relative overflow-hidden border-b" style={{ background: gradient, borderColor: 'var(--terminal-border)' }}>
+    <div className="relative overflow-hidden border-b" style={{ background: gradient, borderColor: 'var(--rule)' }}>
       <div className="relative px-4 sm:px-6 py-4 sm:py-6">
         {/* Back nav */}
         <Link

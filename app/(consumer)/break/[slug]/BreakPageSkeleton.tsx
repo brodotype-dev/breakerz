@@ -25,7 +25,7 @@ export default function BreakPageSkeleton() {
       </div>
 
       {/* Chase cards row */}
-      <div className="rounded-lg p-4" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+      <div className="rounded-lg p-4" style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}>
         <div className="h-3 w-20 mb-3 rounded skel" />
         <div className="flex gap-2 flex-wrap">
           <div className="h-7 w-32 rounded-full skel" />
@@ -36,7 +36,7 @@ export default function BreakPageSkeleton() {
       </div>
 
       {/* Top movers strip */}
-      <div className="rounded-lg p-4" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+      <div className="rounded-lg p-4" style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}>
         <div className="h-3 w-24 mb-3 rounded skel" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="h-16 rounded skel" />
@@ -47,7 +47,7 @@ export default function BreakPageSkeleton() {
       </div>
 
       {/* Analysis form */}
-      <div className="rounded-lg p-4 space-y-4" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+      <div className="rounded-lg p-4 space-y-4" style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}>
         <div className="h-4 w-32 rounded skel" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="h-14 rounded skel" />
@@ -59,19 +59,19 @@ export default function BreakPageSkeleton() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+      <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}>
         <div className="h-9 w-32 rounded skel" />
         <div className="h-9 w-32 rounded skel" />
       </div>
 
       {/* Slot table */}
-      <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--terminal-border)' }}>
-        <div className="h-10" style={{ backgroundColor: 'var(--terminal-surface)' }} />
+      <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--rule)' }}>
+        <div className="h-10" style={{ backgroundColor: 'var(--panel)' }} />
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
             className="h-12 border-t flex items-center px-4 gap-4"
-            style={{ borderColor: 'var(--terminal-border)' }}
+            style={{ borderColor: 'var(--rule)' }}
           >
             <div className="h-3 flex-1 rounded skel" style={{ maxWidth: '40%' }} />
             <div className="h-3 w-16 rounded skel" />
@@ -85,9 +85,9 @@ export default function BreakPageSkeleton() {
         .skel {
           background: linear-gradient(
             90deg,
-            var(--terminal-surface) 0%,
-            var(--terminal-surface-hover) 50%,
-            var(--terminal-surface) 100%
+            var(--panel) 0%,
+            var(--subtle) 50%,
+            var(--panel) 100%
           );
           background-size: 200% 100%;
           animation: skel-pulse 1.4s linear infinite;

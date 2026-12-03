@@ -118,18 +118,18 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg)' }}>
         <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Header */}
       <div
         className="border-b px-6 py-6"
-        style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+        style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
       >
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
@@ -155,7 +155,7 @@ export default function ProfilePage() {
         {/* Identity */}
         <section
           className="rounded-xl border p-6"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <div className="flex items-center gap-2 mb-5">
             <User className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
@@ -176,8 +176,8 @@ export default function ProfilePage() {
                 placeholder="First name"
                 className="w-full h-10 rounded-lg border px-3 text-sm focus:outline-none transition-colors"
                 style={{
-                  backgroundColor: 'var(--terminal-bg)',
-                  borderColor: 'var(--terminal-border)',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--rule)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -193,8 +193,8 @@ export default function ProfilePage() {
                 placeholder="Last name"
                 className="w-full h-10 rounded-lg border px-3 text-sm focus:outline-none transition-colors"
                 style={{
-                  backgroundColor: 'var(--terminal-bg)',
-                  borderColor: 'var(--terminal-border)',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--rule)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -216,8 +216,8 @@ export default function ProfilePage() {
                 onChange={e => setDob(e.target.value)}
                 className="h-10 rounded-lg border px-3 text-sm focus:outline-none transition-colors"
                 style={{
-                  backgroundColor: 'var(--terminal-bg)',
-                  borderColor: 'var(--terminal-border)',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--rule)',
                   color: dob ? 'var(--text-primary)' : 'var(--text-tertiary)',
                 }}
               />
@@ -241,7 +241,7 @@ export default function ProfilePage() {
         {/* Hobby Preferences */}
         <section
           className="rounded-xl border p-6"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <div className="flex items-center gap-2 mb-2">
             <Heart className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
@@ -265,8 +265,8 @@ export default function ProfilePage() {
                 placeholder="e.g. Baseball, Basketball"
                 className="w-full h-10 rounded-lg border px-3 text-sm focus:outline-none"
                 style={{
-                  backgroundColor: 'var(--terminal-bg)',
-                  borderColor: 'var(--terminal-border)',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--rule)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -283,8 +283,8 @@ export default function ProfilePage() {
                 placeholder="e.g. Yankees, Lakers, Cowboys"
                 className="w-full h-10 rounded-lg border px-3 text-sm focus:outline-none"
                 style={{
-                  backgroundColor: 'var(--terminal-bg)',
-                  borderColor: 'var(--terminal-border)',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--rule)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -301,8 +301,8 @@ export default function ProfilePage() {
                 placeholder="e.g. Paul Skenes, Victor Wembanyama"
                 className="w-full h-10 rounded-lg border px-3 text-sm focus:outline-none"
                 style={{
-                  backgroundColor: 'var(--terminal-bg)',
-                  borderColor: 'var(--terminal-border)',
+                  backgroundColor: 'var(--bg)',
+                  borderColor: 'var(--rule)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -313,7 +313,7 @@ export default function ProfilePage() {
         {/* Legal Acceptance — read-only audit trail */}
         <section
           className="rounded-xl border p-6"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <div className="flex items-center gap-2 mb-2">
             <FileText className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
@@ -348,7 +348,7 @@ export default function ProfilePage() {
         {isDiscordInviteConfigured() && (
           <section
             className="rounded-xl border p-5"
-            style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+            style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
           >
             <div className="flex items-center gap-2 mb-3">
               <Users className="w-4 h-4" style={{ color: 'var(--text-tertiary)' }} />
@@ -360,8 +360,8 @@ export default function ProfilePage() {
               href={DISCORD_INVITE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors hover:bg-[var(--terminal-bg)]"
-              style={{ borderColor: 'var(--terminal-border)' }}
+              className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors hover:bg-[var(--bg)]"
+              style={{ borderColor: 'var(--rule)' }}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <DiscordIcon className="text-[#5865F2] shrink-0" size={24} />
@@ -428,7 +428,7 @@ function LegalAcceptanceRow({
   return (
     <div
       className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3"
-      style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)' }}
+      style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)' }}
     >
       <div className="min-w-0">
         <div className="flex items-center gap-2">

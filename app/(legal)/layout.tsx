@@ -10,11 +10,11 @@ import BackButton from './BackButton';
  */
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       <header
         className="border-b sticky top-0 z-20"
         style={{
-          borderColor: 'var(--terminal-border)',
+          borderColor: 'var(--rule)',
           backgroundColor: 'color-mix(in srgb, var(--panel) 97%, transparent)',
           backdropFilter: 'blur(8px)',
           paddingTop: 'env(safe-area-inset-top)',
@@ -98,13 +98,13 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         .legal-prose hr {
           margin: 28px 0;
           border: 0;
-          border-top: 1px solid var(--terminal-border);
+          border-top: 1px solid var(--rule);
         }
         .legal-prose blockquote {
           margin: 0 0 14px;
           padding: 12px 16px;
           border-left: 3px solid var(--accent-key);
-          background-color: var(--terminal-surface);
+          background-color: var(--panel);
           color: var(--text-secondary);
           font-size: 14px;
           border-radius: 0 8px 8px 0;
@@ -120,12 +120,12 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         }
         .legal-prose th, .legal-prose td {
           padding: 8px 12px;
-          border: 1px solid var(--terminal-border);
+          border: 1px solid var(--rule);
           text-align: left;
           vertical-align: top;
         }
         .legal-prose th {
-          background-color: var(--terminal-surface);
+          background-color: var(--panel);
           color: var(--text-primary);
           font-weight: 600;
         }
@@ -134,7 +134,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           font-size: 13px;
           padding: 1px 5px;
           border-radius: 4px;
-          background-color: var(--terminal-surface);
+          background-color: var(--panel);
           color: var(--text-primary);
         }
       `}</style>

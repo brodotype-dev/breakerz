@@ -32,9 +32,9 @@ export function InfoTip({ text, placement = 'bottom' }: InfoTipProps) {
         role="tooltip"
         className={`absolute ${positionClass} z-30 w-56 rounded-md px-2.5 py-1.5 text-[11px] leading-snug font-normal normal-case tracking-normal shadow-lg pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity`}
         style={{
-          backgroundColor: 'var(--terminal-bg)',
+          backgroundColor: 'var(--bg)',
           color: 'var(--text-secondary)',
-          border: '1px solid var(--terminal-border-hover)',
+          border: '1px solid var(--rule-strong)',
           boxShadow: 'var(--shadow-pop)',
         }}
       >

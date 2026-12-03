@@ -137,8 +137,8 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       </div>
 
       {(result.teams.length > 0 || result.extraPlayerNames.length > 0) && (
-        <div className="rounded-lg p-4 border" style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)' }}>
-          <p className="terminal-label mb-2">Bundle composition</p>
+        <div className="rounded-lg p-4 border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)' }}>
+          <p className="t-label mb-2">Bundle composition</p>
           <div className="flex flex-wrap gap-1.5">
             {/* Teams and player slots are both just what is in the bundle —
                 there is nothing to signal, so neither takes a colour. */}
@@ -153,11 +153,11 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       )}
 
       {result.topPlayers.length > 0 && (
-        <div className="rounded-lg p-5 border" style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)' }}>
-          <p className="terminal-label mb-3">Top players in bundle</p>
+        <div className="rounded-lg p-5 border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)' }}>
+          <p className="t-label mb-3">Top players in bundle</p>
           <div className="space-y-3">
             {result.topPlayers.map(p => (
-              <div key={`${p.team}-${p.name}`} className="flex items-center justify-between py-2 border-b last:border-b-0" style={{ borderColor: 'var(--terminal-border)' }}>
+              <div key={`${p.team}-${p.name}`} className="flex items-center justify-between py-2 border-b last:border-b-0" style={{ borderColor: 'var(--rule)' }}>
                 <div className="flex items-center gap-2">
                   <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
                   <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.team}</span>
@@ -165,8 +165,8 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
                   {p.isIcon && <Badge tone="crown" size="sm">★ Icon</Badge>}
                 </div>
                 <div className="flex items-center gap-4 font-mono text-xs">
-                  <div><span className="terminal-label mr-1">EV</span><span style={{ color: 'var(--text-primary)' }}>{formatCurrency(p.evMid)}</span></div>
-                  <div><span className="terminal-label mr-1">↑</span><span className="text-buy">{formatCurrency(p.evHigh)}</span></div>
+                  <div><span className="t-label mr-1">EV</span><span style={{ color: 'var(--text-primary)' }}>{formatCurrency(p.evMid)}</span></div>
+                  <div><span className="t-label mr-1">↑</span><span className="text-buy">{formatCurrency(p.evHigh)}</span></div>
                 </div>
               </div>
             ))}
@@ -212,7 +212,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       )}
 
       {productSlug && (
-        <div className="pt-2 border-t" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div className="pt-2 border-t" style={{ borderColor: 'var(--rule)' }}>
           <Link href={`/break/${productSlug}`} className="text-xs font-medium hover:underline" style={{ color: 'var(--accent-key)' }}>
             View full break analysis →
           </Link>

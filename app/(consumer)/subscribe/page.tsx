@@ -53,14 +53,14 @@ export default function SubscribePage() {
 
   if (plan === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg)' }}>
         <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="w-full max-w-3xl">
         {/* Header */}
         <div className="text-center mb-10">
@@ -89,7 +89,7 @@ export default function SubscribePage() {
           {/* Hobby */}
           <div
             className="rounded-xl p-6 flex flex-col"
-            style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+            style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
           >
             <div className="flex items-center gap-2 mb-4">
               <div

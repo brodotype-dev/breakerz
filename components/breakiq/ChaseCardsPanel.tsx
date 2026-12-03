@@ -78,8 +78,8 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
       <div
         className="rounded-xl px-4 py-3 flex items-center gap-3"
         style={{
-          border: '1px solid var(--terminal-border)',
-          backgroundColor: 'var(--terminal-surface)',
+          border: '1px solid var(--rule)',
+          backgroundColor: 'var(--panel)',
         }}
       >
         <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--purple)' }}>
@@ -97,7 +97,7 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
   return (
     <div
       className="rounded-xl overflow-hidden"
-      style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+      style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
     >
       {/* Header */}
       <div className="px-4 pt-4 pb-3">

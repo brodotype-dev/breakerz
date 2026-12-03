@@ -297,6 +297,18 @@
 :root,
 [data-theme] {
   /* Background layers — re-pointed */
+  /* Terminal aliases — ADMIN ONLY. Do not reach for these in new code.
+     ──────────────────────────────────────────────────────────────────
+     Six pure aliases, nothing of their own, and until this pass the single
+     largest legacy family in the app: 268 call sites in the non-admin tree
+     against 360 in admin. They are named for a design the product left
+     behind — the handoff's references are Stripe, Koyfin and Copilot Money,
+     and nothing in it is a terminal — so every consumer surface was being
+     described in the vocabulary of the thing it had stopped being.
+
+     The non-admin tree now uses --bg, --panel, --subtle, --sel, --rule and
+     --rule-strong directly. The 360 admin sites keep these working; they
+     should go when admin gets a design pass. */
   --terminal-bg: var(--bg);
   --terminal-surface: var(--panel);
   --terminal-surface-hover: var(--subtle);
@@ -476,15 +488,14 @@ html {
 
 /* Labels — mono, uppercase, widely tracked. Section labels and table
    headers share one geometry; -dim is the same geometry a shade back. */
-.t-label,
-.terminal-label {
+.t-label {
   font-family: var(--font-mono);
   font-size: 10px; font-weight: 400; line-height: 1;
   letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--ink3);
 }
 .t-label-dim,
-.terminal-label-muted {
+.terminal-label-muted { /* -muted is ADMIN ONLY: 18 call sites, no consumer use */
   font-family: var(--font-mono);
   font-size: 10px; font-weight: 400; line-height: 1;
   letter-spacing: 0.14em; text-transform: uppercase;
@@ -546,25 +557,10 @@ html {
   z-index: 10;
 }
 
-.terminal-surface {
-  background-color: var(--terminal-surface);
-  border: 1px solid var(--terminal-border);
-}
-
-.terminal-surface-hover {
-  background-color: var(--terminal-surface);
-  border: 1px solid var(--terminal-border);
-  transition: all var(--transition-base);
-}
-.terminal-surface-hover:hover {
-  background-color: var(--terminal-surface-hover);
-  border-color: var(--terminal-border-hover);
-}
-
-.terminal-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-.terminal-scrollbar::-webkit-scrollbar-track { background: var(--terminal-surface); }
-.terminal-scrollbar::-webkit-scrollbar-thumb { background: var(--terminal-border-hover); border-radius: 9999px; }
-.terminal-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+/* .terminal-surface, .terminal-surface-hover and .terminal-scrollbar stood
+   here. Zero users, anywhere — the card primitive the app actually uses is
+   <ElevatedCard>, and .terminal-surface-hover additionally carried the
+   `transition: all` the button pass went round removing by hand. */
 
 .signal-buy   { color: var(--signal-buy); }
 .signal-watch { color: var(--signal-watch); }
@@ -575,21 +571,9 @@ html {
    below them stay: a signal as coloured text is exactly what the handoff asks
    for. */
 
-@keyframes shimmer {
-  0%   { background-position: -1000px 0; }
-  100% { background-position: 1000px 0; }
-}
-
-.terminal-shimmer {
-  animation: shimmer 2s infinite linear;
-  background: linear-gradient(
-    90deg,
-    var(--terminal-surface) 0%,
-    var(--terminal-surface-hover) 50%,
-    var(--terminal-surface) 100%
-  );
-  background-size: 1000px 100%;
-}
+/* .terminal-shimmer and its @keyframes stood here: a 1000px moving gradient
+   for loading states, with zero users. Skeletons are <BreakPageSkeleton> and
+   <Spinner>. It was also the last gradient in the consumer stylesheet. */
 
 
 /* ── Consumer shell height correction ────────────────────────────

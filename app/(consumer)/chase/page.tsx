@@ -101,11 +101,11 @@ export default function ChasePage() {
   }, [entries, hits]);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--bg)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto flex items-center gap-3">
           <div
@@ -137,8 +137,8 @@ export default function ChasePage() {
                 placeholder="Search any player to add — name match, all sports"
                 className="w-full pl-10 pr-9 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2"
                 style={{
-                  border: '1px solid var(--terminal-border)',
-                  backgroundColor: 'var(--terminal-surface)',
+                  border: '1px solid var(--rule)',
+                  backgroundColor: 'var(--panel)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -158,7 +158,7 @@ export default function ChasePage() {
             {query.trim().length >= 2 && (
               <div
                 className="rounded-lg border overflow-hidden"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
               >
                 {searching && hits.length === 0 && (
                   <div className="px-4 py-4 text-sm text-center" style={{ color: 'var(--text-tertiary)' }}>
@@ -171,7 +171,7 @@ export default function ChasePage() {
                   </div>
                 )}
                 {hits.length > 0 && (
-                  <ul className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+                  <ul className="divide-y" style={{ borderColor: 'var(--rule)' }}>
                     {hits.map(h => (
                       <li key={h.id} className="flex items-center gap-2 px-3 py-2.5">
                         <ChaseHeartButton playerId={h.id} size="md" onToggled={() => reload()} />
@@ -209,7 +209,7 @@ export default function ChasePage() {
           )}
 
           {!loading && !error && entries.length === 0 && (
-            <div className="rounded-lg border border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="rounded-lg border border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--rule)' }}>
               <Heart className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
               <p className="text-base sm:text-lg font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>No players in your chase list yet</p>
               <p className="text-xs sm:text-sm max-w-md mx-auto mb-6" style={{ color: 'var(--text-secondary)' }}>
@@ -217,8 +217,8 @@ export default function ChasePage() {
               </p>
               <Link
                 href="/analysis"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors hover:bg-[var(--terminal-surface-hover)]"
-                style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)', border: '1px solid var(--terminal-border)' }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors hover:bg-[var(--subtle)]"
+                style={{ backgroundColor: 'var(--panel)', color: 'var(--text-primary)', border: '1px solid var(--rule)' }}
               >
                 Browse breaks
               </Link>
@@ -246,8 +246,8 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
   return (
     <Link
       href={`/player/${entry.player_id}`}
-      className="rounded-xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors hover:bg-[var(--terminal-surface-hover)]"
-      style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+      className="rounded-xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors hover:bg-[var(--subtle)]"
+      style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <div onClick={e => { e.stopPropagation(); e.preventDefault(); }}>
@@ -280,7 +280,7 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
       {entry.market ? (
         <div
           className="flex items-center justify-between sm:justify-end gap-3 sm:min-w-[260px] rounded-lg px-3 py-2"
-          style={{ border: '1px solid var(--terminal-border)' }}
+          style={{ border: '1px solid var(--rule)' }}
         >
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-tertiary)' }}>
@@ -299,7 +299,7 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
           </div>
         </div>
       ) : (
-        <div className="text-[11px] italic px-3 py-2 rounded-lg sm:min-w-[260px] text-center" style={{ color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}>
+        <div className="text-[11px] italic px-3 py-2 rounded-lg sm:min-w-[260px] text-center" style={{ color: 'var(--text-tertiary)', border: '1px solid var(--rule)' }}>
           No pricing yet
         </div>
       )}

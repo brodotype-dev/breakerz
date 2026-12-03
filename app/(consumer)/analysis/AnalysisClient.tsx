@@ -201,11 +201,11 @@ export default function AnalysisClient() {
     // NOT min-h-screen: this renders as the top SECTION of the Research page,
     // with Active Products below it. Forcing a viewport of height here pushed
     // that section off-screen and made it undiscoverable.
-    <div style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--bg)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
         <div className="relative px-6 py-8 max-w-7xl mx-auto">
           <div className="mb-5">
@@ -267,7 +267,7 @@ export default function AnalysisClient() {
                     value={productId}
                     onChange={e => setProductId(e.target.value)}
                     className="w-full h-12 text-base font-medium rounded-md border px-4 focus:outline-none transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', borderColor: productId ? 'var(--accent-key)' : 'var(--terminal-border)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
+                    style={{ backgroundColor: 'var(--bg)', borderColor: productId ? 'var(--accent-key)' : 'var(--rule)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
                   >
                     <option value="">Select product…</option>
                     {products.map(p => (
@@ -292,8 +292,8 @@ export default function AnalysisClient() {
                             key={key}
                             className="rounded-lg border p-3"
                             style={{
-                              backgroundColor: 'var(--terminal-bg)',
-                              borderColor: 'var(--terminal-border)',
+                              backgroundColor: 'var(--bg)',
+                              borderColor: 'var(--rule)',
                               opacity: disabled ? 0.4 : 1,
                             }}
                           >
@@ -368,11 +368,11 @@ export default function AnalysisClient() {
                         value={playerSearch}
                         onChange={e => setPlayerSearch(e.target.value)}
                         className="w-full h-10 text-sm rounded-lg border pl-9 pr-3 focus:outline-none"
-                        style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                       />
                     </div>
                     {playerSearch.trim().length > 0 && filteredPlayers.length > 0 && (
-                      <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
+                      <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--rule)' }}>
                         {filteredPlayers.map(p => (
                           <PickerOption
                             key={p.id}
@@ -399,7 +399,7 @@ export default function AnalysisClient() {
                       onChange={e => setAskPrice(e.target.value)}
                       disabled={!hasSelection}
                       className="w-full h-16 text-2xl font-mono font-bold rounded-md border pl-10 pr-4 focus:outline-none transition-all disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: askPrice ? 'var(--accent-key)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ backgroundColor: 'var(--bg)', borderColor: askPrice ? 'var(--accent-key)' : 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
                   <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -430,7 +430,7 @@ export default function AnalysisClient() {
                   productSlug={products.find(p => p.id === productId)?.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') ?? null}
                 />
               ) : (
-                <div className="rounded-lg p-12 h-full min-h-[280px] flex items-center justify-center border" style={{ borderColor: 'var(--terminal-border)' }}>
+                <div className="rounded-lg p-12 h-full min-h-[280px] flex items-center justify-center border" style={{ borderColor: 'var(--rule)' }}>
                   <div className="text-center">
                     <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
                     <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>

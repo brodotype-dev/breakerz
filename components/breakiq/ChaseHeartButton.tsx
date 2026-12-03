@@ -160,7 +160,7 @@ export default function ChaseHeartButton({ playerId, size = 'sm', className, onT
           href="/chase"
           className="absolute left-full top-0 ml-2 z-30 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[10px] font-semibold shadow-lg flex items-center gap-1"
           style={{
-            backgroundColor: 'var(--terminal-surface)',
+            backgroundColor: 'var(--panel)',
             color: 'var(--text-primary)',
             border: '1px solid rgba(127,168,201,0.4)',
             boxShadow: 'var(--shadow-pop)',

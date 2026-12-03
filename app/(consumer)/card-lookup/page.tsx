@@ -256,7 +256,7 @@ export default function CardLookupPage() {
       {/* Hero Header */}
       <div
         className="relative overflow-hidden rounded-xl p-8"
-        style={{ background: 'var(--bg)', border: '1px solid var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', border: '1px solid var(--rule)' }}
       >
         <div className="relative flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -309,7 +309,7 @@ export default function CardLookupPage() {
       {inputMethod === 'cert' && (
         <div
           className="rounded-xl p-6"
-          style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <div className="flex gap-3 items-end">
             <div className="flex-shrink-0">
@@ -343,7 +343,7 @@ export default function CardLookupPage() {
                 onKeyDown={e => { if (e.key === 'Enter') lookupDirectCert(); }}
                 placeholder={directGrader === 'PSA' ? 'e.g. 12345678' : 'Cert number'}
                 className="w-full rounded-lg border px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
             </div>
             <Button size="lg" className="shrink-0" onClick={lookupDirectCert} disabled={isFetching || !directCert.trim()}>

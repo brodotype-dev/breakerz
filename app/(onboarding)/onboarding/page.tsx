@@ -166,14 +166,14 @@ export default function OnboardingPage() {
   // doesn't see the legal checkbox pop in after first paint (audit P2).
   if (probing) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--bg)' }}>
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="w-full max-w-lg">
         {/* Header */}
         <div className="text-center mb-8">
@@ -194,7 +194,7 @@ export default function OnboardingPage() {
                 className="h-1 rounded-full transition-all"
                 style={{
                   width: s <= step ? '40px' : '24px',
-                  backgroundColor: s <= step ? 'var(--accent-key)' : 'var(--terminal-border)',
+                  backgroundColor: s <= step ? 'var(--accent-key)' : 'var(--rule)',
                 }}
               />
             ))}
@@ -204,7 +204,7 @@ export default function OnboardingPage() {
         {/* Card */}
         <div
           className="rounded-xl overflow-hidden"
-          style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <div className="p-6">
 
@@ -437,7 +437,7 @@ export default function OnboardingPage() {
                     onChange={e => setBestPull(e.target.value)}
                     placeholder="e.g., 2023 Bowman Chrome Wemby Auto /25"
                     className="w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                    style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
                   />
                 </div>
 

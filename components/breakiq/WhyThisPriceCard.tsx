@@ -151,7 +151,7 @@ export default function WhyThisPriceCard({
       {/* Slot summary */}
       <div
         className="rounded-lg p-4 mb-3"
-        style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+        style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
       >
         <div className="flex items-baseline justify-between mb-1">
           <span className="text-[10px] uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>
@@ -178,7 +178,7 @@ export default function WhyThisPriceCard({
       {/* Decomposition */}
       <div
         className="rounded-lg overflow-hidden"
-        style={{ border: '1px solid var(--terminal-border)' }}
+        style={{ border: '1px solid var(--rule)' }}
       >
         {/* Baseline */}
         <Row
@@ -214,7 +214,7 @@ export default function WhyThisPriceCard({
         )}
 
         {scoreRows.length > 0 && (
-          <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--terminal-border)' }}>
+          <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--rule)' }}>
             Score modulation (folds into pool weight)
           </div>
         )}
@@ -239,7 +239,7 @@ export default function WhyThisPriceCard({
         )}
 
         {/* How it becomes a slot */}
-        <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--terminal-border)' }}>
+        <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--rule)' }}>
           Pool allocation
         </div>
         <Row
@@ -311,8 +311,8 @@ function Row({
     <div
       className="flex items-start justify-between gap-3 px-3 py-2 border-b last:border-b-0"
       style={{
-        borderColor: 'var(--terminal-border)',
-        backgroundColor: emphasis ? 'var(--terminal-surface-hover)' : 'transparent',
+        borderColor: 'var(--rule)',
+        backgroundColor: emphasis ? 'var(--subtle)' : 'transparent',
       }}
     >
       <div className="min-w-0">

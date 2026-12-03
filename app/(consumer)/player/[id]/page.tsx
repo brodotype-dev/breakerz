@@ -153,11 +153,11 @@ export default function PlayerProfilePage() {
   const score = computeEffectiveScore(data.player.buzz_score, data.player.breakerz_score, data.player.is_icon);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--bg)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto">
           <Link href="/chase" className="focus-ring mb-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-ink2 hover:text-ink">
@@ -188,7 +188,7 @@ export default function PlayerProfilePage() {
               <Link
                 href={`/break/${data.featured_market.product_slug}`}
                 className="rounded-lg px-3 py-2 transition-colors hover:bg-[rgba(255,255,255,0.04)]"
-                style={{ border: '1px solid var(--terminal-border)' }}
+                style={{ border: '1px solid var(--rule)' }}
               >
                 <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-tertiary)' }}>
                   Latest EV Mid
@@ -249,7 +249,7 @@ export default function PlayerProfilePage() {
             {data.insights.sentiment.map(s => {
               const delta = (s.new_score ?? 0) - (s.prev_score ?? 0);
               return (
-                <div key={s.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+                <div key={s.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}>
                   {delta >= 0
                     ? <TrendingUp className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--buy)' }} />
                     : <TrendingDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--pass)' }} />
@@ -362,7 +362,7 @@ function Section({
       {empty ? (
         <div
           className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
-          style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
+          style={{ borderColor: 'var(--rule)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           {emptyText}
         </div>
@@ -432,13 +432,13 @@ function RecentSalesPanel({ comps }: { comps: Comp[] }) {
       {visible.length === 0 ? (
         <div
           className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
-          style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
+          style={{ borderColor: 'var(--rule)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           No {tab === 'raw' ? 'raw' : 'graded'} sales found in the last 180 days.
         </div>
       ) : (
-        <div className="rounded-lg overflow-hidden border" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <ul className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div className="rounded-lg overflow-hidden border" style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}>
+          <ul className="divide-y" style={{ borderColor: 'var(--rule)' }}>
             {visible.map((c, i) => {
               const psa10 = c.grade?.includes('10');
               const psa9 = c.grade?.includes('9');
@@ -474,8 +474,8 @@ function ProductCard({ entry }: { entry: ProductEntry }) {
   return (
     <Link
       href={`/break/${entry.product_slug}`}
-      className="rounded-lg border p-3 transition-colors hover:bg-[var(--terminal-surface-hover)] flex items-start justify-between gap-3"
-      style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+      className="rounded-lg border p-3 transition-colors hover:bg-[var(--subtle)] flex items-start justify-between gap-3"
+      style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap mb-1">

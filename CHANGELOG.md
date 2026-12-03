@@ -5,7 +5,66 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the accent aliases, and five tokens nobody used
+## 2026-12-03 (latest) — UI: the terminal vocabulary, retired
+
+The last and largest legacy family. Six pure aliases — `--terminal-bg`,
+`-surface`, `-surface-hover`, `-surface-active`, `-border`, `-border-hover` —
+with **268 call sites in the non-admin tree** against 360 in admin. More than
+the gradient, glow and accent passes put together.
+
+They are named for a design the product left behind. The handoff's references
+are Stripe, Koyfin and Copilot Money; nothing in it is a terminal. Every
+consumer surface was describing itself in the vocabulary of the thing it had
+stopped being, and `--terminal-border` — 144 consumer uses, the single
+most-reached-for name in the app — is just `--rule`, the hairline the
+de-boxing pass was built around.
+
+The non-admin tree now uses `--bg`, `--panel`, `--subtle`, `--sel`, `--rule`
+and `--rule-strong` directly. Pure substitution: 208 lines changed across 27
+files, 208 insertions against 208 deletions, not a line moved. The 360 admin
+sites keep the aliases working; the block is relabelled **ADMIN ONLY**.
+
+### Four more classes with no users
+
+`.terminal-surface` and `.terminal-surface-hover` — a card primitive and its
+hover state, zero users, because the card the app actually renders is
+`<ElevatedCard>`. `.terminal-surface-hover` also carried `transition: all`,
+the thing the button pass went round removing by hand from 44 buttons.
+
+`.terminal-scrollbar` — four `::-webkit-scrollbar` rules, zero users.
+
+`.terminal-shimmer` and its `@keyframes` — a 1000px moving gradient for
+loading states, zero users; skeletons are `<BreakPageSkeleton>` and
+`<Spinner>`. It was also the last gradient left in the consumer stylesheet.
+
+All four deleted. `.terminal-label` lost its last four users (see below) and
+its selector went with them; `.terminal-label-muted` stays, marked ADMIN ONLY
+for its 18 sites.
+
+### Something the type pass missed
+
+Those four `.terminal-label` users were all in `AnalysisResultPanel.tsx` — a
+file the type sweep edited two commits ago. That sweep searched for inline
+`fontSize`, so it never saw a role applied as a *class* under its old alias.
+Converted to `t-label`, which finishes that file properly.
+
+### Where this leaves the branch
+
+The consumer tree now has no legacy token families left: `--gradient-*`,
+`--glow-*`, `--accent-*` and `--terminal-*` are all admin-only, each block
+labelled with what remains and why. That is the mechanical work done. What is
+left is design calls — the three hero `h1` sizes, the `/waitlist` purple — and
+admin, which has never had a design pass.
+
+Files: `app/globals.css` plus 27 non-admin files.
+
+Verified in the browser in both themes at 1440px: all six palette tokens
+resolve, zero elements compute a border width with a transparent border
+colour, and every surface renders as it did before.
+
+---
+
+## 2026-12-03 — UI: the accent aliases, and five tokens nobody used
 
 Same shape as the hero pass, one layer over. `--accent-blue` is
 `var(--accent-key)` — a pure alias carrying nothing of its own — and it had

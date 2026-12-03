@@ -268,7 +268,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {hasPricing && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md" style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}>
               <span className="h-1.5 w-1.5 rounded-full inline-block" style={{ backgroundColor: 'var(--signal-buy)' }} />
               <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{pricedCount}/{players.length} priced</span>
             </div>
@@ -295,7 +295,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
       {!hasPricing && (
         <div
           className="rounded-lg border border-dashed p-6"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <p className="font-semibold text-sm mb-0.5" style={{ color: 'var(--text-t-primary)' }}>
             Pricing not yet available
@@ -413,7 +413,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
         return (
           <div
             className="px-4 py-4 rounded-lg stack-sub"
-            style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}
+            style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -440,7 +440,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   const m = formatMeta[key];
                   const priceLabel = m.amPrice != null ? 'market' : m.msrp != null ? 'MSRP' : null;
                   return (
-                    <div key={key} className="flex items-center justify-between gap-2 px-3 py-2 rounded border" style={{ borderColor: 'var(--terminal-border)' }}>
+                    <div key={key} className="flex items-center justify-between gap-2 px-3 py-2 rounded border" style={{ borderColor: 'var(--rule)' }}>
                       <div className="flex flex-col">
                         <span className="text-[11px] font-bold uppercase" style={{ color: 'var(--text-tertiary)' }}>{short}</span>
                         {m.cost > 0 && (
@@ -504,11 +504,11 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   value={analysisPlayerSearch}
                   onChange={e => setAnalysisPlayerSearch(e.target.value)}
                   className="w-full h-10 text-sm rounded-lg border pl-9 pr-3 focus:outline-none"
-                  style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                 />
               </div>
               {q.length > 0 && filteredPlayers.length > 0 && (
-                <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
+                <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--rule)' }}>
                   {filteredPlayers.map(p => (
                     <PickerOption
                       key={p.id}
@@ -534,7 +534,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   onChange={e => setAnalysisAskPrice(e.target.value)}
                   disabled={!hasSelection}
                   className="w-full h-12 text-xl font-mono font-bold rounded-md border pl-9 pr-3 focus:outline-none transition-all disabled:opacity-40"
-                  style={{ backgroundColor: 'var(--terminal-bg)', borderColor: analysisAskPrice ? 'var(--accent-key)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                  style={{ backgroundColor: 'var(--bg)', borderColor: analysisAskPrice ? 'var(--accent-key)' : 'var(--rule)', color: 'var(--text-primary)' }}
                 />
               </div>
             </div>
@@ -551,7 +551,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
               </div>
             )}
             {analysisResult && !analysisRunning && (
-              <div className="pt-2 border-t" style={{ borderColor: 'var(--terminal-border)' }}>
+              <div className="pt-2 border-t" style={{ borderColor: 'var(--rule)' }}>
                 <AnalysisResultPanel result={analysisResult} productId={product.id} />
               </div>
             )}
