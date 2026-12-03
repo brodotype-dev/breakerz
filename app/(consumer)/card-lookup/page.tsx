@@ -7,6 +7,7 @@ import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
 import { Logo } from '@/components/Logo';
+import { Button } from '@/components/ui/button';
 
 type InputMethod = 'image' | 'cert';
 type Grader = 'PSA' | 'BGS' | 'SGC';
@@ -356,16 +357,11 @@ export default function CardLookupPage() {
                 style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
               />
             </div>
-            <button
-              onClick={lookupDirectCert}
-              disabled={isFetching || !directCert.trim()}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'var(--gradient-blue)', flexShrink: 0 }}
-            >
+            <Button size="lg" className="shrink-0" onClick={lookupDirectCert} disabled={isFetching || !directCert.trim()}>
               {isFetching
-                ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Looking up…</>
+                ? <><div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" /> Looking up…</>
                 : <><Search className="size-4" /> Look Up</>}
-            </button>
+            </Button>
           </div>
         </div>
       )}

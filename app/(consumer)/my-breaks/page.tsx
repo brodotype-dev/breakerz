@@ -11,6 +11,7 @@ import type { AnalysisResult } from '@/lib/analysis';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
 import { InfoTip } from '@/components/breakiq/ds';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -279,8 +280,8 @@ export default function MyBreaksPage() {
         <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}>
-              <ClipboardList className="w-5 h-5 text-white" />
+            <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}>
+              <ClipboardList className="w-5 h-5" style={{ color: 'var(--accent-key)' }} />
             </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>My Breaks</h1>
@@ -289,20 +290,12 @@ export default function MyBreaksPage() {
           </div>
           {view === 'list' && (
             <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setView('new')}
-                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
-                style={{ background: 'var(--gradient-blue)' }}
-              >
+              <Button onClick={() => setView('new')}>
                 <Plus className="w-4 h-4" /> New Break
-              </button>
-              <button
-                onClick={() => setView('log')}
-                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-80"
-                style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-              >
+              </Button>
+              <Button variant="outline" onClick={() => setView('log')}>
                 <Clock className="w-4 h-4" /> Log Previous
-              </button>
+              </Button>
               {breaks.length > 0 && (
                 <button
                   onClick={() => exportBreaksCSV(breaks)}
@@ -416,22 +409,14 @@ function BreakList({
           Track your breaks to see how your spending compares to actual results over time.
         </p>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
-          <Link
-            href="/analysis"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-            style={{ background: 'var(--accent-blue)', color: 'white', boxShadow: '0 2px 8px rgba(127,168,201,0.25)' }}
-          >
+          <Link href="/analysis" className={buttonVariants({ size: 'lg' })}>
             <Sparkles className="w-4 h-4" />
             Research a break
           </Link>
-          <button
-            onClick={onStartLog}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors hover:bg-[var(--terminal-surface-hover)]"
-            style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)', border: '1px solid var(--terminal-border)' }}
-          >
+          <Button variant="outline" size="lg" onClick={onStartLog}>
             <ClipboardList className="w-4 h-4" />
             Log a previous break
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -679,21 +664,16 @@ function CardActions({
     return (
       <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
         {err && <span className="text-[10px]" style={{ color: 'var(--signal-pass)' }}>{err}</span>}
-        <button
-          onClick={handleDelete}
-          disabled={deleting}
-          className="text-[11px] font-bold px-2 py-1 rounded disabled:opacity-40"
-          style={{ backgroundColor: 'var(--signal-pass)', color: 'white' }}
-        >
+        <Button variant="destructive" size="xs" onClick={handleDelete} disabled={deleting}>
           {deleting ? 'Deleting…' : 'Delete?'}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
           onClick={e => { e.stopPropagation(); setConfirming(false); }}
-          className="text-[11px] font-medium px-2 py-1 rounded"
-          style={{ color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     );
   }
@@ -852,21 +832,12 @@ function BreakEditForm({
 
       {err && <p className="text-sm" style={{ color: 'var(--signal-pass)' }}>{err}</p>}
       <div className="flex gap-2">
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-80"
-          style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
-        >
+        <Button variant="outline" size="lg" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex-1 py-2 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-          style={{ background: 'var(--gradient-blue)' }}
-        >
+        </Button>
+        <Button size="lg" className="flex-1" onClick={handleSave} disabled={saving}>
           {saving ? 'Saving…' : 'Save changes'}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1058,22 +1029,17 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
             </p>
           )}
           <div className="flex gap-3">
-            <button
-              onClick={handleDidntBuyIn}
-              disabled={saving}
-              className="px-4 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-80 disabled:opacity-40"
-              style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
-            >
+            <Button variant="outline" size="lg" onClick={handleDidntBuyIn} disabled={saving}>
               Didn{"'"}t buy in
-            </button>
-            <button
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1"
               onClick={handleComplete}
               disabled={!outcome || saving}
-              className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'var(--gradient-blue)' }}
             >
               {saving ? 'Saving…' : 'Complete Break'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -1383,7 +1349,6 @@ function BreakForm({
     return (
       <div className="max-w-xl mx-auto space-y-4">
         <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <div className="h-1" style={{ background: 'var(--gradient-blue)' }} />
           <div className="p-6">
             <div className="flex items-center gap-2 mb-1">
               <Check className="w-5 h-5" style={{ color: 'var(--signal-buy)' }} />
@@ -1397,13 +1362,9 @@ function BreakForm({
 
         <AnalysisResultPanel result={analysisResult} productId={productId} />
 
-        <button
-          onClick={onSaved}
-          className="w-full px-4 py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-          style={{ background: 'var(--gradient-blue)', color: 'white' }}
-        >
+        <Button size="cta" onClick={onSaved}>
           Done — back to My Breaks
-        </button>
+        </Button>
       </div>
     );
   }
@@ -1411,7 +1372,6 @@ function BreakForm({
   return (
     <div className="max-w-xl mx-auto">
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-        <div className="h-1" style={{ background: mode === 'new' ? 'var(--gradient-blue)' : 'var(--gradient-green)' }} />
         <div className="p-6 space-y-5">
           <div>
             <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -1735,25 +1695,21 @@ function BreakForm({
           )}
 
           <div className="flex gap-3">
-            <button
-              onClick={onCancel}
-              className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all"
-              style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-            >
+            <Button variant="outline" size="lg" className="flex-1" onClick={onCancel}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1"
               onClick={handleSubmit}
               disabled={!canSubmit}
-              className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2"
-              style={{ background: 'var(--gradient-blue)' }}
             >
               {submitting ? 'Saving…' : (
                 mode === 'new'
                   ? <><Sparkles className="w-4 h-4" /> Analyze & Save</>
                   : 'Save Break'
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -5,34 +5,62 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * The one button.
+ *
+ * This file existed before the UI remediation and was imported ZERO times —
+ * all 81 consumer buttons were hand-rolled, and a count of the tree found
+ * `focus-visible:` on none of them. 44 carried `transition-all`, 37
+ * `hover:opacity-*` and 6 `hover:scale-*`: a fade or a grow standing in for
+ * a state the markup could not express. Keyboard users got nothing at all.
+ *
+ * Changes from the stock shadcn version it shipped as:
+ *   - rounded-lg -> rounded-md. --radius is 0.5rem since the de-boxing pass,
+ *     so `md` is the handoff's "6px buttons and nav items"; `lg` is now the
+ *     8px callout step.
+ *   - text-sm font-medium -> 13px/600, the spec's "Primary button 600 13px".
+ *     13px is deliberate, not a one-off: it is the `.t-button` role in
+ *     globals.css, written out here so cva's size variants can override it
+ *     without a specificity fight against a global class.
+ *   - `default` picks up the neutral primary for free: --primary now points
+ *     at --btn-bg rather than #3b82f6.
+ *   - `destructive` likewise resolves to the palette's --pass.
+ *   - `[a]:hover:bg-primary/80` -> `hover:bg-primary/90`. The old selector
+ *     only matched anchors, so an actual <button variant="default"> had no
+ *     hover state whatsoever.
+ *
+ * active:translate-y-px stays. A 1px press is a press; hover:scale is not.
+ */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-[13px] font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-rule-strong bg-panel text-ink hover:bg-subtle aria-expanded:bg-subtle",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-subtle text-ink hover:bg-sel aria-expanded:bg-sel",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "text-ink2 hover:bg-subtle hover:text-ink aria-expanded:bg-subtle aria-expanded:text-ink",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-destructive text-[color:var(--btn-fg)] hover:bg-destructive/90 focus-visible:ring-destructive/30",
+        /** Quiet destructive, for a delete that sits inside a row. */
+        "destructive-ghost":
+          "text-pass hover:bg-[color-mix(in_srgb,var(--pass)_10%,transparent)] focus-visible:ring-destructive/30",
+        link: "text-accent-key underline-offset-4 hover:underline",
       },
       size: {
-        default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        icon: "size-8",
-        "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
+        default: "h-9 gap-1.5 px-3",
+        xs: "h-6 gap-1 rounded-md px-2 text-[11px] [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1 rounded-md px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-10 gap-2 px-4 text-sm",
+        /** Full-width mobile CTA — the spec's "600 14-16px" tier. */
+        cta: "h-12 w-full gap-2.5 px-4 text-[15px]",
+        icon: "size-9",
+        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-lg": "size-10",
       },
     },
     defaultVariants: {

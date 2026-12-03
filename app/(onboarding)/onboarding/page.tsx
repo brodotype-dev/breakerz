@@ -8,6 +8,7 @@ import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { TERMS_VERSION, PRIVACY_VERSION, TERMS_PATH, PRIVACY_PATH } from '@/lib/legal';
 import { logout } from '@/app/(consumer)/actions';
+import { Button } from '@/components/ui/button';
 
 type Step = 1 | 2 | 3;
 
@@ -204,7 +205,6 @@ export default function OnboardingPage() {
           className="rounded-xl overflow-hidden"
           style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
         >
-          <div className="h-1" style={{ background: 'var(--gradient-blue)' }} />
           <div className="p-6">
 
             {/* ── Step 1: Age Gate ──────────────────────────────── */}
@@ -281,7 +281,9 @@ export default function OnboardingPage() {
                   </form>
                 ) : (
                   <div className="flex gap-3">
-                    <button
+                    <Button
+                      size="cta"
+                      className="flex-1"
                       onClick={() => {
                         // Surface the reason instead of silently disabling the
                         // button (the hidden-reason pattern is audit finding #5).
@@ -289,18 +291,17 @@ export default function OnboardingPage() {
                         setIsOver18(true);
                         setStep(2);
                       }}
-                      className="flex-1 py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
-                      style={{ background: 'var(--gradient-blue)' }}
                     >
                       Yes, I'm 18+
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="cta"
+                      className="flex-1"
                       onClick={() => setIsOver18(false)}
-                      className="flex-1 py-3 rounded-lg text-sm font-semibold transition-all"
-                      style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
                     >
                       No
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -401,21 +402,17 @@ export default function OnboardingPage() {
                 </div>
 
                 <div className="flex gap-3 pt-2">
-                  <button
-                    onClick={() => setStep(1)}
-                    className="px-4 py-2.5 rounded-lg text-sm font-semibold transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-                  >
+                  <Button variant="outline" size="lg" onClick={() => setStep(1)}>
                     Back
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="flex-1"
                     onClick={() => setStep(3)}
                     disabled={!canProceedStep2}
-                    className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-                    style={{ background: 'var(--gradient-blue)' }}
                   >
                     Next
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -450,21 +447,17 @@ export default function OnboardingPage() {
                 {error && <p className="text-sm" style={{ color: 'var(--signal-pass)' }}>{error}</p>}
 
                 <div className="flex gap-3 pt-2">
-                  <button
-                    onClick={() => setStep(2)}
-                    className="px-4 py-2.5 rounded-lg text-sm font-semibold transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-                  >
+                  <Button variant="outline" size="lg" onClick={() => setStep(2)}>
                     Back
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="flex-1"
                     onClick={handleSubmit}
                     disabled={!canProceedStep3 || submitting}
-                    className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2"
-                    style={{ background: 'var(--gradient-blue)' }}
                   >
                     {submitting ? 'Saving…' : <><Sparkles className="w-4 h-4" /> Pick your plan</>}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

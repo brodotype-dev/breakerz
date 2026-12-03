@@ -7,6 +7,7 @@ import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { FREE_TIER_ANALYSIS_LIMIT } from '@/lib/usage';
 import { Logo } from '@/components/Logo';
+import { Button } from '@/components/ui/button';
 
 export default function SubscribePage() {
   const router = useRouter();
@@ -90,8 +91,11 @@ export default function SubscribePage() {
             style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
           >
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--gradient-blue)' }}>
-                <Zap className="w-4 h-4 text-white" />
+              <div
+                className="w-8 h-8 rounded-md flex items-center justify-center"
+                style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
+              >
+                <Zap className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
               </div>
               <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Hobby</h2>
             </div>
@@ -116,14 +120,14 @@ export default function SubscribePage() {
               ))}
             </ul>
 
-            <button
+            <Button
+              variant="outline"
+              size="cta"
               onClick={() => handleSubscribe('hobby')}
               disabled={loading !== null}
-              className="w-full py-3 rounded-lg text-sm font-bold transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}
             >
               {loading === 'hobby' ? 'Redirecting to checkout…' : 'Get Hobby'}
-            </button>
+            </Button>
           </div>
 
           {/* Pro */}
@@ -139,8 +143,11 @@ export default function SubscribePage() {
             </div>
 
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}>
-                <Crown className="w-4 h-4 text-white" />
+              <div
+                className="w-8 h-8 rounded-md flex items-center justify-center"
+                style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
+              >
+                <Crown className="w-4 h-4" style={{ color: 'var(--crown)' }} />
               </div>
               <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Pro</h2>
             </div>
@@ -166,26 +173,21 @@ export default function SubscribePage() {
               ))}
             </ul>
 
-            <button
+            <Button
+              size="cta"
               onClick={() => handleSubscribe('pro')}
               disabled={loading !== null}
-              className="w-full py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}
             >
               {loading === 'pro' ? 'Redirecting to checkout…' : 'Get Pro'}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Free trial note */}
         <div className="text-center mt-8">
-          <button
-            onClick={() => router.push('/')}
-            className="text-sm font-medium hover:underline"
-            style={{ color: 'var(--text-tertiary)' }}
-          >
+          <Button variant="link" size="sm" onClick={() => router.push('/')}>
             Continue with free trial ({FREE_TIER_ANALYSIS_LIMIT} analyses) →
-          </button>
+          </Button>
         </div>
 
         <p className="text-center text-[11px] mt-6 px-4" style={{ color: 'var(--text-disabled)' }}>

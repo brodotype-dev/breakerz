@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ThumbsUp, ThumbsDown, Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export type FeedbackSurface =
   | 'player_row'
@@ -230,17 +231,9 @@ export default function PricingFeedback({
             {error && (
               <p className="text-[11px]" style={{ color: 'var(--pass)' }}>{error}</p>
             )}
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--accent-blue)',
-                color: 'var(--terminal-bg)',
-              }}
-            >
+            <Button type="submit" size="sm" className="w-full" disabled={submitting}>
               {submitting ? 'Sending…' : 'Send feedback'}
-            </button>
+            </Button>
           </form>
         </div>
       )}

@@ -6,6 +6,7 @@ import { User, Calendar, Heart, Save, CheckCircle, FileText, AlertTriangle, User
 import { TERMS_VERSION, PRIVACY_VERSION, TERMS_PATH, PRIVACY_PATH, isCurrent } from '@/lib/legal';
 import { DiscordIcon } from '@/components/icons/DiscordIcon';
 import { DISCORD_INVITE_URL, isDiscordInviteConfigured } from '@/lib/community';
+import { Button } from '@/components/ui/button';
 
 interface ProfileData {
   first_name: string;
@@ -134,10 +135,10 @@ export default function ProfilePage() {
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: 'var(--gradient-blue)' }}
+              className="w-10 h-10 rounded-lg flex items-center justify-center"
+              style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
             >
-              <User className="w-5 h-5 text-white" />
+              <User className="w-5 h-5" style={{ color: 'var(--accent-key)' }} />
             </div>
             <div>
               <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>My Profile</h1>
@@ -395,12 +396,7 @@ export default function ProfilePage() {
           <p className="text-sm" style={{ color: 'var(--signal-pass)' }}>{error}</p>
         )}
 
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="w-full h-11 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-          style={{ background: 'var(--gradient-blue)', color: 'white', boxShadow: saved ? 'none' : 'var(--glow-blue)' }}
-        >
+        <Button size="cta" onClick={handleSave} disabled={saving}>
           {saved ? (
             <>
               <CheckCircle className="w-4 h-4" />
@@ -414,7 +410,7 @@ export default function ProfilePage() {
               Save Profile
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

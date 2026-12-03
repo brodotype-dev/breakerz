@@ -5,6 +5,7 @@ import { signalLabel, formatCurrency } from '@/lib/engine';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
 import type { AnalysisResult } from '@/lib/analysis';
 import type { Signal } from '@/lib/types';
+import { buttonVariants } from '@/components/ui/button';
 
 // The handoff labels the middle verdict HOLD; the engine's Signal union is
 // 'WATCH' and that value is PERSISTED in user_breaks.snapshot_signal. This is a
@@ -211,11 +212,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       )}
 
       {productId && (
-        <Link
-          href={logBreakHref}
-          className="block w-full text-center rounded-lg px-4 py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
-          style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}
-        >
+        <Link href={logBreakHref} className={buttonVariants({ size: 'cta' })}>
           Bought in? Log this break →
         </Link>
       )}

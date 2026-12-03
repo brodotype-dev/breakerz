@@ -5,7 +5,87 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the de-boxing pass
+## 2026-12-03 (latest) — UI: one button, and a focus ring that exists
+
+Third and last pass of the UI remediation. A count of the consumer tree
+found the actual defect, which was not the one the plan named:
+
+| | count |
+|---|---|
+| hand-rolled `<button>` elements | 81 |
+| **carrying `focus-visible:`** | **0** |
+| `transition-all` | 44 |
+| `hover:opacity-*` | 37 |
+| `hover:scale-*` | 6 |
+
+The only four `focus-visible` sites in the whole tree were added by the two
+preceding passes. **Before this work nothing in the consumer app had a
+keyboard focus affordance at all** — the 29 `focus:ring` hits are on inputs,
+and `focus:` fires on mouse click too, so it is not the same thing. A fade or
+a grow was standing in for a state the markup could not express, which is the
+same root cause the first pass found in the inline `style` objects.
+
+`components/ui/button.tsx` already existed and was imported **zero** times.
+
+**The component.** Reworked from stock shadcn to the handoff: `rounded-md`
+(6px, now that `--radius` is 0.5rem), 13px/600 per "Primary button 600 13px",
+new `cta` (full-width, 15px — the spec's mobile tier) and `destructive-ghost`
+variants, and every variant repointed onto palette utilities. One live bug
+fixed on the way: `[a]:hover:bg-primary/80` only matched anchors, so an actual
+`<button variant="default">` had no hover state whatsoever. `active:translate-y-px`
+stays — a 1px press is a press; `hover:scale` is not.
+
+**The token behind "blue primary buttons everywhere".** `--primary` was the
+last raw Tailwind literal in the alias layer (`#3b82f6`), so it alone stayed
+frozen across both themes while every other alias followed the palette. It
+now points at `--btn-bg`, the handoff's high-contrast neutral. `--destructive`
+`#dc2626` -> `var(--pass)`, `--ring` -> `var(--accent-key)`, `--sidebar-primary`
+likewise. Notably `ConsumerNav`'s "+ Log" CTA was *already* `var(--btn-bg)` —
+the neutral was the established pattern in exactly one place, and everything
+else had drifted blue.
+
+**Migrated: every primary CTA** across `/subscribe`, `/my-breaks`,
+`/onboarding`, `/profile`, `/card-lookup`, `PricingFeedback` and
+`AnalysisResultPanel` — 25 elements, each with its paired Cancel/Back so a
+row never renders half-migrated. `/subscribe` is the clearest case: both plan
+CTAs were filled blue, which cannot be right under "one filled element per
+screen, at most" — Pro is filled, Hobby is `outline`.
+
+Two of them were `<Link>` elements painted to look like buttons. They use
+`buttonVariants()` rather than `<Button>`, so they stay anchors and keep
+right-click, middle-click and open-in-new-tab.
+
+**`LargeCTAButton` now delegates** to the shared Button instead of being a
+second implementation with its own fills, sizes, focus behaviour and press
+animation. Its props are unchanged, so its two call sites did not move. Its
+`success` variant maps to the neutral default: a filled green CTA was signal
+colour used as decoration, and buy/hold/pass are reserved for verdicts.
+
+Also swept while in here: the remaining solid-blue icon tiles moved to the
+inset pattern (`--sel` fill + 1px rule + tinted glyph) that the de-boxing pass
+established, and three more decorative `h-1` accent bars are gone — the same
+form removed from ProductCard.
+
+**Left alone deliberately:** the 56 remaining `<button>` elements are filter
+chips, segmented controls, icon toggles, nav items and inline links, not CTAs.
+Forcing them through a cva component with `h-9 px-3` defaults would churn
+layout for no gain; they need their own treatment. One icon tile in
+`/card-lookup` keeps its dark fill because it holds a white logo asset.
+
+**Known, out of scope:** the de-boxing sweep caught hex literals but not
+Tailwind colour *names* — `focus:ring-blue-500`, `border-amber-500/30` and
+`text-amber-400` are still in the consumer tree.
+
+Verified: `tsc --noEmit` clean, `next build --webpack` clean, the focus ring
+confirmed on a real Tab press (`:focus-visible` true, 3px `--accent-key`/40 —
+programmatic `.focus()` does not trigger it, so this had to be tested with an
+actual keypress), and `/subscribe`, `/my-breaks` and `/onboarding` rendered.
+A Button specimen covering every variant and size lives in the scratch
+`/ui-preview` route.
+
+---
+
+## 2026-12-03 — UI: the de-boxing pass
 
 Second half of the UI remediation (the type scale below is the first). Where
 that pass fixed *what text looks like*, this one removes the forms the

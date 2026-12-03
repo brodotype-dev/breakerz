@@ -94,9 +94,14 @@
   --popover: var(--panel);
   --popover-foreground: var(--ink);
 
-  /* Primary — accent-blue so buttons are visible */
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
+  /* Primary — the handoff's high-contrast neutral, not a blue.
+     "The primary button is high-contrast neutral. One filled element per
+     screen, at most." and, under Avoid, "blue primary buttons everywhere".
+     This was the last raw Tailwind literal in the alias layer: every other
+     alias already pointed at the palette, so --primary alone stayed frozen
+     across both themes while the rest of the app switched. */
+  --primary: var(--btn-bg);
+  --primary-foreground: var(--btn-fg);
 
   /* Secondary / muted */
   --secondary: var(--subtle);
@@ -106,21 +111,22 @@
   --accent: var(--sel);
   --accent-foreground: var(--ink);
 
-  /* Destructive */
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
+  /* Destructive — the palette's own red. #dc2626 is on the handoff's
+     explicit Avoid list ("saturated red/green/amber for verdicts"). */
+  --destructive: var(--pass);
+  --destructive-foreground: var(--btn-fg);
 
   /* Borders / inputs */
   --border: var(--rule);
   --input: var(--rule-strong);
   --input-background: var(--panel);
-  --ring: #3b82f6;
+  --ring: var(--accent-key);
 
   /* Sidebar */
   --sidebar: var(--panel);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: var(--btn-bg);
+  --sidebar-primary-foreground: var(--btn-fg);
   --sidebar-accent: var(--sel);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--rule);

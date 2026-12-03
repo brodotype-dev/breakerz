@@ -217,8 +217,8 @@ export default function AnalysisClient() {
             Back to Home
           </Link>
           <div className="flex items-center justify-center gap-4 mb-4">
-            <div className="w-14 h-14 rounded-xl flex items-center justify-center" style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}>
-              <TrendingUp className="w-7 h-7 text-white" />
+            <div className="w-14 h-14 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}>
+              <TrendingUp className="w-7 h-7" style={{ color: 'var(--accent-key)' }} />
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
