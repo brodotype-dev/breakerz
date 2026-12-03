@@ -1,7 +1,9 @@
 import { supabaseAdmin } from '@/lib/supabase';
-import { productPhrase, phraseNamesProduct } from '@/lib/break-feed-match';
-import { AlertTriangle, CheckCircle2, Radio, Store, ExternalLink } from 'lucide-react';
+import { groupGaps } from '@/lib/break-feed-gaps';
+import { loadGapProbes, type GapProbeView } from '@/lib/break-feed-probe';
+import { AlertTriangle, CheckCircle2, Radio, Store, ExternalLink, X } from 'lucide-react';
 import RefreshBreakFeedButton from './RefreshBreakFeedButton';
+import ProbeGapsButton from './ProbeGapsButton';
 import PrepareGapButton from './PrepareGapButton';
 
 // Break feed — what the market is actually breaking, and what of it we can
@@ -50,7 +52,7 @@ interface SourceRow {
 }
 
 export default async function BreakFeedPage() {
-  const [{ data: sources }, { data: breaks }] = await Promise.all([
+  const [{ data: sources }, { data: breaks }, probes] = await Promise.all([
     supabaseAdmin
       .from('break_feed_sources')
       .select('id, kind, identifier, label, is_active, last_scraped_at, last_error')
@@ -64,6 +66,9 @@ export default async function BreakFeedPage() {
       .is('disappeared_at', null)
       .order('last_seen_at', { ascending: false })
       .limit(500),
+    // Cache-only. The nightly cron and the Re-probe button fill this; the page
+    // never probes on render (~40 gaps x 3 third-party calls per view).
+    loadGapProbes(),
   ]);
 
   const rows = (breaks ?? []) as unknown as BreakRow[];
@@ -78,77 +83,11 @@ export default async function BreakFeedPage() {
   const covered = sports.filter(r => r.matched_product_id);
   const gaps = sports.filter(r => !r.matched_product_id);
 
-  // Rank the gap by the DOLLARS on offer, not the number of listings.
-  //
-  // Counting breaks treats five $40 spots as bigger than three $900 Gilded
-  // breaks, which is backwards for an onboarding queue — the question is how
-  // much market we can't price, and that is `price × spots_available`.
-  // Listing count is still shown, because "three different breakers are
-  // running this" is a different and also useful signal from "one expensive
-  // break"; it just doesn't decide the order.
-  //
-  // Live-platform rows contribute 0 ask dollars by construction (no price is
-  // published before a show starts), so they fall to the bottom on value and
-  // are ordered by listing count among themselves via the tiebreak.
-  const gapGroups = new Map<
-    string,
-    {
-      phrase: string;
-      count: number;
-      askDollars: number;
-      pricedListings: number;
-      reason: string;
-      sport: string | null;
-      examples: BreakRow[];
-    }
-  >();
-  let unnamedShows = 0;
-  for (const row of gaps) {
-    const phrase = productPhrase(row.title);
-    if (!phrase) continue;
-    // Recurring show brands ("EW NFL MONDAY", "CHARACTER BREAKS ON FANATICS")
-    // are timeslots, not products. Counted, but kept out of the ranking so
-    // they cannot outrank an actual roster decision.
-    if (!phraseNamesProduct(phrase)) {
-      unnamedShows++;
-      continue;
-    }
-    // Ask value on this listing. `spots_available` is what's LEFT, not the
-    // original spot count, so this measures unsold market rather than the
-    // break's full value — which is the right quantity for "what are we
-    // failing to price right now". A priced row with 0 spots left contributes
-    // nothing and that is correct: it already sold.
-    const askDollars =
-      row.price !== null && row.spots_available !== null
-        ? Number(row.price) * row.spots_available
-        : 0;
-    const isPriced = row.price !== null;
-
-    const key = phrase.toLowerCase();
-    const existing = gapGroups.get(key);
-    if (existing) {
-      existing.count++;
-      existing.askDollars += askDollars;
-      if (isPriced) existing.pricedListings++;
-      if (existing.examples.length < 3) existing.examples.push(row);
-    } else {
-      gapGroups.set(key, {
-        phrase,
-        count: 1,
-        askDollars,
-        pricedListings: isPriced ? 1 : 0,
-        reason: row.match_reason ?? '',
-        sport: row.sport,
-        examples: [row],
-      });
-    }
-  }
-  const rankedGaps = [...gapGroups.values()].sort(
-    (a, b) =>
-      b.askDollars - a.askDollars ||
-      b.count - a.count ||
-      a.phrase.localeCompare(b.phrase)
-  );
+  // Grouping + ranking live in lib/break-feed-gaps.ts so the nightly probe
+  // cron keys its cache on exactly the phrases this page renders. Two copies
+  // would not throw on divergence — they would silently show "not probed yet"
+  // for rows that do have a probe, which is the failure this shares away.
+  const { ranked: rankedGaps, unnamedShows } = groupGaps(gaps);
 
   const coveragePct = sports.length > 0 ? Math.round((covered.length / sports.length) * 100) : 0;
 
@@ -163,7 +102,10 @@ export default async function BreakFeedPage() {
           can&rsquo;t match are the signal — each one is a product being sold that we have no
           catalog for.
         </p>
-        <RefreshBreakFeedButton />
+        <div className="flex items-center gap-3 flex-wrap">
+          <RefreshBreakFeedButton />
+          <ProbeGapsButton />
+        </div>
       </header>
 
       {/* ---- headline counts ------------------------------------------- */}
@@ -248,11 +190,20 @@ export default async function BreakFeedPage() {
               'Product being broken',
               'Unsold asks',
               'Breaks',
-              'Sport',
+              'CardHedger',
+              'Checklist',
               'Why we miss it',
               'Onboard',
             ]}
-            widths={['w-[26%]', 'w-[9%]', 'w-[6%]', 'w-[9%]', 'w-[28%]', 'w-[22%]']}
+            widths={[
+              'w-[22%]',
+              'w-[8%]',
+              'w-[5%]',
+              'w-[17%]',
+              'w-[10%]',
+              'w-[18%]',
+              'w-[20%]',
+            ]}
           >
             {rankedGaps.map(g => (
               <tr
@@ -283,8 +234,20 @@ export default async function BreakFeedPage() {
                   )}
                 </td>
                 <td className="px-4 py-2.5 tabular-nums">{g.count}</td>
-                <td className="px-4 py-2.5">{g.sport ?? '—'}</td>
-                <td className="px-4 py-2.5 text-[11px]">{g.reason}</td>
+                {/* The two columns that answer "is this even onboardable?"
+                    BEFORE Prepare is clicked. Cache-only — see loadGapProbes. */}
+                <td className="px-4 py-2.5 align-top">
+                  <ChCell probe={probes.get(g.phraseKey)} />
+                </td>
+                <td className="px-4 py-2.5 align-top">
+                  <ChecklistCell probe={probes.get(g.phraseKey)} />
+                </td>
+                <td className="px-4 py-2.5 text-[11px]">
+                  <div>{g.reason}</div>
+                  <div className="mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                    {g.sport ?? 'sport unknown'}
+                  </div>
+                </td>
                 <td className="px-4 py-2.5 align-top">
                   {/* Derives everything derivable about onboarding this gap —
                       CH set name, checklist availability, line, year — and
@@ -295,6 +258,31 @@ export default async function BreakFeedPage() {
             ))}
           </TableShell>
         )}
+        {(() => {
+          // Probe freshness. A stale column is not wrong, but it is weaker
+          // evidence than it looks — CH adds sets daily, so "not in CH" from
+          // last week may no longer be true.
+          const stamps = rankedGaps
+            .map(g => probes.get(g.phraseKey)?.probed_at)
+            .filter((t): t is string => !!t)
+            .sort();
+          if (stamps.length === 0) {
+            return (
+              <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                CardHedger and checklist columns are empty until the first probe —
+                hit <strong>Re-probe gaps</strong>, or wait for the 09:00 UTC cron.
+              </p>
+            );
+          }
+          return (
+            <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+              CardHedger / Checklist last probed{' '}
+              {new Date(stamps[stamps.length - 1]).toLocaleString()}
+              {stamps.length < rankedGaps.length &&
+                ` · ${rankedGaps.length - stamps.length} gap(s) not probed yet`}
+            </p>
+          );
+        })()}
         {unnamedShows > 0 && (
           <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
             Plus {unnamedShows} live show{unnamedShows === 1 ? '' : 's'} whose title names no
@@ -414,6 +402,132 @@ function Stat({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * CardHedger status for one gap, read from the probe cache.
+ *
+ * The headline is the CARD COUNT, not whether CH has a set row. Four sets we
+ * looked for exist in CH with 0 or 1 cards behind them (Gilded, Panini
+ * Absolute FB, Stadium Club BB, Five Star BB) — a set-exists checkmark reads
+ * green on exactly the products that cannot be priced, which is the surprise
+ * this column exists to remove.
+ *
+ * The matched set NAME is shown too, because CH's naming diverges from hobby
+ * naming often enough that its top hit is a suggestion, not an answer, and a
+ * bare count gives no way to notice it bound the wrong season.
+ */
+function ChCell({ probe }: { probe?: GapProbeView }) {
+  if (!probe) {
+    return (
+      <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+        not probed yet
+      </span>
+    );
+  }
+
+  // No candidate AND an error means we never got an answer — distinct from CH
+  // answering "no such set", which is real information.
+  if (!probe.ch_set_name && probe.error) {
+    return (
+      <div className="text-[11px]" style={{ color: 'var(--warning, #b8860b)' }}>
+        <div className="flex items-center gap-1">
+          <AlertTriangle className="w-3 h-3 shrink-0" />
+          probe failed
+        </div>
+        <div className="mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+          {probe.error.slice(0, 48)}
+        </div>
+      </div>
+    );
+  }
+
+  if (!probe.ch_set_name) {
+    return (
+      <div className="text-[11px]" style={{ color: 'var(--danger, #b4433a)' }}>
+        <div className="flex items-center gap-1">
+          <X className="w-3 h-3 shrink-0" />
+          Not in CardHedger
+        </div>
+        <div className="mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+          request the set before onboarding
+        </div>
+      </div>
+    );
+  }
+
+  // Set found, but we could not count it. NOT the same as zero — rendering a
+  // red "0 cards" on a timeout would send Brody to request a set CH has.
+  if (probe.ch_card_count === null) {
+    return (
+      <div className="text-[11px]" style={{ color: 'var(--warning, #b8860b)' }}>
+        <div>set found · count failed</div>
+        <div className="mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{probe.ch_set_name}</div>
+      </div>
+    );
+  }
+
+  // The trap: a set row with nothing behind it.
+  if (probe.ch_card_count <= 1) {
+    return (
+      <div className="text-[11px]" style={{ color: 'var(--danger, #b4433a)' }}>
+        <div className="flex items-center gap-1">
+          <AlertTriangle className="w-3 h-3 shrink-0" />
+          Set exists · {probe.ch_card_count} card{probe.ch_card_count === 1 ? '' : 's'}
+        </div>
+        <div className="mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+          nothing to price against yet
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="text-[11px]" style={{ color: 'var(--success, #3d8f5f)' }}>
+      <div className="flex items-center gap-1 tabular-nums">
+        <CheckCircle2 className="w-3 h-3 shrink-0" />
+        {probe.ch_card_count.toLocaleString()} cards
+      </div>
+      <div className="mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{probe.ch_set_name}</div>
+    </div>
+  );
+}
+
+/** Whether setchecklists publishes a checklist CSV for this phrase. */
+function ChecklistCell({ probe }: { probe?: GapProbeView }) {
+  if (!probe) {
+    return (
+      <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+        —
+      </span>
+    );
+  }
+  if (!probe.checklist_available) {
+    return (
+      <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+        no CSV
+      </span>
+    );
+  }
+  const label = probe.checklist_cards !== null
+    ? `${probe.checklist_cards.toLocaleString()} cards`
+    : 'available';
+  return probe.checklist_url ? (
+    <a
+      href={probe.checklist_url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-[11px] inline-flex items-center gap-1 hover:underline tabular-nums"
+      style={{ color: 'var(--success, #3d8f5f)' }}
+    >
+      {label}
+      <ExternalLink className="w-3 h-3" />
+    </a>
+  ) : (
+    <span className="text-[11px] tabular-nums" style={{ color: 'var(--success, #3d8f5f)' }}>
+      {label}
+    </span>
   );
 }
 

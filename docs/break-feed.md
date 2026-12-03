@@ -211,6 +211,59 @@ onboarding queue, ranked by how many breakers are running each product.
 
 ---
 
+## Gap probe — "can this even be onboarded?" before Prepare
+
+The gap list said *what* we can't price. It didn't say whether we *could*, so
+the only way to find out was to click **Prepare** and wait ~60s to be told
+CardHedger has nothing. That answer is now a column, filled ahead of time.
+
+**The signal is the card count, not the set name.** CardHedger can hold a set
+row with nothing behind it, and `findCanonicalSet` returning a name is not
+evidence the set is usable. So the probe is three calls, not one:
+
+| Call | Answers |
+|---|---|
+| `findCanonicalSet(phrase, category)` | does CH know a set by roughly this name |
+| `getCardsBySet(name, 1, 1)` → `count` | **how many cards are actually behind it** |
+| `probeChecklist(phrase)` | does setchecklists publish a checklist CSV |
+
+`ch_card_count` distinguishes three states a boolean would collapse:
+
+- `> 1` — onboardable, green, shows the count and the matched set name.
+- `0` or `1` — the set row exists and is empty. Red, because this is the case
+  a set-exists checkmark reads green on.
+- `NULL` — **we could not count**, which is not the same as zero. Measured
+  2026-12-02: `2026 Topps Gilded Collection Baseball` took 8.4s cold against a
+  15s ceiling and timed out, and it holds **3,510 cards**. Writing `0` on a
+  timeout would have rendered "nothing to price against yet" for a healthy set
+  and sent us to request a set CH already has. Hence 30s with one retry, and
+  NULL rendered as "set found · count failed" rather than as an absence.
+
+**Cached, never probed on render.** ~40 distinct gap phrases × 3 third-party
+calls is ~120 calls per page view, against two services we are a guest on. The
+nightly 09:00 UTC cron fills `break_feed_gap_probes` right after the feed
+refresh (own try/catch — a CardHedger outage must not make a healthy feed pull
+look like a failed cron); **Re-probe gaps** on the admin page forces a sweep
+past the 20h staleness window. Probes for phrases off the board 30+ days are
+pruned.
+
+**Grouping is shared, not duplicated.** `lib/break-feed-gaps.ts` holds the
+grouping and ranking that used to live inline in the page, because the cron
+keys its cache on exactly the phrases the page renders. A divergence would not
+throw — it would silently show "not probed yet" for rows that do have a probe.
+
+**Prepare is not blocked when CH is empty.** Creating the product inactive is a
+legitimate way to track something we can't price yet; the column removes the
+surprise rather than the path.
+
+**Known limit, verified not to matter here.** `productPhrase` carries promo
+prefixes into the phrase ("Black Friday Special 2026 Topps Five Star"), which
+could in principle poison the CH lookup. Checked 2026-12-02 against cleaned
+phrases: `2026 Topps Five Star Baseball`, `2025-26 Panini National Treasures
+FIFA Road to World Cup Soccer` and `2025-26 Topps Stadium Club Basketball` all
+return **0 hits** from CH on their own. "Not in CardHedger" is telling the
+truth on those rows, not failing to parse them.
+
 ## Not built
 
 - **Consumer "upcoming breaks" panel** on product and player pages. Cheap once
