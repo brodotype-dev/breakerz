@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
-import { TrendingUp, Sparkles, Zap, ArrowLeft, X, Plus, Search } from 'lucide-react';
+import { TrendingUp, Sparkles, Zap, ArrowLeft, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { formatCurrency } from '@/lib/engine';
@@ -16,6 +16,8 @@ import {
   CounterInput,
   LargeCTAButton,
   InfoTip,
+  RemovableToken,
+  PickerOption,
 } from '@/components/breakiq/ds';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
@@ -212,8 +214,7 @@ export default function AnalysisClient() {
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold mb-6 px-3 py-1.5 rounded-lg backdrop-blur-sm hover:opacity-70 transition-opacity"
-            style={{ color: 'var(--text-primary)', backgroundColor: 'rgba(127,168,201,0.1)', border: '1px solid rgba(127,168,201,0.3)' }}
+            className="focus-ring mb-6 inline-flex items-center gap-2 rounded-md border border-rule-strong bg-sel px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-subtle"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Home
@@ -346,26 +347,13 @@ export default function AnalysisClient() {
                           const p = allPlayers.find(x => x.id === id);
                           if (!p) return null;
                           return (
-                            <span
+                            <RemovableToken
                               key={id}
-                              className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-semibold border"
-                              style={{
-                                backgroundColor: 'rgba(127,168,201,0.12)',
-                                color: 'var(--text-primary)',
-                                borderColor: 'rgba(127,168,201,0.4)',
-                              }}
-                            >
-                              {p.name}
-                              <span className="opacity-60 text-[10px] font-normal">{p.team}</span>
-                              <button
-                                onClick={() => removePlayer(id)}
-                                className="w-4 h-4 inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-                                style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                                aria-label="Remove player"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </span>
+                              label={p.name}
+                              meta={p.team}
+                              removeLabel={`Remove ${p.name}`}
+                              onRemove={() => removePlayer(id)}
+                            />
                           );
                         })}
                       </div>
@@ -384,21 +372,13 @@ export default function AnalysisClient() {
                     {playerSearch.trim().length > 0 && filteredPlayers.length > 0 && (
                       <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
                         {filteredPlayers.map(p => (
-                          <button
+                          <PickerOption
                             key={p.id}
-                            onClick={() => addPlayer(p.id)}
-                            className="w-full flex items-center justify-between px-3 py-2 text-sm hover:opacity-80 transition-opacity border-b last:border-b-0"
-                            style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
-                          >
-                            <span className="flex items-center gap-2">
-                              <Plus className="w-3 h-3 opacity-60" />
-                              <span>{p.name}</span>
-                              {p.is_rookie && (
-                                <span className="text-[9px] px-1 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>
-                              )}
-                            </span>
-                            <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.team}</span>
-                          </button>
+                            name={p.name}
+                            meta={p.team}
+                            badge={p.is_rookie ? <span className="t-mark text-accent-key">rc</span> : null}
+                            onSelect={() => addPlayer(p.id)}
+                          />
                         ))}
                       </div>
                     )}

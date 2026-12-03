@@ -9,6 +9,7 @@ import { PH_EVENTS } from '@/lib/posthog-events';
 import { TERMS_VERSION, PRIVACY_VERSION, TERMS_PATH, PRIVACY_PATH } from '@/lib/legal';
 import { logout } from '@/app/(consumer)/actions';
 import { Button } from '@/components/ui/button';
+import { ToggleChip } from '@/components/ui/toggle';
 
 type Step = 1 | 2 | 3;
 
@@ -270,14 +271,14 @@ export default function OnboardingPage() {
                   // reversed) and there was no way out — the only live control
                   // was the one that lies (audit #11). Offer the honest exit.
                   <form action={logout}>
-                    <button
+                    <Button
                       type="submit"
+                      variant="outline"
+                      size="cta"
                       onClick={() => { try { posthog.reset(); } catch { /* swallow */ } }}
-                      className="w-full py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                      style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
                     >
                       Sign out
-                    </button>
+                    </Button>
                   </form>
                 ) : (
                   <div className="flex gap-3">
@@ -313,20 +314,18 @@ export default function OnboardingPage() {
                 {/* Experience */}
                 <div>
                   <Label>Experience Level</Label>
-                  <div className="space-y-2">
+                  <div role="radiogroup" aria-label="Experience level" className="space-y-2">
                     {EXPERIENCE_OPTIONS.map(o => (
-                      <button
+                      <ToggleChip
                         key={o.value}
+                        variant="card"
+                        state="checked"
+                        selected={experience === o.value}
                         onClick={() => setExperience(o.value)}
-                        className="w-full text-left px-4 py-3 rounded-lg transition-all"
-                        style={{
-                          backgroundColor: experience === o.value ? 'rgba(127,168,201,0.12)' : 'var(--terminal-bg)',
-                          border: `2px solid ${experience === o.value ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-                        }}
                       >
-                        <p className="text-sm font-semibold" style={{ color: experience === o.value ? 'var(--accent-blue)' : 'var(--text-primary)' }}>{o.label}</p>
-                        <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{o.desc}</p>
-                      </button>
+                        <span className="t-row-title">{o.label}</span>
+                        <span className="t-card-sub text-ink3">{o.desc}</span>
+                      </ToggleChip>
                     ))}
                   </div>
                 </div>
@@ -383,20 +382,18 @@ export default function OnboardingPage() {
                 <div>
                   <Label>Do you run breaks yourself?</Label>
                   <Why>Breakers get the pricing math and a break-even sheet; buyers get the deal check.</Why>
-                  <div className="space-y-2">
+                  <div role="radiogroup" aria-label="Do you run breaks yourself?" className="space-y-2">
                     {RUNS_BREAKS_OPTIONS.map(o => (
-                      <button
+                      <ToggleChip
                         key={String(o.value)}
+                        variant="card"
+                        state="checked"
+                        selected={runsBreaks === o.value}
                         onClick={() => setRunsBreaks(o.value)}
-                        className="w-full text-left px-4 py-3 rounded-lg transition-all"
-                        style={{
-                          backgroundColor: runsBreaks === o.value ? 'rgba(127,168,201,0.12)' : 'var(--terminal-bg)',
-                          border: `2px solid ${runsBreaks === o.value ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-                        }}
                       >
-                        <p className="text-sm font-semibold" style={{ color: runsBreaks === o.value ? 'var(--accent-blue)' : 'var(--text-primary)' }}>{o.label}</p>
-                        <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{o.desc}</p>
-                      </button>
+                        <span className="t-row-title">{o.label}</span>
+                        <span className="t-card-sub text-ink3">{o.desc}</span>
+                      </ToggleChip>
                     ))}
                   </div>
                 </div>
@@ -488,18 +485,13 @@ function Why({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Thin wrapper so the ~40 call sites below keep reading as `<Chip label … />`.
+// The 1.5px accent border and the accent fill are gone; so is the missing
+// `aria-pressed` — multi-select chips announce their state now.
 function Chip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className="px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
-      style={{
-        backgroundColor: selected ? 'rgba(127,168,201,0.15)' : 'var(--terminal-bg)',
-        border: `1.5px solid ${selected ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-        color: selected ? 'var(--accent-blue)' : 'var(--text-secondary)',
-      }}
-    >
+    <ToggleChip size="lg" selected={selected} onClick={onClick}>
       {label}
-    </button>
+    </ToggleChip>
   );
 }

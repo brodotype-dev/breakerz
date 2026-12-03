@@ -65,7 +65,7 @@ function JobCard({
       <div className="mt-auto pt-7">
         <Link
           href={href}
-          className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-5 rounded-md transition-opacity hover:opacity-90"
+          className="focus-ring inline-flex w-full items-center justify-center gap-1.5 rounded-md px-5 transition-opacity hover:opacity-90 sm:w-auto"
           style={{
             height: 42,
             fontSize: 14,

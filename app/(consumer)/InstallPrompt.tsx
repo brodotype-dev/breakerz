@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -58,10 +59,12 @@ export default function InstallPrompt() {
   };
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 sm:max-w-sm z-50 rounded-lg border bg-card p-3 shadow-lg flex items-start gap-3"
-      style={{ borderColor: 'var(--terminal-border)' }}
-    >
-      <div className="w-9 h-9 shrink-0 rounded-md bg-gradient-to-br from-blue-500 to-purple-500" />
+    <div className="fixed right-3 bottom-3 left-3 z-50 flex items-start gap-3 rounded-lg border border-rule bg-panel p-3 sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-sm">
+      {/* Was a blue-to-purple gradient square — gradient fills on thumbnails
+          are on the handoff's Avoid list, and this one stood for nothing. */}
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-rule bg-subtle text-ink2">
+        <Download className="size-4" />
+      </span>
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-foreground">Install BreakIQ</p>
         <p className="text-xs text-muted-foreground mt-0.5">
@@ -70,24 +73,21 @@ export default function InstallPrompt() {
             : 'Tap Share, then "Add to Home Screen" to install.'}
         </p>
         {deferred && (
-          <button
-            type="button"
-            onClick={handleInstall}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
-          >
-            <Download className="w-3 h-3" />
+          <Button size="sm" className="mt-2" onClick={handleInstall}>
+            <Download />
             Install
-          </button>
+          </Button>
         )}
       </div>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon-sm"
         onClick={handleDismiss}
         aria-label="Dismiss install prompt"
-        className="shrink-0 p-1 text-muted-foreground hover:text-foreground"
+        className="shrink-0"
       >
-        <X className="w-3.5 h-3.5" />
-      </button>
+        <X />
+      </Button>
     </div>
   );
 }

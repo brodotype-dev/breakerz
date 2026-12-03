@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, Search, Plus, X } from 'lucide-react';
+import { Sparkles, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import PlayerTable from '@/components/breakiq/PlayerTable';
 import TeamSlotsTable from '@/components/breakiq/TeamSlotsTable';
@@ -11,7 +11,8 @@ import PlayerDetailDrawer from '@/components/breakiq/PlayerDetailDrawer';
 import PreReleaseLayout from '@/components/breakiq/PreReleaseLayout';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
-import { SegmentedControl, CounterInput, LargeCTAButton, InfoTip } from '@/components/breakiq/ds';
+import { SegmentedControl, CounterInput, LargeCTAButton, InfoTip, RemovableToken, PickerOption } from '@/components/breakiq/ds';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 import { computeSlotPricing, computeTeamSlotPricing, formatCurrency } from '@/lib/engine';
 import { getSportStyle } from '@/lib/sport-style';
 import { computePlayerPyp } from '@/lib/player-pyp-pricing';
@@ -195,20 +196,18 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                 Estimated from last cycle + our read — there are no live sales yet. Refines to real pricing the moment the product releases. Our sentiment and market shaping are already baked in.
               </p>
             </div>
-            <div className="flex gap-1">
+            <div role="tablist" aria-label="Projected slot view" className={segmentedTrack}>
               {(['teams', 'players'] as const).map(tab => (
-                <button
+                <ToggleChip
                   key={tab}
+                  variant="segment"
+                  state="selected"
+                  selected={activeTab === tab}
+                  tabIndex={activeTab === tab ? 0 : -1}
                   onClick={() => setActiveTab(tab)}
-                  className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-                  style={
-                    activeTab === tab
-                      ? { backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }
-                      : { color: 'var(--text-t-secondary)', border: '1px solid var(--terminal-border)' }
-                  }
                 >
                   {tab === 'teams' ? 'Teams' : 'Players'}
-                </button>
+                </ToggleChip>
               ))}
             </div>
             {activeTab === 'teams' ? (
@@ -280,6 +279,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             View Format
           </div>
           <SegmentedControl
+            label="View format"
             value={viewFormat}
             onChange={v => setViewFormat(v as BreakFormat)}
             options={FORMAT_DEFS
@@ -485,26 +485,13 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                     const p = rawPlayers.find(x => x.id === id);
                     if (!p) return null;
                     return (
-                      <span
+                      <RemovableToken
                         key={id}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-semibold border"
-                        style={{
-                          backgroundColor: 'rgba(127,168,201,0.12)',
-                          color: 'var(--text-primary)',
-                          borderColor: 'rgba(127,168,201,0.4)',
-                        }}
-                      >
-                        {p.player.name}
-                        <span className="opacity-60 text-[10px] font-normal">{p.player.team}</span>
-                        <button
-                          onClick={() => removePlayer(id)}
-                          className="w-4 h-4 inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-                          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                          aria-label="Remove player"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
+                        label={p.player.name}
+                        meta={p.player.team}
+                        removeLabel={`Remove ${p.player.name}`}
+                        onRemove={() => removePlayer(id)}
+                      />
                     );
                   })}
                 </div>
@@ -523,21 +510,13 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
               {q.length > 0 && filteredPlayers.length > 0 && (
                 <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
                   {filteredPlayers.map(p => (
-                    <button
+                    <PickerOption
                       key={p.id}
-                      onClick={() => addPlayer(p.id)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-sm hover:opacity-80 transition-opacity border-b last:border-b-0"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="w-3 h-3 opacity-60" />
-                        <span>{p.player.name}</span>
-                        {p.player.is_rookie && (
-                          <span className="text-[9px] px-1 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>
-                        )}
-                      </span>
-                      <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.player.team}</span>
-                    </button>
+                      name={p.player.name}
+                      meta={p.player.team}
+                      badge={p.player.is_rookie ? <span className="t-mark text-accent-key">rc</span> : null}
+                      onSelect={() => addPlayer(p.id)}
+                    />
                   ))}
                 </div>
               )}
@@ -581,35 +560,27 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
       })()}
 
       {/* Tab bar */}
-      <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+      <div role="tablist" aria-label="Slot view" className={segmentedTrack}>
         {(['teams', 'players'] as const).map(tab => {
           const label = tab === 'teams' ? 'Team Slots' : 'Player Slots';
           const count = tab === 'teams' ? teamSlots.length : players.length;
           const active = activeTab === tab;
           return (
-            <button
+            <ToggleChip
               key={tab}
+              variant="segment"
+              size="lg"
+              state="selected"
+              selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => setActiveTab(tab)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-semibold transition-all"
-              style={{
-                backgroundColor: active ? 'var(--terminal-surface-hover)' : 'transparent',
-                color: active ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                border: active ? '1px solid var(--terminal-border-hover)' : '1px solid transparent',
-              }}
             >
               {label}
-              {count !== null && (
-                <span
-                  className="text-[10px] font-mono px-1.5 py-0.5 rounded-full"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-blue)' : 'var(--terminal-border)',
-                    color: active ? 'white' : 'var(--text-tertiary)',
-                  }}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
+              {/* The count was a filled pill that turned accent-blue when
+                  active. It is a quantity, not a signal, so it reads as a mono
+                  figure beside the label. */}
+              <span className="t-meta text-ink3">{count}</span>
+            </ToggleChip>
           );
         })}
       </div>

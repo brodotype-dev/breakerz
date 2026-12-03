@@ -11,6 +11,8 @@ import type {
   Product,
   Sport,
 } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 interface Props {
   product: Product & { sport: Sport };
@@ -428,62 +430,48 @@ export default function PreReleaseLayout({
             </div>
             <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
               90-day comps from each player&apos;s existing cards. Rookies show data-light.{' '}
-              <button
+              <Button
+                variant="link"
+                size="xs"
+                aria-pressed={groupByTeam}
+                className="px-0 text-[11px] text-ink2 underline"
                 onClick={() => setGroupByTeam(g => !g)}
-                className="underline-offset-2 transition-colors"
-                style={{
-                  color: groupByTeam ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                  textDecoration: 'underline',
-                }}
               >
                 {groupByTeam ? 'Ungroup' : 'Group by team'}
-              </button>
+              </Button>
             </p>
           </div>
 
           {/* Single-row toolbar: filters left, sort right */}
           <div className="px-4 sm:px-5 pb-3 flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-1">
-              {FILTER_OPTIONS.map(opt => {
-                const active = filter === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => setFilter(opt.value)}
-                    className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors"
-                    style={{
-                      backgroundColor: active ? 'rgba(127,168,201,0.15)' : 'transparent',
-                      borderColor: active ? 'var(--accent-blue)' : 'var(--terminal-border)',
-                      color: active ? 'var(--accent-blue)' : 'var(--text-secondary)',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+            <div role="radiogroup" aria-label="Filter roster" className="flex items-center gap-1">
+              {FILTER_OPTIONS.map(opt => (
+                <ToggleChip
+                  key={opt.value}
+                  size="xs"
+                  state="checked"
+                  selected={filter === opt.value}
+                  onClick={() => setFilter(opt.value)}
+                >
+                  {opt.label}
+                </ToggleChip>
+              ))}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] uppercase tracking-wider mr-1" style={{ color: 'var(--text-tertiary)' }}>Sort</span>
-              <div
-                className="flex items-center rounded-full border overflow-hidden"
-                style={{ borderColor: 'var(--terminal-border)' }}
-              >
-                {SORT_OPTIONS.map(opt => {
-                  const active = sort === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      onClick={() => setSort(opt.value)}
-                      className="text-[11px] font-medium px-2.5 py-1 transition-colors"
-                      style={{
-                        backgroundColor: active ? 'rgba(127,168,201,0.15)' : 'transparent',
-                        color: active ? 'var(--accent-blue)' : 'var(--text-secondary)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+              <div role="radiogroup" aria-label="Sort roster" className={segmentedTrack}>
+                {SORT_OPTIONS.map(opt => (
+                  <ToggleChip
+                    key={opt.value}
+                    variant="segment"
+                    size="xs"
+                    state="checked"
+                    selected={sort === opt.value}
+                    onClick={() => setSort(opt.value)}
+                  >
+                    {opt.label}
+                  </ToggleChip>
+                ))}
               </div>
             </div>
           </div>

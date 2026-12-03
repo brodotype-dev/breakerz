@@ -447,6 +447,22 @@ html {
 
 /* ── Utility classes ──────────────────────────────────────────── */
 
+/* The one focus affordance, for everything focusable that is not a <Button> or
+   a <ToggleChip> — nav rows, inline links, table row controls. Visually it is
+   the same ring those two draw via `focus-visible:ring-3 ring-ring/40`, so a
+   keyboard user sees one consistent treatment regardless of which control they
+   land on. `:focus-visible`, not `:focus`: a mouse click should not draw it.
+   Drawn as a box-shadow rather than an outline so it follows the border radius.
+   Before this existed, the consumer tree had 81 buttons and 0 focus rings. */
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent);
+  position: relative;
+  z-index: 10;
+}
+
 .terminal-surface {
   background-color: var(--terminal-surface);
   border: 1px solid var(--terminal-border);

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
+import { Button } from '@/components/ui/button';
 
 // Thin, dismissible "we're in private beta" banner. Shown on home,
 // /break/[slug], and /analysis — the three surfaces where a beta user is
@@ -68,23 +69,21 @@ export default function BetaBanner({ surface }: BetaBannerProps) {
       }}
       role="status"
     >
-      <span
-        className="text-[10px] font-bold uppercase tracking-widest shrink-0 px-1.5 py-0.5 rounded"
-        style={{ backgroundColor: 'rgba(127,168,201,0.2)', color: 'var(--accent-blue)' }}
-      >
-        Private Beta
-      </span>
+      {/* Was a filled accent pill. It labels the build, so it reads as a
+          section label — the handoff's mono/uppercase/tracked mark. */}
+      <span className="t-label shrink-0 text-accent-key">Private Beta</span>
       <p className="text-xs leading-relaxed text-center" style={{ color: 'var(--text-secondary)' }}>
         Beta — we tune from every flag. Tell us when our take is off.
       </p>
-      <button
+      <Button
+        variant="ghost"
+        size="icon-sm"
         onClick={dismiss}
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded transition-colors hover:bg-white/5"
-        style={{ color: 'var(--text-tertiary)' }}
         aria-label="Dismiss beta banner"
+        className="absolute top-1/2 right-2 -translate-y-1/2"
       >
-        <X className="w-3.5 h-3.5" />
-      </button>
+        <X />
+      </Button>
     </div>
   );
 }

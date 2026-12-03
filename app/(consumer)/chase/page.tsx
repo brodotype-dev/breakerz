@@ -8,6 +8,7 @@ import { IconPlayerBadge, BullishBadge, BearishBadge, RiskFlagBadge } from '@/co
 import { InfoTip } from '@/components/breakiq/ds';
 import { computeEffectiveScore, formatCurrency } from '@/lib/engine';
 import type { ChaseListEntry } from '@/lib/types';
+import { Button } from '@/components/ui/button';
 
 function formatRelativeDate(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
@@ -141,15 +142,15 @@ export default function ChasePage() {
                 }}
               />
               {query && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[var(--terminal-surface-hover)]"
-                  style={{ color: 'var(--text-tertiary)' }}
+                  className="absolute top-1/2 right-2 -translate-y-1/2"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  <X />
+                </Button>
               )}
             </div>
 

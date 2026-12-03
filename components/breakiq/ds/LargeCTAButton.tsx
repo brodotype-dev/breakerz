@@ -3,6 +3,8 @@
 import { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 
+import { Spinner } from './Spinner';
+
 interface LargeCTAButtonProps {
   children: ReactNode;
   onClick?: () => void;
@@ -55,7 +57,7 @@ export function LargeCTAButton({
     >
       {loading ? (
         <>
-          <div className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          <Spinner />
           <span>Loading…</span>
         </>
       ) : (

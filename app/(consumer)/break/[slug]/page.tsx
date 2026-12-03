@@ -28,6 +28,7 @@ import BreakPageClient from './BreakPageClient';
 import BreakPageSkeleton from './BreakPageSkeleton';
 import { isFeatureFlagEnabled, COMPRESSION_MARKUP_FLAG } from '@/lib/feature-flags';
 import { COMPRESSION_GAMMA } from '@/lib/market-markup';
+import { ArrowLeft } from 'lucide-react';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -116,16 +117,12 @@ function BreakHero({ product }: { product: ProductWithSport }) {
 
       <div className="relative px-4 sm:px-6 py-4 sm:py-6">
         {/* Back nav */}
-        <Link href="/analysis">
-          <button
-            className="flex items-center gap-2 text-xs font-semibold mb-3 sm:mb-5 px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
-            style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.15)' }}
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M9 2L4 7L9 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Products
-          </button>
+        <Link
+          href="/analysis"
+          className="focus-ring mb-3 inline-flex items-center gap-2 rounded-md bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 sm:mb-5"
+        >
+          <ArrowLeft className="size-3.5" />
+          Products
         </Link>
 
         <div className="flex items-start justify-between flex-wrap gap-4 sm:gap-5">
@@ -158,7 +155,8 @@ function OddsTooltip() {
   return (
     <div className="relative group ml-auto shrink-0">
       <button
-        className="flex items-center justify-center w-4 h-4 rounded-full border border-amber-400 text-amber-600 text-[10px] font-bold leading-none hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+        type="button"
+        className="focus-ring flex size-4 cursor-pointer items-center justify-center rounded-full border border-hold/50 text-[10px] leading-none font-bold text-hold transition-colors hover:bg-hold/10"
         aria-label="How slot costs are calculated without odds"
       >
         ?

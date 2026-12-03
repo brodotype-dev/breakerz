@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import type { Product, Sport } from '@/lib/types';
 import ProductCard, { type ProductSignal } from '@/components/breakiq/ProductCard';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 type ProductRow = Product & { sport: Sport };
 type LifecycleFilter = 'all' | 'live' | 'pre_release';
@@ -153,29 +154,21 @@ export default function ActiveProductsBrowser({
           options={[{ value: 'all', label: 'All years' }, ...years.map(y => ({ value: y, label: y }))]}
         />
 
-        <div className="flex items-center gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--terminal-surface)' }}>
+        <div role="radiogroup" aria-label="Lifecycle" className={segmentedTrack}>
           {(['all', 'live', 'pre_release'] as const).map(s => {
-            const active = lifecycle === s;
             const label = s === 'all' ? 'All' : s === 'live' ? 'Live' : 'Pre-release';
             return (
-              <button
+              <ToggleChip
                 key={s}
-                type="button"
+                variant="segment"
+                size="sm"
+                state="checked"
+                selected={lifecycle === s}
                 onClick={() => setLifecycle(s)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all"
-                style={{
-                  backgroundColor: active ? 'var(--terminal-surface-hover)' : 'transparent',
-                  color: active ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                }}
               >
                 {label}
-                <span
-                  className="text-[10px] font-mono px-1 py-0 rounded"
-                  style={{ backgroundColor: 'rgba(127,168,201,0.1)', color: 'var(--accent-blue)' }}
-                >
-                  {lifecycleCounts[s]}
-                </span>
-              </button>
+                <span className="t-meta text-ink3">{lifecycleCounts[s]}</span>
+              </ToggleChip>
             );
           })}
         </div>

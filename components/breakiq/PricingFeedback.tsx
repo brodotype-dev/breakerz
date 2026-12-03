@@ -136,8 +136,7 @@ export default function PricingFeedback({
     }
   }
 
-  const iconSize = size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
-  const padding = size === 'md' ? 'p-1.5' : 'p-1';
+  const btnSize = size === 'md' ? 'icon-sm' : 'icon-xs';
 
   if (submitted) {
     return (
@@ -154,24 +153,23 @@ export default function PricingFeedback({
 
   return (
     <div className="relative inline-flex items-center gap-0.5">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size={btnSize}
         onClick={handleThumbsUp}
-        className={`${padding} rounded transition-colors hover:bg-[var(--terminal-surface)]`}
-        style={{ color: 'var(--text-tertiary)' }}
         aria-label="This pricing looks right"
       >
-        <ThumbsUp className={iconSize} />
-      </button>
-      <button
-        type="button"
+        <ThumbsUp />
+      </Button>
+      <Button
+        variant="ghost"
+        size={btnSize}
         onClick={handleThumbsDownClick}
-        className={`${padding} rounded transition-colors hover:bg-[var(--terminal-surface)]`}
-        style={{ color: 'var(--text-tertiary)' }}
+        aria-expanded={popoverOpen}
         aria-label="This pricing looks wrong"
       >
-        <ThumbsDown className={iconSize} />
-      </button>
+        <ThumbsDown />
+      </Button>
 
       {popoverOpen && (
         <div
@@ -187,14 +185,14 @@ export default function PricingFeedback({
             <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               What looks off?
             </p>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setPopoverOpen(false)}
-              className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
               aria-label="Close"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <X />
+            </Button>
           </div>
           <p className="text-[10px] mb-2 leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
             We retrain pricing weekly from breaker reports.

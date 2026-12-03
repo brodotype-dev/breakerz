@@ -5,14 +5,15 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
-import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, X, Search, Check, Pencil, Trash2 } from 'lucide-react';
+import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, Search, Check, Pencil, Trash2 } from 'lucide-react';
 import { formatCurrency, signalLabel } from '@/lib/engine';
 import type { Signal, Platform, BreakOutcome, BreakStatus, BreakFormat } from '@/lib/types';
 import type { AnalysisResult } from '@/lib/analysis';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
-import { InfoTip } from '@/components/breakiq/ds';
+import { InfoTip, RemovableToken, PickerOption } from '@/components/breakiq/ds';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -106,10 +107,14 @@ const PLATFORMS: { value: Platform; label: string }[] = [
   { value: 'other', label: 'Other / Private' },
 ];
 
-const OUTCOME_OPTIONS: { value: BreakOutcome; label: string; icon: typeof Trophy; color: string }[] = [
-  { value: 'win', label: 'Win', icon: Trophy, color: 'var(--signal-buy)' },
-  { value: 'mediocre', label: 'Mediocre', icon: Meh, color: 'var(--signal-watch)' },
-  { value: 'bust', label: 'Bust', icon: ThumbsDown, color: 'var(--signal-pass)' },
+// `tone` colours the icon only. The chip's own selected state is the neutral
+// --sel fill every other chip uses: an outcome you picked is a selection, not a
+// verdict being reported back to you, and the old treatment filled the chip
+// with 20%-alpha green/amber/red behind a 2px border of the same hue.
+const OUTCOME_OPTIONS: { value: BreakOutcome; label: string; icon: typeof Trophy; tone: string }[] = [
+  { value: 'win', label: 'Win', icon: Trophy, tone: 'text-buy' },
+  { value: 'mediocre', label: 'Mediocre', icon: Meh, tone: 'text-hold' },
+  { value: 'bust', label: 'Bust', icon: ThumbsDown, tone: 'text-pass' },
 ];
 
 const signalColors: Record<Signal, string> = {
@@ -299,25 +304,22 @@ export default function MyBreaksPage() {
                 <Clock className="w-4 h-4" /> Log Previous
               </Button>
               {breaks.length > 0 && (
-                <button
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={() => exportBreaksCSV(breaks)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-80"
-                  style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
                   title="Export CSV"
+                  aria-label="Export CSV"
                 >
-                  <Download className="w-4 h-4" />
-                </button>
+                  <Download />
+                </Button>
               )}
             </div>
           )}
           {view !== 'list' && (
-            <button
-              onClick={() => setView('list')}
-              className="flex items-center gap-1.5 text-sm font-medium self-start"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <ArrowLeft className="w-4 h-4" /> Back
-            </button>
+            <Button variant="ghost" size="sm" className="self-start" onClick={() => setView('list')}>
+              <ArrowLeft /> Back
+            </Button>
           )}
         </div>
       </div>
@@ -497,19 +499,19 @@ function BreakList({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         {/* Time — horizontally scrollable on mobile so all six options stay reachable */}
-        <div className="flex rounded-lg overflow-x-auto max-w-full" style={{ border: '1px solid var(--terminal-border)' }}>
+        <div role="tablist" aria-label="Time range" className={`${segmentedTrack} max-w-full overflow-x-auto`}>
           {TIME_OPTIONS.map(t => (
-            <button
+            <ToggleChip
               key={t.value}
+              variant="segment"
+              size="sm"
+              state="selected"
+              selected={timeFilter === t.value}
+              tabIndex={timeFilter === t.value ? 0 : -1}
               onClick={() => setTimeFilter(t.value)}
-              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0"
-              style={{
-                backgroundColor: timeFilter === t.value ? 'var(--accent-blue)' : 'transparent',
-                color: timeFilter === t.value ? 'white' : 'var(--text-tertiary)',
-              }}
             >
               {t.label}
-            </button>
+            </ToggleChip>
           ))}
         </div>
 
@@ -538,13 +540,14 @@ function BreakList({
         </select>
 
         {hasFilters && (
-          <button
+          <Button
+            variant="link"
+            size="sm"
+            className="text-ink3"
             onClick={() => { setTimeFilter('all'); setPlatformFilter(''); setOutcomeFilter(''); }}
-            className="text-xs font-medium underline"
-            style={{ color: 'var(--text-tertiary)' }}
           >
             Clear
-          </button>
+          </Button>
         )}
       </div>
 
@@ -590,14 +593,16 @@ function AbandonedSection({ breaks, onRefresh }: { breaks: BreakRecord[]; onRefr
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-expanded={open}
+        className="t-label gap-1.5 px-1 text-ink3"
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
-        style={{ color: 'var(--text-tertiary)' }}
       >
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         Passed on ({breaks.length})
-      </button>
+      </Button>
       {open && (
         <div className="space-y-2 mt-3">
           {breaks.map(b => {
@@ -683,23 +688,25 @@ function CardActions({
   return (
     <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
       {!hideEdit && (
-        <button
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={e => { e.stopPropagation(); onEdit(); }}
-          className="p-1.5 rounded transition-colors hover:bg-[var(--terminal-bg)]"
           title="Edit break"
           aria-label="Edit break"
         >
-          <Pencil className="w-3.5 h-3.5" style={{ color: 'var(--text-tertiary)' }} />
-        </button>
+          <Pencil />
+        </Button>
       )}
-      <button
+      <Button
+        variant="destructive-ghost"
+        size="icon-sm"
         onClick={e => { e.stopPropagation(); setConfirming(true); }}
-        className="p-1.5 rounded transition-colors hover:bg-[var(--terminal-bg)]"
         title="Delete break"
         aria-label="Delete break"
       >
-        <Trash2 className="w-3.5 h-3.5" style={{ color: 'var(--text-tertiary)' }} />
-      </button>
+        <Trash2 />
+      </Button>
     </div>
   );
 }
@@ -799,24 +806,22 @@ function BreakEditForm({
         <>
           <div>
             <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text-tertiary)' }}>Outcome</label>
-            <div className="flex gap-2">
+            <div role="radiogroup" aria-label="Outcome" className="flex gap-2">
               {OUTCOME_OPTIONS.map(o => {
                 const Icon = o.icon;
                 const selected = outcome === o.value;
                 return (
-                  <button
+                  <ToggleChip
                     key={o.value}
+                    size="sm"
+                    state="checked"
+                    selected={selected}
+                    className="flex-1"
                     onClick={() => setOutcome(o.value)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all"
-                    style={{
-                      backgroundColor: selected ? `${o.color}20` : 'var(--terminal-bg)',
-                      border: `2px solid ${selected ? o.color : 'var(--terminal-border)'}`,
-                      color: selected ? o.color : 'var(--text-tertiary)',
-                    }}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className={o.tone} />
                     {o.label}
-                  </button>
+                  </ToggleChip>
                 );
               })}
             </div>
@@ -959,24 +964,22 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
             <p className="text-[11px] mb-2 leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
               Logged outcomes sharpen the model on your favorite formats.
             </p>
-            <div className="flex gap-2">
+            <div role="radiogroup" aria-label="How did it go?" className="flex gap-2">
               {OUTCOME_OPTIONS.map(o => {
                 const Icon = o.icon;
                 const selected = outcome === o.value;
                 return (
-                  <button
+                  <ToggleChip
                     key={o.value}
+                    size="lg"
+                    state="checked"
+                    selected={selected}
+                    className="flex-1"
                     onClick={() => setOutcome(o.value)}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all"
-                    style={{
-                      backgroundColor: selected ? `${o.color}20` : 'var(--terminal-bg)',
-                      border: `2px solid ${selected ? o.color : 'var(--terminal-border)'}`,
-                      color: selected ? o.color : 'var(--text-tertiary)',
-                    }}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className={o.tone} />
                     {o.label}
-                  </button>
+                  </ToggleChip>
                 );
               })}
             </div>
@@ -1003,18 +1006,14 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
                 ] as const).map(o => {
                   const selected = analysisFeedback === o.value;
                   return (
-                    <button
+                    <ToggleChip
                       key={o.value}
+                      size="lg"
+                      selected={selected}
                       onClick={() => setAnalysisFeedback(selected ? null : o.value)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                      style={{
-                        backgroundColor: selected ? 'rgba(127,168,201,0.15)' : 'var(--terminal-bg)',
-                        border: `1px solid ${selected ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-                        color: selected ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                      }}
                     >
-                      <span>{o.emoji}</span> {o.label}
-                    </button>
+                      <span aria-hidden>{o.emoji}</span> {o.label}
+                    </ToggleChip>
                   );
                 })}
               </div>
@@ -1084,8 +1083,8 @@ function CompletedBreakCard({ brk, onRefresh }: { brk: BreakRecord; onRefresh: (
               </span>
             )}
             {outcomeOpt && (
-              <span className="text-xs font-bold px-2 py-1 rounded" style={{ backgroundColor: `${outcomeOpt.color}15`, color: outcomeOpt.color }}>
-                {outcomeOpt.label}
+              <span className={`t-mark ${outcomeOpt.tone}`}>
+                {outcomeOpt.label.toLowerCase()}
               </span>
             )}
             <CardActions brk={brk} onEdit={() => setEditing(true)} onRefresh={onRefresh} />
@@ -1411,16 +1410,13 @@ function BreakForm({
               </p>
               <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
                 Drop a file here or click to browse.{' '}
-                <button onClick={() => downloadImportTemplate()} className="underline" style={{ color: 'var(--accent-blue)' }}>
+                <Button variant="link" size="xs" className="px-0 text-[11px]" onClick={() => downloadImportTemplate()}>
                   Download template
-                </button>
+                </Button>
               </p>
-              <label
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-all hover:opacity-80"
-                style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-              >
-                <Upload className="w-4 h-4" /> Choose File
-                <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImport} disabled={importing} />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-rule-strong bg-panel px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-subtle focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_40%,transparent)]">
+                <Upload className="size-4" /> Choose File
+                <input ref={fileInputRef} type="file" accept=".csv" className="sr-only" onChange={handleImport} disabled={importing} />
               </label>
               {importError && <p className="text-xs mt-2" style={{ color: 'var(--signal-pass)' }}>{importError}</p>}
               {importSuccess && <p className="text-xs mt-2" style={{ color: 'var(--signal-buy)' }}>{importSuccess}</p>}
@@ -1529,25 +1525,13 @@ function BreakForm({
                     const p = allPlayers.find(x => x.id === id);
                     if (!p) return null;
                     return (
-                      <span
+                      <RemovableToken
                         key={id}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-semibold border"
-                        style={{
-                          backgroundColor: 'rgba(127,168,201,0.12)',
-                          color: 'var(--text-primary)',
-                          borderColor: 'rgba(127,168,201,0.4)',
-                        }}
-                      >
-                        {p.name}
-                        <span className="opacity-60 text-[10px] font-normal">{p.team}</span>
-                        <button
-                          onClick={() => removePlayer(id)}
-                          className="w-4 h-4 inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-                          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
+                        label={p.name}
+                        meta={p.team}
+                        removeLabel={`Remove ${p.name}`}
+                        onRemove={() => removePlayer(id)}
+                      />
                     );
                   })}
                 </div>
@@ -1566,21 +1550,13 @@ function BreakForm({
               {playerSearch.trim().length > 0 && filteredPlayers.length > 0 && (
                 <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
                   {filteredPlayers.map(p => (
-                    <button
+                    <PickerOption
                       key={p.id}
-                      onClick={() => addPlayer(p.id)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-sm hover:opacity-80 transition-opacity border-b last:border-b-0"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="w-3 h-3 opacity-60" />
-                        <span>{p.name}</span>
-                        {p.is_rookie && (
-                          <span className="text-[9px] px-1 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>
-                        )}
-                      </span>
-                      <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.team}</span>
-                    </button>
+                      name={p.name}
+                      meta={p.team}
+                      badge={p.is_rookie ? <span className="t-mark text-accent-key">rc</span> : null}
+                      onSelect={() => addPlayer(p.id)}
+                    />
                   ))}
                 </div>
               )}
@@ -1634,24 +1610,22 @@ function BreakForm({
             <>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-tertiary)' }}>How did it go?</label>
-                <div className="flex gap-2">
+                <div role="radiogroup" aria-label="How did it go?" className="flex gap-2">
                   {OUTCOME_OPTIONS.map(o => {
                     const Icon = o.icon;
                     const selected = outcome === o.value;
                     return (
-                      <button
+                      <ToggleChip
                         key={o.value}
+                        size="lg"
+                        state="checked"
+                        selected={selected}
+                        className="flex-1"
                         onClick={() => setOutcome(o.value)}
-                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all"
-                        style={{
-                          backgroundColor: selected ? `${o.color}20` : 'var(--terminal-bg)',
-                          border: `2px solid ${selected ? o.color : 'var(--terminal-border)'}`,
-                          color: selected ? o.color : 'var(--text-tertiary)',
-                        }}
                       >
-                        <Icon className="w-4 h-4" />
+                        <Icon className={o.tone} />
                         {o.label}
-                      </button>
+                      </ToggleChip>
                     );
                   })}
                 </div>

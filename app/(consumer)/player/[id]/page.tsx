@@ -7,6 +7,7 @@ import { ArrowLeft, ExternalLink, AlertCircle, MessageSquare, TrendingUp, Trendi
 import ChaseHeartButton from '@/components/breakiq/ChaseHeartButton';
 import { IconPlayerBadge, BullishBadge, BearishBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import { computeEffectiveScore, formatCurrency } from '@/lib/engine';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 type Lifecycle = 'pre_release' | 'live' | 'dormant';
 
@@ -156,7 +157,7 @@ export default function PlayerProfilePage() {
       >
         <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto">
-          <Link href="/chase" className="inline-flex items-center gap-1.5 text-xs font-medium mb-3 hover:opacity-80" style={{ color: 'var(--text-secondary)' }}>
+          <Link href="/chase" className="focus-ring mb-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-ink2 hover:text-ink">
             <ArrowLeft className="w-3.5 h-3.5" /> Chase
           </Link>
           <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -404,28 +405,24 @@ function RecentSalesPanel({ comps }: { comps: Comp[] }) {
           </span>
         </h2>
         {/* Raw / Graded segmented toggle */}
-        <div className="inline-flex items-center rounded-md border overflow-hidden text-[10px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div role="tablist" aria-label="Sale grade" className={segmentedTrack}>
           {([
             { key: 'raw', label: 'Raw', count: raw.length },
             { key: 'graded', label: 'Graded', count: graded.length },
-          ] as const).map(opt => {
-            const active = tab === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setTab(opt.key)}
-                className="px-2.5 py-1 transition-colors"
-                style={{
-                  backgroundColor: active ? 'rgba(127,168,201,0.15)' : 'transparent',
-                  color: active ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                }}
-              >
-                {opt.label}
-                <span className="ml-1 font-mono opacity-70">{opt.count}</span>
-              </button>
-            );
-          })}
+          ] as const).map(opt => (
+            <ToggleChip
+              key={opt.key}
+              variant="segment"
+              size="xs"
+              state="selected"
+              selected={tab === opt.key}
+              tabIndex={tab === opt.key ? 0 : -1}
+              onClick={() => setTab(opt.key)}
+            >
+              {opt.label}
+              <span className="t-meta text-ink3">{opt.count}</span>
+            </ToggleChip>
+          ))}
         </div>
       </div>
 

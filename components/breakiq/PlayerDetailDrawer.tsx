@@ -5,6 +5,8 @@ import ChaseHeartButton from '@/components/breakiq/ChaseHeartButton';
 import WhyThisPriceCard, { type WhyThisPriceProps } from '@/components/breakiq/WhyThisPriceCard';
 import { ProspectRankChip } from '@/components/breakiq/ds';
 import type { VariantWithPrices } from '@/lib/types';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface PlayerCompsData {
   player_id: string | null;
@@ -155,16 +157,9 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
               <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Player Detail</h2>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg transition-colors hover:bg-[var(--terminal-surface-hover)]"
-            style={{ color: 'var(--text-tertiary)' }}
-            aria-label="Close"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-          </button>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+            <X />
+          </Button>
         </div>
 
         {/* Content */}

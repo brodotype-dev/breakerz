@@ -5,7 +5,77 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: one button, and a focus ring that exists
+## 2026-12-03 (latest) — UI: the chips and toggles, and the rest of the focus ring
+
+The button pass covered the things you press. This covers the things you
+**choose** — filter chips, segmented controls, tab strips, team pickers,
+onboarding option cards, icon toggles, picker rows — and finishes the
+accessibility defect that pass only half-closed.
+
+**What the inventory said.** 56 hand-rolled controls across the consumer tree:
+
+| | |
+|---|---|
+| with a `focus-visible` affordance | **0** |
+| with `aria-pressed` | **1** (ChaseHeartButton) |
+| tab groups with `role="tab"` / `aria-selected` | **0** |
+| distinct selection border widths | **3** (1px, 1.5px, 2px) |
+
+Selection was almost always an inline `backgroundColor: 'var(--accent-blue)'`
+with `color: 'white'`, or `'rgba(127,168,201,0.15)'` — the same blue the CTA
+pass took off the buttons, hard-coded in a `style` attribute where no `:hover`,
+`:focus-visible` or `:active` can reach it. A screen reader heard a tab strip as
+a row of unrelated buttons; a keyboard user saw nothing at all.
+
+**[components/ui/toggle.tsx](components/ui/toggle.tsx)** — the companion to
+`button.tsx`. One cva with three variants (`chip` / `card` / `segment`), four
+sizes, and `segmentedTrack` for the recessed rail a segment group sits in. Two
+decisions worth stating:
+
+1. **Selection is styled off the ARIA attribute, not a prop.** `aria-pressed:`,
+   `aria-selected:` and `aria-checked:` drive every selected style. There is no
+   `selected` class to set on its own, so a control *cannot* look chosen without
+   saying so — the attribute is load-bearing rather than decorative. `state`
+   picks which attribute a call site uses (`pressed` for standalone/multi-select,
+   `selected` inside a `role="tablist"`, `checked` inside a `role="radiogroup"`).
+2. **Selection is `--sel`, not an accent.** The palette already had a token for
+   exactly this and nothing used it. Selection is not signal: the handoff
+   reserves colour for identity and desaturated marks, and puts filled accent
+   chips and "rounded pill chips for status" on its Avoid list. A chosen filter
+   now reads as a quiet fill plus a stronger hairline.
+
+One radius (6px) retires the last `rounded-full` chips; one border width (1px)
+retires the 1.5px and 2px selection borders.
+
+**`.focus-ring` in [app/globals.css](app/globals.css)** — the same ring, for
+everything focusable that is not a `<Button>` or a `<ToggleChip>`: nav rows,
+inline links, the file-picker label. 17 sites. Drawn as a box-shadow so it
+follows the border radius, on `:focus-visible` so a mouse click never draws it.
+
+**Four more shared pieces**, each replacing three or more copies:
+
+- **[RemovableToken](components/breakiq/ds/RemovableToken.tsx)** — the chosen-player pill with its ×. The three copies' remove button was filled `rgba(255,255,255,0.08)`, a dark-theme assumption that rendered as *nothing* on the light theme, leaving the × with no hit area. One of the three had no `aria-label`.
+- **[PickerOption](components/breakiq/ds/PickerOption.tsx)** — the search-result row. Hover was `hover:opacity-80`, which fades the text too and reads as the row going away rather than becoming active.
+- **[Spinner](components/breakiq/ds/Spinner.tsx)** — five copies, three of them hard-coded `border-white` and so invisible the moment a button stopped being blue.
+- **[SegmentedControl](components/breakiq/ds/SegmentedControl.tsx)** / **[CounterInput](components/breakiq/ds/CounterInput.tsx)** rewritten on the primitives. CounterInput's steppers were bare `−`/`+` glyphs in accent blue with `hover:scale-125` — the last `hover:scale` in the tree, standing in for an affordance the controls didn't have (no border, no hit area beyond the glyph, no name). They are real icon buttons with a 28px target now.
+
+**Fixes found while migrating, not sought:**
+
+- `/break/[slug]`'s hero back control was a `<button>` nested inside a `<Link>` — interactive content inside an anchor, two overlapping hit targets, a focus ring on neither.
+- `my-breaks`' CSV **Choose File** was a `<label>` around a `display:none` input: the keyboard lands on the input, which is hidden, so the control was unreachable. `sr-only` + `focus-within` fixes both halves.
+- The outcome readback on a completed break was a filled 15%-alpha green/amber/red chip; it is a report, so it is now a desaturated text mark. The outcome *picker* keeps colour on the icon only — picking an outcome is a selection, not a verdict being handed back to you.
+- `OddsTooltip` used raw `amber-400`/`amber-600` Tailwind names, which track neither theme; now the palette's own `hold`.
+- `InstallPrompt`'s thumbnail was a blue-to-purple gradient square standing for nothing (gradient fills on thumbnails are on the Avoid list).
+- `BetaBanner`'s "Private Beta" was a filled accent pill; it labels the build, so it is a section label.
+
+**Counts after:** 18 `<ToggleChip>`, 50 `<Button>`, 17 `.focus-ring` — and **0
+`<button>` elements in the consumer tree without a focus affordance**, down from
+81. No schema, no API, no engine changes; `tsc` clean, `eslint` 0 errors / 18
+warnings (unchanged from main), production build passes.
+
+---
+
+## 2026-12-03 — UI: one button, and a focus ring that exists
 
 Third and last pass of the UI remediation. A count of the consumer tree
 found the actual defect, which was not the one the plan named:
