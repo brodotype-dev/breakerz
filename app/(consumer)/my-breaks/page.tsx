@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/database.types';
 import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, X, Search, Check, Pencil, Trash2 } from 'lucide-react';
 import { formatCurrency, signalLabel } from '@/lib/engine';
 import type { Signal, Platform, BreakOutcome, BreakStatus, BreakFormat } from '@/lib/types';
@@ -12,7 +13,7 @@ import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
 import { InfoTip } from '@/components/breakiq/ds';
 
-const supabase = createClient(
+const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
@@ -37,18 +38,6 @@ interface PlayerOption {
   is_rookie: boolean;
 }
 
-/**
- * Raw row of the `player_products` select further down. supabase-js infers an
- * embedded relation as an array from the select string (which carries no
- * cardinality), but PostgREST returns a single object for a many-to-one
- * embed — hence `r.player.name` in the mapper and the `unknown` launder on
- * the cast. `team` is nullable, which is what the mapper's `!!r.team` filter
- * is screening for.
- */
-type PlayerProductQueryRow = {
-  id: string;
-  player: { name: string; team: string | null; is_rookie: boolean } | null;
-};
 
 interface BreakRecord {
   id: string;
@@ -1286,7 +1275,7 @@ function BreakForm({
       .eq('product_id', productId)
       .eq('insert_only', false)
       .then(({ data }) => {
-        const rows = ((data ?? []) as unknown as PlayerProductQueryRow[])
+        const rows = (data ?? [])
           .map(r => r.player ? { id: r.id, name: r.player.name, team: r.player.team, is_rookie: r.player.is_rookie } : null)
           .filter((r): r is PlayerOption => !!r && !!r.team);
         rows.sort((a, b) => a.name.localeCompare(b.name));

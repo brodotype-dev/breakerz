@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
+import type { Database } from '@/lib/database.types';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const supabaseUrl =
@@ -27,7 +28,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Cookie-aware client — required by @supabase/ssr to refresh sessions
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+  const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

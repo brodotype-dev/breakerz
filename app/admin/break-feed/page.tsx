@@ -24,33 +24,6 @@ import PrepareGapButton from './PrepareGapButton';
 
 export const dynamic = 'force-dynamic';
 
-interface BreakRow {
-  id: string;
-  kind: 'steel_city' | 'fanatics_live';
-  title: string;
-  url: string | null;
-  sport: string | null;
-  break_date_label: string | null;
-  price: number | null;
-  spots_available: number | null;
-  breaker: string | null;
-  configuration: string | null;
-  matched_product_id: string | null;
-  match_reason: string | null;
-  last_seen_at: string;
-  products: { name: string; slug: string } | null;
-}
-
-interface SourceRow {
-  id: string;
-  kind: string;
-  identifier: string;
-  label: string | null;
-  is_active: boolean;
-  last_scraped_at: string | null;
-  last_error: string | null;
-}
-
 export default async function BreakFeedPage() {
   const [{ data: sources }, { data: breaks }, probes] = await Promise.all([
     supabaseAdmin
@@ -59,9 +32,11 @@ export default async function BreakFeedPage() {
       .order('kind'),
     supabaseAdmin
       .from('upcoming_breaks')
+      // One literal string, not a `+` concatenation: supabase-js parses the
+      // select at the type level, and a concatenation widens to `string`,
+      // which it cannot parse (every column then types as GenericStringError).
       .select(
-        'id, kind, title, url, sport, break_date_label, price, spots_available, breaker, ' +
-          'configuration, matched_product_id, match_reason, last_seen_at, products(name, slug)'
+        `id, kind, title, url, sport, break_date_label, price, spots_available, breaker, configuration, matched_product_id, match_reason, last_seen_at, products(name, slug)`
       )
       .is('disappeared_at', null)
       .order('last_seen_at', { ascending: false })
@@ -71,8 +46,8 @@ export default async function BreakFeedPage() {
     loadGapProbes(),
   ]);
 
-  const rows = (breaks ?? []) as unknown as BreakRow[];
-  const sourceRows = (sources ?? []) as SourceRow[];
+  const rows = breaks ?? [];
+  const sourceRows = sources ?? [];
 
   // Non-sports (Pokemon, Marvel, Star Wars, Disney, One Piece…) is a real and
   // sizeable slice of every breaker's board, but it is not a market we price.

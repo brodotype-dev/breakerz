@@ -41,6 +41,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { parseInsights, type ParsedUpdate, type ClaudeEffort } from '@/lib/insights-parser';
 import { MODELS, EFFORT } from '@/lib/models';
 import { gradeCase, type CaseVerdict } from '@/lib/evals/grading';
+import { fromJson } from '@/lib/json';
 
 // Grading lives in lib/evals/grading.ts so it can be tested without a
 // Supabase client — see the note at the top of that file.
@@ -109,14 +110,18 @@ export async function loadReplayCases(options: RunOptions = {}): Promise<ReplayC
     .from('pending_insights')
     .select('id, source_kind, status, source_text, parsed_updates, source_attachments, created_at')
     .in('status', statuses)
-    .in('source_kind', REPLAYABLE_KINDS as unknown as string[])
+    .in('source_kind', [...REPLAYABLE_KINDS])
     // Stable order (CLAUDE.md gotcha #14) and newest-first so a `limit` takes
     // the most recent cases rather than an arbitrary slice.
     .order('created_at', { ascending: false })
     .order('id', { ascending: true });
   if (error) throw error;
 
-  const rows = (data ?? []) as Array<{
+  const rows = (data ?? []).map((r) => ({
+    ...r,
+    parsed_updates: fromJson<ParsedUpdate[] | null>(r.parsed_updates),
+    source_attachments: fromJson<unknown[] | null>(r.source_attachments),
+  })) as Array<{
     id: string;
     source_kind: string;
     status: string;

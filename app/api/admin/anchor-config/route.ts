@@ -165,11 +165,15 @@ async function runPreview(productId: string, strategy: AnchorStrategy, patterns:
   // Phase 2: top-N over hydrated + a separate top-N over all pps (for fallback rendering when
   // there aren't 5 usefully-priceable hydrated rows). We over-fetch both to leave room for the
   // "variants exist but all aggregate to 0" carve-out below.
-  type Row = {
-    id: string;
-    player: { id: string; name: string } | { id: string; name: string }[] | null;
-    pricing_cache: { ev_mid: number } | { ev_mid: number }[] | null;
-  };
+  // One select, one inferred row shape, shared by both passes below — so the
+  // embed cardinality comes from the generated Relationships metadata rather
+  // than from a hand-written guess at it.
+  const topRowsBase = () =>
+    supabaseAdmin
+      .from('player_products')
+      .select('id, player:players(id, name), pricing_cache!inner(ev_mid)')
+      .eq('insert_only', false);
+  type Row = NonNullable<Awaited<ReturnType<typeof topRowsBase>>['data']>[number];
 
   let topRows: Row[] = [];
   if (hydratedPpIds.length > 0) {
@@ -178,14 +182,11 @@ async function runPreview(productId: string, strategy: AnchorStrategy, patterns:
     const collected: Row[] = [];
     for (let i = 0; i < hydratedPpIds.length; i += PP_CHUNK) {
       const slice = hydratedPpIds.slice(i, i + PP_CHUNK);
-      const { data } = await supabaseAdmin
-        .from('player_products')
-        .select('id, player:players(id, name), pricing_cache!inner(ev_mid)')
+      const { data } = await topRowsBase()
         .in('id', slice)
-        .eq('insert_only', false)
         .order('ev_mid', { ascending: false, foreignTable: 'pricing_cache' })
         .limit(20);
-      if (data) collected.push(...(data as unknown as Row[]));
+      if (data) collected.push(...data);
     }
     // We did per-chunk order+limit; re-sort the merged slice and take top 20 overall.
     collected.sort((a, b) => {
@@ -199,15 +200,12 @@ async function runPreview(productId: string, strategy: AnchorStrategy, patterns:
   // If we found no hydrated rows OR fewer than 5, top off with high-ev non-hydrated rows
   // so the panel still renders something instead of an empty preview.
   if (topRows.length < 5) {
-    const { data: extra } = await supabaseAdmin
-      .from('player_products')
-      .select('id, player:players(id, name), pricing_cache!inner(ev_mid)')
+    const { data: extra } = await topRowsBase()
       .eq('product_id', productId)
-      .eq('insert_only', false)
       .order('ev_mid', { ascending: false, foreignTable: 'pricing_cache' })
       .limit(20);
     const seen = new Set(topRows.map(r => r.id));
-    for (const r of (extra ?? []) as unknown as Row[]) {
+    for (const r of extra ?? []) {
       if (!seen.has(r.id)) topRows.push(r);
     }
   }
@@ -463,7 +461,7 @@ async function proposeAnchorConfig(body: ProposeBody) {
 
 function buildSystemPrompt(args: {
   productName: string;
-  productYear: number | null;
+  productYear: string | null;
   lifecycle: string | null;
   descriptorName: string;
   anchorConcepts: { name: string; example: string; description?: string }[];

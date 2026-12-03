@@ -25,18 +25,6 @@ export async function GET(
     return NextResponse.json({ error: 'Lookup failed' }, { status: 500 });
   }
 
-  type Row = {
-    insert_only: boolean | null;
-    products: {
-      id: string;
-      name: string;
-      year: string | null;
-      lifecycle_status: string | null;
-      is_active: boolean | null;
-      sports: { name: string } | null;
-    } | null;
-  };
-
   // Dedup by product id (a player can have >1 player_product in a product).
   const byId = new Map<string, {
     productId: string;
@@ -47,7 +35,7 @@ export async function GET(
     isActive: boolean;
     insertOnly: boolean;
   }>();
-  for (const r of (data as unknown as Row[]) ?? []) {
+  for (const r of data ?? []) {
     const p = r.products;
     if (!p) continue;
     const existing = byId.get(p.id);

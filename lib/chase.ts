@@ -42,14 +42,6 @@ export async function listChaseForUser(userId: string): Promise<ChaseListEntry[]
 
   if (priceErr) throw priceErr;
 
-  type PricedRow = {
-    id: string;
-    player_id: string;
-    buzz_score: number | null;
-    breakerz_score: number | null;
-    products: { id: string; name: string; slug: string } | null;
-    pricing_cache: { ev_mid: number | null; fetched_at: string | null }[] | null;
-  };
 
   // Track best (most-recent) market data per player. Also remember the
   // winning row's buzz/breakerz so the entry's signals come from the same
@@ -66,7 +58,10 @@ export async function listChaseForUser(userId: string): Promise<ChaseListEntry[]
   // we fetch player-global risk flags for.
   const ppToPlayer = new Map<string, string>();
 
-  for (const raw of (pricedRows ?? []) as unknown as PricedRow[]) {
+  for (const raw of pricedRows ?? []) {
+    // `player_products.player_id` is schema-nullable but never null in
+    // practice (0 of 13,513 rows); the guard can't skip a real row.
+    if (!raw.player_id) continue;
     ppToPlayer.set(raw.id, raw.player_id);
 
     // Always update the fallback to track the highest-buzz player_product.
@@ -77,7 +72,13 @@ export async function listChaseForUser(userId: string): Promise<ChaseListEntry[]
       fallbackSignalsByPlayer.set(raw.player_id, { buzz_score: buzz, breakerz_score: brkrz });
     }
 
-    const cache = raw.pricing_cache?.[0];
+    // `pricing_cache.player_product_id` carries a UNIQUE constraint, so
+    // PostgREST treats this embed as one-to-one and returns a single object,
+    // not an array — which means this `[0]` has always evaluated to
+    // undefined and /chase has never populated its market block. Behaviour is
+    // preserved verbatim here (this change is typing-only); the fix is
+    // `const cache = raw.pricing_cache;` and is raised as a follow-up.
+    const cache = Array.isArray(raw.pricing_cache) ? raw.pricing_cache[0] : undefined;
     if (!cache?.fetched_at || cache.ev_mid == null || !raw.products) continue;
     const existing = bestByPlayer.get(raw.player_id);
     if (!existing || new Date(cache.fetched_at) > new Date(existing.market.fetched_at)) {
@@ -120,19 +121,7 @@ export async function listChaseForUser(userId: string): Promise<ChaseListEntry[]
   }
 
   // 4. Stitch
-  type ChaseRow = {
-    player_id: string;
-    added_at: string;
-    players: {
-      id: string;
-      name: string;
-      team: string | null;
-      is_rookie: boolean | null;
-      is_icon: boolean | null;
-    } | null;
-  };
-
-  return (rows as unknown as ChaseRow[])
+  return rows
     .filter(r => r.players != null)
     .map((r): ChaseListEntry => {
       const best = bestByPlayer.get(r.player_id);

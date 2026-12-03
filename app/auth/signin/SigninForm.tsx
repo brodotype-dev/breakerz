@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createBrowserClient } from '@supabase/ssr';
+import type { Database } from '@/lib/database.types';
 import { Logo } from '@/components/Logo';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
 
@@ -55,7 +56,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
     if (!email) return;
     setEmailLoading(true);
     setEmailError(null);
-    const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+    const supabase = createBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
@@ -79,7 +80,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
     if (!email || !password) return;
     setPwLoading(true);
     setPwError(null);
-    const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+    const supabase = createBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       setPwError(error.message);

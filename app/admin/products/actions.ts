@@ -427,7 +427,26 @@ export async function bulkAddPlayers(
       const hobbySets = row.hobbySets ?? 1;
       const bdOnlySets = row.bdOnlySets ?? 0;
 
-      // Upsert player_product — match on player_id + product_id
+      // Upsert player_product — match on player_id + product_id.
+      //
+      // `total_sets` is NOT written here, and that is the fix for a real defect
+      // rather than a style change. The column is
+      //   total_sets integer GENERATED ALWAYS AS (hobby_sets + bd_only_sets) STORED
+      // in the initial schema, so Postgres rejects any non-DEFAULT value written
+      // to it (SQLSTATE 428C9). This upsert passed `hobby_sets + bd_only_sets`,
+      // which means it has been failing every time bulkAddPlayers ran since that
+      // schema landed — the error is logged and the loop `continue`s, so the
+      // symptom was "players silently not added" rather than a visible error.
+      // The generated Insert type says `total_sets?: never`, which is what
+      // surfaced it.
+      //
+      // Dropping the field cannot change stored data: the value being written was
+      // the generation expression itself, so Postgres computes exactly the same
+      // number. The only change is that the statement is now accepted.
+      // scripts/copy-prod-to-staging.mjs already carries
+      // `columnsExclude: ['total_sets']` for this table for the same reason, and
+      // the live checklist-import path never wrote the column at all, which is
+      // why that path works.
       const { error: ppErr } = await supabaseAdmin
         .from('player_products')
         .upsert(
@@ -436,7 +455,6 @@ export async function bulkAddPlayers(
             product_id: productId,
             hobby_sets: hobbySets,
             bd_only_sets: bdOnlySets,
-            total_sets: hobbySets + bdOnlySets,
             insert_only: row.insertOnly,
           },
           { onConflict: 'player_id,product_id' }

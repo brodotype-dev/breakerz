@@ -140,15 +140,13 @@ export async function getRecentToppsDocs(limit = 40): Promise<{
     .order('published_at', { ascending: false, nullsFirst: false })
     .limit(limit);
 
-  const rows: ToppsDocFeedRow[] = ((data ?? []) as unknown as Array<
-    Record<string, unknown> & { products: { name: string } | null }
-  >).map(r => ({
-    url: r.url as string,
-    doc_type: r.doc_type as string,
-    label: (r.label as string) ?? null,
-    launch_title: (r.launch_title as string) ?? null,
-    published_at: (r.published_at as string) ?? null,
-    matched_product_id: (r.matched_product_id as string) ?? null,
+  const rows: ToppsDocFeedRow[] = (data ?? []).map(r => ({
+    url: r.url,
+    doc_type: r.doc_type,
+    label: r.label,
+    launch_title: r.launch_title,
+    published_at: r.published_at,
+    matched_product_id: r.matched_product_id,
     product_name: r.products?.name ?? null,
   }));
 

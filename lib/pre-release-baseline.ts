@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { computeFallbackBaseEV } from '@/lib/pre-release-base-ev';
+import { requiredEmbed } from '@/lib/types';
 
 // Pre-release pricing Phase 1 — synthesize a baseline EV per player for a
 // pre-release product from last cycle + our read. See
@@ -52,13 +53,7 @@ export async function computePreReleaseBaselines(productId: string): Promise<Bas
     .from('player_products')
     .select('id, player_id, player:players(name, team, is_rookie, prospect_rank)')
     .eq('product_id', productId);
-  // PostgREST types the to-one embed as an array; at runtime it's a single
-  // object. Cast through unknown and read player as a single row.
-  const roster = (rosterRaw ?? []) as unknown as Array<{
-    id: string;
-    player_id: string;
-    player: { name: string | null; team: string | null; is_rookie: boolean | null; prospect_rank: number | null } | null;
-  }>;
+  const roster = rosterRaw ?? [];
   if (roster.length === 0) return { ...empty, previousProductLinked: !!product.previous_product_id };
 
   // Previous-cycle EV, keyed by player_id.
@@ -68,7 +63,7 @@ export async function computePreReleaseBaselines(productId: string): Promise<Bas
       .from('player_products')
       .select('id, player_id')
       .eq('product_id', product.previous_product_id);
-    const ppToPlayer = new Map<string, string>((prevPps ?? []).map(p => [p.id as string, p.player_id as string]));
+    const ppToPlayer = new Map<string, string>((prevPps ?? []).flatMap(p => (p.player_id ? [[p.id, p.player_id] as const] : [])));
     const prevIds = [...ppToPlayer.keys()];
     for (let i = 0; i < prevIds.length; i += IN_CHUNK) {
       const slice = prevIds.slice(i, i + IN_CHUNK);
@@ -77,7 +72,7 @@ export async function computePreReleaseBaselines(productId: string): Promise<Bas
         .select('player_product_id, ev_mid')
         .in('player_product_id', slice);
       for (const pc of pcs ?? []) {
-        const pid = ppToPlayer.get(pc.player_product_id as string);
+        const pid = pc.player_product_id ? ppToPlayer.get(pc.player_product_id) : undefined;
         const ev = pc.ev_mid == null ? null : Number(pc.ev_mid);
         if (pid && ev != null && ev > 0) prevEvByPlayer.set(pid, ev);
       }
@@ -95,7 +90,7 @@ export async function computePreReleaseBaselines(productId: string): Promise<Bas
       .in('player_product_id', slice);
     for (const s of snaps ?? []) {
       const v = s.raw_avg_90d == null ? null : Number(s.raw_avg_90d);
-      if (v != null && v > 0) rawByPp.set(s.player_product_id as string, v);
+      if (v != null && v > 0 && s.player_product_id) rawByPp.set(s.player_product_id, v);
     }
   }
 
@@ -109,7 +104,7 @@ export async function computePreReleaseBaselines(productId: string): Promise<Bas
       baseline = computeFallbackBaseEV({ isRookie: true, prospectRank: p?.prospect_rank, productLine: product.product_line });
       source = 'rookie_floor';
     } else {
-      const prev = prevEvByPlayer.get(r.player_id);
+      const prev = prevEvByPlayer.get(requiredEmbed(r.player_id));
       const raw = rawByPp.get(r.id);
       if (prev != null) { baseline = prev; source = 'previous_product'; }
       else if (raw != null) { baseline = raw; source = 'raw_comp'; }
@@ -118,7 +113,7 @@ export async function computePreReleaseBaselines(productId: string): Promise<Bas
 
     return {
       playerProductId: r.id,
-      playerId: r.player_id,
+      playerId: requiredEmbed(r.player_id),
       name: p?.name ?? '',
       team: p?.team ?? '',
       isRookie,

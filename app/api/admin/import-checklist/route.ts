@@ -10,6 +10,7 @@ import {
   type SectionInput,
 } from '@/lib/checklist-aggregates';
 import { resolvePrintRun } from '@/lib/card-knowledge/print-run';
+import { requiredEmbed } from '@/lib/types';
 
 // Larger jumbo checklists (Panini Prizm Football: 32k+ cards across all
 // sections + parallels) exceed Vercel's 4.5 MB Function ingress in a single
@@ -110,16 +111,14 @@ export async function POST(req: NextRequest) {
     const { data, error } = await supabaseAdmin
       .from('players')
       .select('name, player_products(count)')
-      .eq('sport_id', product.sport_id);
+      .eq('sport_id', requiredEmbed(product.sport_id));
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     for (const r of data ?? []) {
-      const name = r.name as string;
+      const name = r.name;
       const k = nameKey(name);
       if (!k) continue;
       // PostgREST returns an aggregate embed as [{ count: n }].
-      const embed = (r as unknown as { player_products?: Array<{ count?: number }> })
-        .player_products;
-      const uses = Number(embed?.[0]?.count ?? 0);
+      const uses = Number(r.player_products?.[0]?.count ?? 0);
       const held = canonicalByKey.get(k);
       // Most-used wins; ties fall to the lexicographically smaller name purely
       // so the choice is deterministic across runs.
@@ -218,8 +217,13 @@ export async function POST(req: NextRequest) {
 
   if (ppErr) return NextResponse.json({ error: ppErr.message }, { status: 500 });
 
+  // player_id is schema-nullable but is the upsert conflict target, so every
+  // returned row has one. Filtered rather than asserted so a null row would be
+  // skipped instead of keying the map on null.
   const playerIdToPPId = new Map<string, string>(
-    (upsertedPPs ?? []).map(pp => [pp.player_id, pp.id])
+    (upsertedPPs ?? [])
+      .filter((pp): pp is { id: string; player_id: string } => pp.player_id != null)
+      .map(pp => [pp.player_id, pp.id])
   );
   const playerProductsCreated = upsertedPPs?.length ?? 0;
 
@@ -343,9 +347,7 @@ export async function POST(req: NextRequest) {
         if (readErr) return NextResponse.json({ error: readErr.message }, { status: 500 });
         if (!existing || existing.length === 0) break;
         for (const r of existing) {
-          existingKeys.add(
-            keyOf(r as unknown as Parameters<typeof keyOf>[0]),
-          );
+          existingKeys.add(keyOf(r));
         }
         if (existing.length < PAGE) break;
       }

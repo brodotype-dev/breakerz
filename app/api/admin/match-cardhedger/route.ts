@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
   if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
 
   const productName = product.name ?? '';
-  const sportName = ((product as unknown as { sport: { name?: string } | null }).sport)?.name;
+  const sportName = product.sport?.name;
   const descriptor = getManufacturerDescriptor(productName);
   console.log(
     `[match-cardhedger] product="${productName}" descriptor="${descriptor.id}" offset=${offset}`,
@@ -108,15 +108,12 @@ export async function POST(req: NextRequest) {
   }
 
   const ppPlayerMap = new Map(
-    (variants as unknown as Array<{
-      player_product_id: string;
-      player_products: { player: { name: string } | null } | null;
-    }>).map(v => [v.player_product_id, v.player_products?.player?.name ?? '']),
+    variants.map(v => [v.player_product_id, v.player_products?.player?.name ?? '']),
   );
 
   // ── Bootstrap the catalog index ──────────────────────────────────────────────
   // Resolve ch_set_name (search if not set), then load cache (refresh if empty).
-  let chSetName = product.ch_set_name as string | null;
+  let chSetName: string | null = product.ch_set_name;
   if (!chSetName) {
     const yearMatch = productName.match(/^(\d{4})/);
     const year = yearMatch?.[1] ?? '';

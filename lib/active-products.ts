@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from '@/lib/supabase';
 import { ACTIVE_PRODUCTS_TAG } from '@/lib/cache-tags';
 import type { Product, Sport } from '@/lib/types';
+import { toProduct } from '@/lib/types';
 import type { ProductSignal } from '@/app/(consumer)/ActiveProductsBrowser';
 
 /**
@@ -46,7 +47,14 @@ export async function getActiveProductsUncached(): Promise<{
       .order('observed_at', { ascending: false }),
   ]);
 
-  const products = productsRes.data ?? [];
+  const products = (productsRes.data ?? []).map((r) => ({
+    ...toProduct(r),
+    // `sport:sports(*)` is a many-to-one embed, so it arrives as one object —
+    // which the Database generic now infers correctly. It types as `Sport | null`
+    // because `products.sport_id` is schema-nullable; it is never null in
+    // practice (0 of 38 products), the same gap `toProduct` records.
+    sport: r.sport as Sport,
+  }));
 
   const breakCounts: Record<string, number> = {};
   for (const row of breaksRes.data ?? []) {

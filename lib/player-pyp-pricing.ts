@@ -87,7 +87,8 @@ export interface PlayerPypTable {
 const MIN_ODDS_COVERAGE = 0.30;
 
 export interface VariantOddsRow {
-  hobby_odds: number | null;
+  // TEXT in the schema — see the note at the division below.
+  hobby_odds: string | null;
 }
 
 /**
@@ -118,7 +119,15 @@ export function computePlayerPyp(
     const variants = variantsByPlayerProductId.get(p.id) ?? [];
     let r = 0;
     for (const v of variants) {
-      if (v.hobby_odds != null && v.hobby_odds > 0) r += 1 / v.hobby_odds;
+      // `player_product_variants.hobby_odds` is a TEXT column (as is
+      // breaker_odds; jumbo_odds is numeric), so these arrive as strings. The
+      // division relied on JS coercing them; the explicit Number() is exactly
+      // equivalent (both paths run ToNumber, including '' -> 0 and a
+      // non-numeric string -> NaN, which the `> 0` guard then rejects, so a
+      // malformed value is dropped from the sum rather than poisoning it).
+      // The column's type is raised separately.
+      const odds = v.hobby_odds == null ? null : Number(v.hobby_odds);
+      if (odds != null && odds > 0) r += 1 / odds;
     }
     playerPullRates.set(p.id, r);
     totalPullRatePerBox += r;
