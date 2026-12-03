@@ -80,8 +80,8 @@ Verified: `tsc --noEmit` clean, `next build --webpack` clean, the focus ring
 confirmed on a real Tab press (`:focus-visible` true, 3px `--accent-key`/40 —
 programmatic `.focus()` does not trigger it, so this had to be tested with an
 actual keypress), and `/subscribe`, `/my-breaks` and `/onboarding` rendered.
-A Button specimen covering every variant and size lives in the scratch
-`/ui-preview` route.
+A Button specimen covering every variant and size was checked in a
+scratch `/ui-preview` route, since deleted.
 
 ---
 
