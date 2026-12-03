@@ -3,6 +3,7 @@ import { refreshBreakFeed } from '@/lib/break-feed';
 import { refreshBreakerAsks } from '@/lib/breaker-asks';
 import { notifyActionableGaps } from '@/lib/break-feed-notify';
 import { refreshGapProbes } from '@/lib/break-feed-probe';
+import { refreshToppsLaunchDocs } from '@/lib/topps-launches';
 import { recordCronRun, recordCronStart } from '@/lib/cron-log';
 
 export const dynamic = 'force-dynamic';
@@ -64,6 +65,19 @@ export async function GET(req: Request) {
       gapProbes = { error: err instanceof Error ? err.message : 'gap probe failed' };
     }
 
+    // Topps' own odds + checklist PDFs, off launches.topps.com. One ~2MB GET
+    // of a Gatsby page-data JSON -- no Firecrawl, no LLM, no key. Feeds both
+    // the onboarding queue (odds/checklists for gaps) and the staleness flag
+    // (Topps republished a checklist for a product we already carry).
+    //
+    // Own try/catch, same reasoning as the probe leg above.
+    let toppsDocs: Awaited<ReturnType<typeof refreshToppsLaunchDocs>> | { error: string };
+    try {
+      toppsDocs = await refreshToppsLaunchDocs();
+    } catch (err) {
+      toppsDocs = { error: err instanceof Error ? err.message : 'topps launch ingest failed' };
+    }
+
     // Then tell someone, if a gap just became onboardable. Deliberately after
     // the refresh and in its own try: a notification failure must never make a
     // successful feed pull look like a failed one, and the feed data is the
@@ -82,10 +96,10 @@ export async function GET(req: Request) {
       ok: summary.rowsUpserted,
       errors: summary.errors.length,
       skipped: summary.nonSportsSkipped,
-      details: { summary, notify, breakerAsks, gapProbes },
+      details: { summary, notify, breakerAsks, gapProbes, toppsDocs },
     });
 
-    return NextResponse.json({ ...summary, notify, breakerAsks, gapProbes });
+    return NextResponse.json({ ...summary, notify, breakerAsks, gapProbes, toppsDocs });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Break feed refresh failed';
     await recordCronRun({

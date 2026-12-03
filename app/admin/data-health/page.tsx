@@ -3,6 +3,8 @@ import { getCHCoverageForActiveProducts, getRecentCHAdditions, type CHCoverageRo
 import { AlertTriangle, CheckCircle2, Database, ExternalLink } from 'lucide-react';
 import ProbeCHButton from './ProbeCHButton';
 import CHAdditionsPanel from './CHAdditionsPanel';
+import ToppsLaunchPanel from './ToppsLaunchPanel';
+import { findStaleChecklists, getRecentToppsDocs, countUncheckableChecklists } from '@/lib/topps-launches';
 
 // CardHedger data-health dashboard. One row per active product, surfacing
 // the kind of signals that would have caught the 2026-05-20 ch_price_cache
@@ -22,9 +24,17 @@ import CHAdditionsPanel from './CHAdditionsPanel';
 export const dynamic = 'force-dynamic';
 
 export default async function DataHealthPage() {
-  const [rows, additions] = await Promise.all([
+  const [rows, additions, staleChecklists, toppsDocs, uncheckable] = await Promise.all([
     getCHCoverageForActiveProducts(),
     getRecentCHAdditions(14),
+    // Both fail soft: launches.topps.com is an unaffiliated third party, and a
+    // bad pull must degrade one panel rather than take down data health.
+    findStaleChecklists().catch(() => []),
+    getRecentToppsDocs(40).catch(() => ({
+      rows: [],
+      totals: { docs: 0, odds: 0, checklists: 0, matched: 0 },
+    })),
+    countUncheckableChecklists().catch(() => 0),
   ]);
 
   return (
@@ -94,6 +104,15 @@ export default async function DataHealthPage() {
       <Legend />
 
       <CHAdditionsPanel data={additions} />
+
+      {/* Topps' own odds + checklist PDFs: the staleness flag plus the feed.
+          Same loop as CH additions above — source changes, we go look. */}
+      <ToppsLaunchPanel
+        stale={staleChecklists}
+        recent={toppsDocs.rows}
+        totals={toppsDocs.totals}
+        uncheckable={uncheckable}
+      />
     </div>
   );
 }

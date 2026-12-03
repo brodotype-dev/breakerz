@@ -5,7 +5,71 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-02 (latest) — Break Feed knows if a gap is onboardable before you click Prepare
+## 2026-12-03 (latest) — Topps publishes its own odds and checklists; we now watch for them
+
+Brody found a Topps odds PDF on their Shopify CDN. Odds are the one engine
+input we cannot derive and have always hand-imported, so the question was
+whether it could be watched. It can — but not the CDN.
+
+**The CDN is a dead end.** `cdn.shopify.com` is not listable and the filenames
+cannot be constructed: `2024ToppsChromeFormula1Odds.pdf`,
+`2025-26_Topps_Chrome_Updates_Basketball_odds.pdf` (lowercase), `…Odds_1.pdf`,
+`…Odds_0f7d64ee-…-473e2c.pdf` (UUID). The links must be discovered.
+
+**`launches.topps.com` is the watchable source.** It is an EQL storefront on
+Gatsby with `robots.txt: Allow: /`, and Gatsby serves its page data as static
+JSON. One ~2 MB GET returns **319 launches and 152 PDFs — 64 odds, 86
+checklists** — with no Firecrawl, no JS rendering, no LLM and no API key.
+
+Three measurements shaped it:
+
+1. **Classify by link text, never filename.** `Cheklist_chrome_black.pdf` is a
+   typo'd checklist, `Premier_League_Royalty_Odd_Sheet.pdf` says "Odd Sheet",
+   and 12 docs are Sanity content hashes with no name at all — unclassifiable
+   any other way. The page labels every link ("Download odds"/"Download
+   checklist"), so that is what decides.
+2. **`?v=` is the publish timestamp**, verified against filenames carrying
+   their own date (`v=1790610132` → `2026-09-28`). Staleness therefore reads
+   the source's clock, not ours — no first-ingest stampede, and a republish
+   bumps it by itself.
+3. **A label is a caption, not a sentence.** Body copy before a bare URL
+   ("…collectible as the Merc with a Mouth himself.") was being used as the
+   label; prose containing "odds" would have mislabelled a checklist. Labels
+   are now capped at 40 chars and rejected on sentence punctuation.
+
+**Staleness flag:** `topps_stale_checklists()` surfaces products whose variant
+set predates Topps' newest checklist. Explicitly a prompt to check, not proof
+of a defect — Topps republishes for corrections, additions and formatting alike
+and says which nowhere — and the proxy
+(`max(player_product_variants.created_at)`) is conservative, since a re-hydrate
+bumps it without a new checklist. Currently 0 flagged across 10 matched
+products, verified as genuinely "ours is newer" rather than a broken query.
+
+**Rejected:** HTTP `Last-Modified` as a publish-date fallback for the three
+hosts without `?v=`. contentstack returns the CDN cache time (today's date for
+a checklist published weeks earlier) and www.topps.com 403s a HEAD. Those
+checklists are reported as uncheckable with a visible count instead of guessed
+at — a wrong date manufactures the exact false alarm this must not raise.
+
+**Honest limits**, all in the doc: EQL only lists products Topps ran a drop
+for, so the Cosmic Chrome Baseball sheet that started this is *not* in the
+index; odds are never auto-applied to the engine (`hobbyEVPerBox = Σ(variantEV
+× 1/hobby_odds)` is the money path that produced the Austin Reaves blowup).
+
+Runs as a leg on the 09:00 UTC break-feed cron; surfaced as **Topps odds &
+checklists** on `/admin/data-health`, beside the CardHedger additions feed —
+same loop, different source. Tests: `scripts/verify-topps-launch-parse.ts`.
+
+Files: [lib/topps-launch-parse.ts](lib/topps-launch-parse.ts),
+[lib/topps-launches.ts](lib/topps-launches.ts),
+[app/admin/data-health/ToppsLaunchPanel.tsx](app/admin/data-health/ToppsLaunchPanel.tsx),
+migrations `20261203010000_topps_launch_docs.sql` +
+`20261203020000_topps_stale_checklists_fn.sql`.
+Docs: [docs/topps-launches.md](docs/topps-launches.md).
+
+---
+
+## 2026-12-02 — Break Feed knows if a gap is onboardable before you click Prepare
 
 The gap list told us what the market is breaking that we can't price. It did
 not say whether we *could* — the only way to find out was to click **Prepare**
