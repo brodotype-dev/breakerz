@@ -5,6 +5,28 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-02 (later) — Prompts & Evals: the judgement calls become measurements
+
+New `/admin/evals` surface plus a replay eval for the `/insight` parser. Closes the `## No evals` section of [docs/prompts.md](docs/prompts.md) and the admission in [lib/models.ts](lib/models.ts) that the model and EFFORT choices are "judgement calls, not measurements". Doc: [docs/prompt-evals.md](docs/prompt-evals.md).
+
+**The dataset already existed, which is why this was cheap.** `pending_insights` has stored `source_text` → `parsed_updates` → human verdict on every Discord capture since 2026-04-30: an input, an output and a **label** per row, 63 rows of it, unused. That is the asset a hosted prompt tool spends months helping you accumulate. It is also why Langfuse was the wrong buy — its headline feature is prompt versioning, which git already does better here (prompts live in `lib/insights-parser.ts`, reviewed in PRs, one rollback knob in `lib/models.ts`). What was missing was somewhere for measurements to live.
+
+**42 rows are replayable, and the UI shows what is not.** Image-backed rows cannot be replayed — `source_attachments` holds Discord CDN URLs that expire in ~24h, so the input is gone — and `tracked_source_scrape` rows cannot either, because `source_text` is a URL whose live content has since changed, so re-scraping would grade the parser against different input than the human saw. Both are dropped by the loader rather than scored against stale input, and both are listed on the page with the reason: a pass rate over 42 cases means something different if you do not know 16 more rows exist and are uncoverable.
+
+**Grading entity resolution, not prose.** Note wording, `confidence` and update order drift on every run and are deliberately **not** compared — grading them is how a pass rate becomes noise. What is compared is the set of `(kind, target id)` pairs, because that is where every real incident lived: Wemby resolving to Cooper Flagg (roster capped at 5,000 rows, #140), Russell Wilson resolving to Sam Darnold (Haiku substitution), Dylan Harper resolving to the card code `3D-37` (#113). None of those is visible in a prose score; all three are a **changed target**, so `mismatch` is its own verdict and sorts first.
+
+**Rejected cases invert, or the negative set would inflate the score.** A `discarded` row is a negative label — the human threw that output away — so reproducing it is the bad outcome. On those 17 rows `match` means *still broken* and `drift` means *fixed*. Scoring them the same way as the 25 approved rows would have quietly reported a 40% free pass rate.
+
+**Built for a specific open question.** `lib/models.ts` says of Haiku 5.5: "we have never tested Haiku under correct conditions. Worth a side-by-side before switching; don't flip it blind." Haiku 5.5 is **20× cheaper on input** ($0.10 vs $2.00/MTok) and aimed at extraction, and the structural fix for the original Haiku incident (scoping the roster to active-product players, #140) landed *after* Haiku was abandoned — so the evidence against it no longer applies. `parseInsights` now takes `modelOverride` / `effortOverride` (production call sites pass neither) and a run records the pair actually used, so the comparison is one button twice. Same for `EFFORT`, pinned at `low` everywhere on judgement alone.
+
+**Two things that were already on every API reply and being discarded:** `message.usage` input/output tokens, now carried on `ParseResult.debug` and totalled per run with a real cost figure off published rates.
+
+**`grading.ts` is split from the runner** because `insight-replay.ts` builds a Supabase client at module scope, which made the grader unimportable from a test — the "pure functions, no database" claim was false until it was its own file. Caught by the test failing to even load. Same reason `lib/observation-ranking.ts` exists. 18 cases in [scripts/verify-eval-grading.ts](scripts/verify-eval-grading.ts) (`npm run verify:evals`), covering the ignored fields, the wrong-player class, and the rejected-case inversion.
+
+**Known limits, stated on the page:** 1 of 9 prompts is covered. The run is serial inside a 300s cap, so the full 42 cases will not finish in one invocation — `limit` exists for that as much as for cost, and the UI defaults to 5. And this measures prompts **on demand**; it does not record what production actually did. Per-call logging remains the other half of the original gap.
+
+---
+
 ## 2026-12-02 (latest) — The 1/1 filter that never excluded a 1/1
 
 `lib/pricing-refresh.ts` drops variants with `print_run <= 1` from a player's

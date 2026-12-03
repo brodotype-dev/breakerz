@@ -12,6 +12,7 @@
     "verify:names": "tsx scripts/verify-name-guards.ts",
     "verify:asks": "tsx scripts/verify-breaker-asks.ts",
     "verify:clustering": "tsx scripts/verify-delta-clustering.ts",
+    "verify:evals": "tsx scripts/verify-eval-grading.ts",
     "verify:titles": "tsx scripts/verify-break-title-match.ts",
     "verify:setchecklists": "tsx scripts/verify-setchecklists-parser.ts",
     "verify:player-gate": "tsx scripts/verify-player-gate.ts",
