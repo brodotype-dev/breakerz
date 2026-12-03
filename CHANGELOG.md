@@ -5,7 +5,28 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Topps publishes its own odds and checklists; we now watch for them
+## 2026-12-03 (latest) — `npm run verify:*` actually runs
+
+All nine `verify:*` scripts in `package.json` invoke `tsx`, but `tsx` was in
+neither `dependencies` nor `devDependencies` and so was never in
+`node_modules/.bin` — every one of them failed with
+`sh: tsx: command not found`. They only ever worked when invoked as
+`npx tsx scripts/…`, which is how CLAUDE.md documented the invariant harness,
+so the breakage stayed invisible: the documented path silently downloaded tsx
+on each run while the scripts the repo advertises were dead.
+
+`tsx` is now pinned at `4.23.15` in `devDependencies`. The lockfile gains only
+tsx, esbuild and esbuild's per-platform binaries — no existing dependency
+moved. CLAUDE.md's Data Management Rules now point at `npm run verify:data`.
+
+Verified: all nine resolve tsx. Eight pass offline
+(`names` 80 cases, `asks`, `clustering`, `titles` 23/23, `setchecklists`,
+`player-gate` 23 pairs, `print-run`, `topps-launch-parse`); `verify:data`
+reaches its own env check and exits 2 without `.env.local`, as designed.
+
+---
+
+## 2026-12-03 — Topps publishes its own odds and checklists; we now watch for them
 
 Brody found a Topps odds PDF on their Shopify CDN. Odds are the one engine
 input we cannot derive and have always hand-imported, so the question was
