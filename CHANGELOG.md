@@ -5,6 +5,38 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-02 — ESLint backlog cleared to zero errors, and lint now gates CI
+
+`npm run lint` reported **90 problems (53 errors, 37 warnings)**, none of them new — all pre-existing on main. Now **0 errors, 18 warnings**, with `tsc --noEmit` clean throughout and the nine offline `verify:*` scripts still passing. No behavior change anywhere.
+
+**The root cause is the interesting part.** There was no `.github/workflows/` directory at all, so nothing in CI ran lint — and as of **Next 16 there is no build-time ESLint either**: the `eslint` / `ignoreDuringBuilds` config plumbing was removed from Next outright (verified absent from `next@16.1.6`'s dist). So the Vercel build never linted, and PR checks stayed green with 53 errors outstanding. Clearing the list without gating it would just let it refill, so this ships `.github/workflows/lint.yml` alongside the fixes.
+
+The gate is **lint-only and errors-only**. Lint-only because `next build` still typechecks — the `typescript.ignoreBuildErrors` escape hatch exists and is not set in `next.config.ts` — so Vercel already gates `tsc`. Errors-only because the 18 remaining warnings are deliberate patterns, and failing on them would force churn in correct code.
+
+**By rule group:**
+
+| Rule | Count | How |
+|---|---|---|
+| `@typescript-eslint/no-explicit-any` | 29 | real types |
+| `react/no-unescaped-entities` | 14 | `&apos;` / `&quot;` |
+| `react-hooks/set-state-in-effect` | 5 | narrow disables |
+| `prefer-const` | 2 | `--fix` |
+| `react-hooks/purity` | 1 | narrow disable |
+| `react/no-deprecated` | 1 | ignore generated bundle |
+| `@next/next/no-assign-module-variable` | 1 | ignore generated bundle |
+
+**One finding worth keeping.** 23 of the 29 `any`s were the same bug-shaped thing: without generated Database types, supabase-js infers an embedded relation's cardinality **from the select string alone**, and since the string carries none (`product:products(name)`), it always infers an **array** — while PostgREST returns a **single object** for a many-to-one embed. Every `(row.player as any)?.name` in the codebase was papering over that one mismatch. Each is now a named row type recording the runtime shape, cast once at the query boundary through `unknown` (the inferred type is genuinely wrong, so a direct cast is rejected). `lib/analysis.ts` reuses the existing `Product` type from `lib/types.ts`, which already modelled `sport?: Sport` correctly. The generated-types-from-Supabase route would remove the whole class of these and is the real fix; it was out of scope here.
+
+**The two non-`any` errors were not source code.** `docs/design/2026-09-15-ux-rethink-handoff/support.js` is a generated vendor bundle whose own first line reads `GENERATED from dc-runtime/src/*.ts — do not edit`; it is loaded only by the `.dc.html` design prototypes via `<script src>` and no app code imports it. Linting a build artifact we cannot edit (any fix reverts on the next rebuild) is the same category as the existing `.next/**` / `build/**` ignores, so it joined them in `globalIgnores`. That cleared 2 errors and 8 warnings at once.
+
+**Six `eslint-disable-next-line` added, each with a reason, no rule disabled project-wide.** Five are `react-hooks/set-state-in-effect` on hydration guards and fetch-on-prop-change loading flags — the rule's suggested rewrite (`useSyncExternalStore`, Suspense, or a data library) would be a behavior change, and reading `localStorage` during SSR is impossible, so the one post-mount render is the design. The sixth is `react-hooks/purity` on `CronStatusPanel`, a **false positive**: that file is a Server Component (imports `supabaseAdmin`, no `'use client'`, no hooks) rendering once per request, where "how long since the last successful cron run" is necessarily `Date.now()`-relative.
+
+**Warnings: 23 → 18.** Cleared four unused imports and two provably-dead locals (`ppIds`, whose own neighbouring comment explains the query stopped needing it; `grade`, where `certInfo` reads `psaCert.CardGrade` directly). The rest are left deliberately — `_days`, the parser column indices kept as format documentation, the intentional `now` dependency on the countdown memo, and the `<img>` for external team-logo CDNs.
+
+**Noted, deliberately not fixed** (behavior changes don't belong in a lint PR): `namesFolded` in the checklist importer is incremented but never read, so a fold count is computed and silently dropped — a lost diagnostic, not a bug. The stale comment in `AnalysisClient.tsx` claims a `Signal` import serves "state setters that only touch the signal field"; those setters moved to shared modules, so the import is genuinely unused and the comment outlived it. Three `as any[]` casts in `lib/insights-parser.ts` are the same embed-array pattern but already carry pre-existing disables, so they were left alone.
+
+---
+
 ## 2026-12-03 — `supabase db push` has never worked on this project; gotcha #4 said it did
 
 Doc-only. Gotcha #4 documented `supabase db push` as the migration flow and `migration repair --status reverted` as the fix when it complains. Both are wrong here, and the second is actively dangerous. Found by running the documented command and having it fail.
