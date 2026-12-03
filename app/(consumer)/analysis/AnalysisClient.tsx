@@ -205,9 +205,8 @@ export default function AnalysisClient() {
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--terminal-border)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-6 py-8 max-w-7xl mx-auto">
           <div className="mb-5">
             <BetaBanner surface="analysis" />
@@ -225,7 +224,10 @@ export default function AnalysisClient() {
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-4xl font-bold" style={{ background: 'linear-gradient(135deg, var(--text-primary) 0%, var(--accent-blue) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                {/* Was gradient-clipped text, ink fading into the accent. A
+                    gradient fill on the product's own name, and the one place
+                    in the app where a heading was not a flat colour. */}
+                <h1 className="t-page-title">
                   BreakIQ Insights
                 </h1>
                 <Sparkles className="w-6 h-6 animate-pulse" style={{ color: 'var(--badge-icon)' }} />

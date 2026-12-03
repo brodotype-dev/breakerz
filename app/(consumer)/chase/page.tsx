@@ -105,7 +105,7 @@ export default function ChasePage() {
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--terminal-border)' }}
       >
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto flex items-center gap-3">
           <div

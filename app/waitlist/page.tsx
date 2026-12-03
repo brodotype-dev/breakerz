@@ -133,15 +133,8 @@ export default function WaitlistPage() {
   return (
     <div
       className="min-h-screen relative overflow-hidden"
-      style={{ backgroundColor: 'var(--terminal-bg)', background: 'var(--gradient-hero)' }}
+      style={{ backgroundColor: 'var(--bg)' }}
     >
-      {/* Background effects */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)',
-          backgroundSize: '40px 40px',
-        }} />
-
       {/* Hero: two-column layout (vertically centered) */}
       <div className="relative min-h-screen flex items-center px-6 pt-16 pb-12 max-w-6xl mx-auto">
         <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
@@ -173,19 +166,19 @@ export default function WaitlistPage() {
               {([
                 {
                   icon: Zap,
-                  gradient: 'var(--gradient-blue)',
+                  gradient: 'var(--accent-key)',
                   title: 'BreakIQ Insights',
                   body: 'Research any break before you buy in. Our take + comps + risk flags — you make the call.',
                 },
                 {
                   icon: TrendingUp,
-                  gradient: 'var(--gradient-green)',
+                  gradient: 'var(--buy)',
                   title: 'Live Slot Pricing',
                   body: 'Odds-weighted EV per player, adjusted for buzz and market signals.',
                 },
                 {
                   icon: 'slab',
-                  gradient: 'var(--gradient-orange)',
+                  gradient: 'var(--hold)',
                   title: 'Slab Analysis',
                   body: 'Upload a cert image and get instant market value and comp sales for graded cards.',
                 },
@@ -219,7 +212,7 @@ export default function WaitlistPage() {
               className="rounded-xl overflow-hidden"
               style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
             >
-              <div className="h-1" style={{ background: 'var(--gradient-blue)' }} />
+              <div className="h-1" style={{ background: 'var(--accent-key)' }} />
               <div className="p-8 space-y-6">
                 <Suspense fallback={null}>
                   <AuthBounceBanner />
@@ -284,7 +277,7 @@ export default function WaitlistPage() {
                     type="submit"
                     disabled={state === 'loading'}
                     className="w-full rounded-lg px-4 py-2.5 text-sm font-bold text-white flex items-center justify-center gap-2 transition-all disabled:opacity-50 hover:opacity-90"
-                    style={{ background: 'var(--gradient-blue)' }}
+                    style={{ background: 'var(--accent-key)' }}
                   >
                     {state === 'loading' ? 'Submitting…' : (
                       <>Request access <ChevronRight className="w-4 h-4" /></>
@@ -371,7 +364,7 @@ export default function WaitlistPage() {
               }}
             >
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest"
-                style={{ background: 'var(--gradient-blue)', color: 'white' }}>
+                style={{ background: 'var(--accent-key)', color: 'white' }}>
                 Most Popular
               </div>
               <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-blue)' }}>

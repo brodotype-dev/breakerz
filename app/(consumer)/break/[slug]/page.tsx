@@ -100,21 +100,18 @@ export default async function BreakPage({ params }: PageProps) {
 
 function BreakHero({ product }: { product: ProductWithSport }) {
   const sportName = product.sport?.name ?? '';
-  const { primary, gradient } = getSportStyle(sportName);
+  const { gradient } = getSportStyle(sportName);
 
   return (
+    /* The sport gradient stays — Brody's call, 2026-09-27, and it is a single
+       hue stepping to a deeper shade of itself rather than a cross-hue ramp.
+       See lib/sport-style.ts. What came off is what sat ON TOP of it: a white
+       dot grid at 5% and a 320px blurred radial glow at 25%. "No shadows
+       anywhere in the system" and "glow shadows: remove entirely" are the
+       handoff's words, and a blurred colour blob is a glow whether it is
+       spelled box-shadow or a div. The hue already identifies the sport; the
+       glow only decorated it. */
     <div className="relative overflow-hidden border-b" style={{ background: gradient, borderColor: 'var(--terminal-border)' }}>
-      {/* Dot pattern */}
-      <div
-        className="absolute inset-0 opacity-5"
-        style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '32px 32px' }}
-      />
-      {/* Glow */}
-      <div
-        className="absolute top-0 right-0 w-80 h-80 blur-3xl opacity-25"
-        style={{ background: `radial-gradient(circle, ${primary} 0%, transparent 70%)` }}
-      />
-
       <div className="relative px-4 sm:px-6 py-4 sm:py-6">
         {/* Back nav */}
         <Link

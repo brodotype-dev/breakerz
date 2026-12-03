@@ -157,9 +157,8 @@ export default function PlayerProfilePage() {
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--terminal-border)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto">
           <Link href="/chase" className="focus-ring mb-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-ink2 hover:text-ink">
             <ArrowLeft className="w-3.5 h-3.5" /> Chase

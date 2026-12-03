@@ -160,7 +160,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
               onClick={sendMagicLink}
               disabled={emailLoading || !email}
               className="w-full px-4 py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{ background: 'var(--gradient-blue)' }}
+              style={{ background: 'var(--accent-key)' }}
             >
               {emailLoading ? 'Sending link…' : 'Email me a sign-in link'}
             </button>

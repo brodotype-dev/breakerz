@@ -256,20 +256,13 @@ export default function CardLookupPage() {
       {/* Hero Header */}
       <div
         className="relative overflow-hidden rounded-xl p-8"
-        style={{ background: 'var(--gradient-hero)', border: '1px solid var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', border: '1px solid var(--terminal-border)' }}
       >
-        <div
-          className="absolute inset-0 opacity-5"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)',
-            backgroundSize: '40px 40px',
-          }}
-        />
         <div className="relative flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}
+              style={{ background: 'var(--accent-key)' }}
             >
               {/* White asset: the tile is filled blue in both themes */}
               <Logo variant="slab" theme="dark" height={28} width={22} className="h-7 w-auto" />

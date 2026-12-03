@@ -5,7 +5,71 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the type roles adopted, and the fonts that never loaded
+## 2026-12-03 (latest) — UI: the hero pass, and the tokens that lie about themselves
+
+Started from a wrong premise of mine, so the correction first: `--gradient-hero`
+is `var(--bg)`. The colour pass flattened every `--gradient-*` to a solid and
+every `--glow-*` to `none`, and kept the names. So "the card-lookup hero is a
+gradient" was false — it had been a flat colour for weeks.
+
+**What was actually there** is what sat on top of the heroes. Six consumer
+surfaces share one shape — `relative overflow-hidden border-b`, a background,
+an absolutely-positioned decoration layer, then `relative` content — and five
+of the six carried a 40px dot grid at 5% opacity. `/chase` did not, which is
+the proof the layer was removable without anything collapsing.
+
+The break page carried more: a white dot grid *and* a 320px blurred radial
+colour blob at 25% opacity in the top-right. "No shadows anywhere in the
+system" and "glow shadows: remove entirely" are the handoff's own words, and a
+blurred colour blob is a glow whether it is spelled `box-shadow` or a `<div>`.
+
+**The sport gradient stays.** It is Brody's documented call (2026-09-27,
+`lib/sport-style.ts`) and it is a single hue stepping to a deeper shade of
+itself, not the cross-hue ramp it replaced. The hue identifies the sport; the
+glow on top only decorated it. Removed the glow, kept the gradient. `primary`
+became an unused binding and went with it.
+
+Also removed: the gradient-clipped `<h1>` on `/analysis` — ink fading into the
+accent, the one heading in the app that was not a flat colour, now
+`t-page-title`; `--glow-blue` on the Slab Analysis icon tile (a no-op that read
+as a glow switched off); and the `blue-500 -> purple-500` logo square on
+`/offline`, in the Tailwind brights the 2026-09-27 muting replaced, now a flat
+tile with a `WifiOff` mark.
+
+### The names are the mechanism
+
+Flattening the values and keeping the names is what let this come back.
+`var(--gradient-blue)` and `boxShadow: 'var(--glow-blue)'` kept getting written
+into *new* consumer surfaces by people who read the name and believed it — a
+token called `--glow-blue` reads as a glow that is switched off, not as a rule
+that glows are gone.
+
+The whole non-admin tree is now clean of both families: `/waitlist` (7 refs),
+`/auth/signin`, `/auth/signup` and the six heroes all use `--accent-key`,
+`--buy`, `--hold` and `--bg` directly. The token block is relabelled **legacy
+aliases, ADMIN ONLY**, naming the ~30 admin call sites that still depend on them
+and saying the ten tokens should go when admin gets a design pass.
+
+**Not verified visually: the break-page hero.** Dev points at staging
+(`isqxqsznbozlipjvttha`), which has no active products, so `/break/[slug]` 404s
+locally. The change there is the deletion of two decoration divs and one unused
+binding, leaving the markup structurally identical to `/chase`'s hero, which
+does render — but that is reasoning, not a screenshot. Worth a look on the
+preview deploy.
+
+Files: `app/globals.css`, `app/(consumer)/break/[slug]/page.tsx`,
+`app/(consumer)/card-lookup/page.tsx`,
+`app/(consumer)/analysis/AnalysisClient.tsx`,
+`app/(consumer)/my-breaks/page.tsx`, `app/(consumer)/player/[id]/page.tsx`,
+`app/(consumer)/chase/page.tsx`, `app/offline/page.tsx`, `app/waitlist/page.tsx`,
+`app/auth/signin/SigninForm.tsx`, `app/auth/signup/SignupForm.tsx`.
+
+Verified in the browser in both themes at 1440px, every surface above except
+the break page.
+
+---
+
+## 2026-12-03 — UI: the type roles adopted, and the fonts that never loaded
 
 The type pass (2026-12-03, "a type scale and token-backed utilities") defined
 19 `.t-*` roles in `globals.css`. **Seven of them had zero users.** The same
