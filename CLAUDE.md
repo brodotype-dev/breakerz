@@ -289,7 +289,7 @@ Supabase Vercel integration injects both `NEXT_PUBLIC_SUPABASE_URL` and `SUPABAS
 
 **Before any checklist import, variant hydrate, re-match, player merge, team edit
 or bulk data change: read [docs/data-semantics.md](./docs/data-semantics.md), then
-run `npx tsx scripts/verify-data-invariants.ts`.**
+run `npm run verify:data`.**
 
 Eight rules live there, none inferable from the schema, each from a real defect:
 `players.team` is the team as of the product's **release date** (Kyle, 2026-12-01);

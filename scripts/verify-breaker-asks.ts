@@ -1,9 +1,9 @@
 /**
  * Verify the breaker-asks ingest against a live storefront.
  *
- *   npx tsx scripts/verify-breaker-asks.ts
- *   npx tsx scripts/verify-breaker-asks.ts --base-url https://laytonsportscards.com --collection ''
- *   npx tsx scripts/verify-breaker-asks.ts --write        # real refresh (needs a live DB)
+ *   npm run verify:asks
+ *   npm run verify:asks -- --base-url https://laytonsportscards.com --collection ''
+ *   npm run verify:asks -- --write        # real refresh (needs a live DB)
  *
  * The default path is READ-ONLY and needs no database. That is deliberate: the
  * fetch -> classify -> break-detection half is the part most likely to break

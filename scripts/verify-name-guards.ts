@@ -2,7 +2,7 @@
  * Verify the import-time player-name guards (normalizePlayerName /
  * isNonPlayerName) in lib/checklist-aggregates.ts.
  *
- * Run: npx tsx scripts/verify-name-guards.ts
+ * Run: npm run verify:names
  *
  * These guards stop checklist imports from creating junk player rows — section
  * headers ("BASEBALL STARS AUTOGRAPHS"), card-number-prefixed names

@@ -1,7 +1,7 @@
 /**
  * Regression cases for eval grading.
  *
- *   npx tsx scripts/verify-eval-grading.ts
+ *   npm run verify:evals
  *   npm run verify:evals
  *
  * Pure functions, no database and no API calls — which is the point. The
