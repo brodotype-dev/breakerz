@@ -247,6 +247,34 @@ apart from one pre-existing warning.
 
 ---
 
+## 2026-12-03 — the lint gate no longer disagrees with a local build
+
+Follow-up to the lint gate added earlier today. **ESLint does not honour
+`.gitignore`** — a gitignored file is still linted unless the config ignores
+it, and `public/sw.js` was not in `globalIgnores`.
+
+That file is the service worker Serwist compiles from `app/sw.ts` at build
+time (see [docs/pwa.md](./docs/pwa.md)). It is gitignored, so it is absent
+from a fresh checkout and the new CI job — which runs `npm ci` and lint with
+no build — never sees it. But it exists after any local `npm run build`, where
+it reports an error. So `npm run lint` gave different answers locally and in
+CI depending on whether you had built.
+
+That is worse than no gate: the first person to build and then lint
+reasonably concludes the gate is broken. It is also the same local-vs-CI
+drift that let 53 errors accumulate in the first place.
+
+One line: `"public/sw.js"` added to `globalIgnores` beside
+`docs/design/**/support.js`, for the identical reason — a generated artifact
+we do not author, where any fix would be reverted by the next rebuild.
+
+Scoped to that one path, not `public/**`: verified by writing a throwaway
+`.js` to `public/sw.js` (ignored) and to another name under `public/` (still
+reports the error), so the entry cannot hide real problems in that directory.
+`npm run lint` stays at 0 errors / 18 warnings.
+
+---
+
 ## 2026-12-03 — `npm run verify:*` actually runs
 
 All ten `verify:*` scripts in `package.json` invoke `tsx`, but `tsx` was in
