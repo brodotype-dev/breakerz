@@ -7,7 +7,7 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ## 2026-12-03 (latest) — `npm run verify:*` actually runs
 
-All nine `verify:*` scripts in `package.json` invoke `tsx`, but `tsx` was in
+All ten `verify:*` scripts in `package.json` invoke `tsx`, but `tsx` was in
 neither `dependencies` nor `devDependencies` and so was never in
 `node_modules/.bin` — every one of them failed with
 `sh: tsx: command not found`. They only ever worked when invoked as
@@ -19,10 +19,11 @@ on each run while the scripts the repo advertises were dead.
 tsx, esbuild and esbuild's per-platform binaries — no existing dependency
 moved. CLAUDE.md's Data Management Rules now point at `npm run verify:data`.
 
-Verified: all nine resolve tsx. Eight pass offline
+Verified: all ten resolve tsx. Nine pass offline
 (`names` 80 cases, `asks`, `clustering`, `titles` 23/23, `setchecklists`,
-`player-gate` 23 pairs, `print-run`, `topps-launch-parse`); `verify:data`
-reaches its own env check and exits 2 without `.env.local`, as designed.
+`player-gate` 23 pairs, `print-run`, `topps-launch-parse`, `evals`);
+`verify:data` reaches its own env check and exits 2 without `.env.local`, as
+designed.
 
 ---
 
