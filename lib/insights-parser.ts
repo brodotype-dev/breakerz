@@ -20,6 +20,9 @@ import type { SlotComposition, AskingPriceSource, BreakFormat } from '@/lib/type
 // keep working without an external rename. Canonical home is lib/types.ts.
 export type { AskingPriceSource } from '@/lib/types';
 
+/** The effort values the Anthropic SDK accepts for output_config. */
+export type ClaudeEffort = 'low' | 'medium' | 'high' | 'max';
+
 // Validate a parser-emitted composition map. At least one valid format key,
 // values must be null or a positive integer ≤ 50 (sanity bound). Returns
 // `{ ok, comp }` on success or `{ ok: false, reason }` on validation
@@ -215,6 +218,18 @@ export type ParsedUpdate =
 
 export interface ParseInput {
   /**
+   * Override the model for this one call, instead of MODELS.matcher.
+   *
+   * Exists for the eval harness. lib/models.ts states that the Sonnet-vs-Haiku
+   * choice and the 'low' EFFORT setting are "judgement calls, not measurements"
+   * and that Haiku 5.5 "has never been tested under correct conditions" — you
+   * cannot measure that without being able to run the same cases against a
+   * different pair. Production call sites pass neither and are unaffected.
+   */
+  modelOverride?: string;
+  /** Override EFFORT.matcher for this one call. See modelOverride. */
+  effortOverride?: ClaudeEffort;
+  /**
    * Free-form market debrief. Optional only when at least one image is
    * supplied — the parser short-circuits with an empty result when both
    * narrative and images are absent.
@@ -272,6 +287,12 @@ export interface ParseResult {
     droppedReasons: string[];
     hadImage: boolean;
     hadNarrative: boolean;
+    /** Model + effort actually used, and real token counts off the API reply.
+     *  Absent on the short-circuit paths that never call the API. */
+    model?: string;
+    effort?: ClaudeEffort;
+    inputTokens?: number;
+    outputTokens?: number;
   };
 }
 
@@ -282,6 +303,8 @@ export async function parseInsights({
   maxPlayers = 5000,
   refineCorrection,
   webSource = false,
+  modelOverride,
+  effortOverride,
 }: ParseInput): Promise<ParseResult> {
   const narrativeText = narrative?.trim() ?? '';
   const imageList = images ?? [];
@@ -634,9 +657,11 @@ CRITICAL:
   // doesn't truncate or trip a short timeout + retry pile-up. Text-only stays
   // on the fast non-streaming path (2048 / 25s) — same behavior as before.
   const isHeavy = hadImage || webSource;
+  const usedModel = modelOverride ?? MODELS.matcher;
+  const usedEffort = effortOverride ?? EFFORT.matcher;
   const createParams = {
-    model: MODELS.matcher,
-    output_config: { effort: EFFORT.matcher },
+    model: usedModel,
+    output_config: { effort: usedEffort },
     max_tokens: isHeavy ? 16000 : 2048,
     messages: [{ role: 'user' as const, content: userContent }],
   };
@@ -654,6 +679,10 @@ CRITICAL:
     rawResponseExcerpt: raw.slice(0, 600),
     hadImage,
     hadNarrative,
+    model: usedModel,
+    effort: usedEffort,
+    inputTokens: message.usage?.input_tokens,
+    outputTokens: message.usage?.output_tokens,
   };
 
   // Use the robust salvage walker (same as parseBreakPrice) — tolerant of
