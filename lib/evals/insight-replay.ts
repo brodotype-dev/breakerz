@@ -110,7 +110,7 @@ export async function loadReplayCases(options: RunOptions = {}): Promise<ReplayC
     .from('pending_insights')
     .select('id, source_kind, status, source_text, parsed_updates, source_attachments, created_at')
     .in('status', statuses)
-    .in('source_kind', REPLAYABLE_KINDS as unknown as string[])
+    .in('source_kind', [...REPLAYABLE_KINDS])
     // Stable order (CLAUDE.md gotcha #14) and newest-first so a `limit` takes
     // the most recent cases rather than an arbitrary slice.
     .order('created_at', { ascending: false })

@@ -458,14 +458,13 @@ export async function loadResolutionIndex(): Promise<ResolutionIndex> {
       .order('player_id', { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw error;
-    const rows = (data ?? []) as unknown as Array<{
-      product_id: string;
-      player_id: string;
-      players: { name: string | null; team: string | null } | null;
-    }>;
+    const rows = data ?? [];
     if (rows.length === 0) break;
 
     for (const row of rows) {
+      // `product_id` / `player_id` are schema-nullable but never null in
+      // practice (0 of 13,513 rows each); the guard can't skip a real row.
+      if (!row.product_id || !row.player_id) continue;
       const name = row.players?.name?.trim();
       const team = row.players?.team?.trim();
       // A team string with a slash is a dual-team checklist artifact

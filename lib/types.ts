@@ -301,10 +301,6 @@ export interface PlayerProduct {
   ev_override_note: string | null;
   ev_override_set_by: string | null;
   ev_override_set_at: string | null;
-  // LEGACY (2026-06-02): HV moved to players.is_high_volatility. This column
-  // still exists during the transition deploy but read sites source HV off the
-  // player join. Dropped in the cleanup migration.
-  is_high_volatility: boolean;
   c_score: number | null;
   // `player:players(*)` is a many-to-one embed on a schema-nullable FK, so it
   // can arrive as null, not just absent. Read sites already use `player?.x ?? …`.
@@ -349,6 +345,11 @@ export interface BreakConfig {
 
 export interface PlayerWithPricing extends PlayerProduct {
   player: Player;
+  // Projected off the player, not a player_products column: the legacy
+  // `player_products.is_high_volatility` was dropped by the 2026-06-02 cleanup
+  // migration and is gone from prod, which the generated types confirm.
+  // `PlayerProduct` kept declaring it until this change.
+  is_high_volatility: boolean;
   evLow: number;
   evMid: number;
   evHigh: number;
