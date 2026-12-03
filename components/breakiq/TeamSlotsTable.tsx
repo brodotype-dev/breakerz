@@ -150,7 +150,7 @@ export default function TeamSlotsTable({
       <div className="overflow-x-auto">
         {/* Header */}
         <div
-          className={`grid ${COL} gap-3 px-4 py-2.5 border-b border-rule bg-panel`}
+          className={`grid ${COL} gap-3 px-4 py-row-dense border-b border-rule bg-panel`}
         >
           {['#', 'Team', 'Players', 'RC', 'Model Value', 'Market Price', `${trendDays}d`, '/Case', 'Max Pay', ''].map((h, hi) => (
             <div key={hi} className="t-label">{h}</div>
@@ -198,7 +198,7 @@ export default function TeamSlotsTable({
                   tabIndex={0}
                   aria-expanded={isOpen}
                   aria-label={`${row.team} — ${isOpen ? 'collapse' : 'expand'} player breakdown`}
-                  className={`grid ${COL} gap-3 px-4 py-2.5 border-b border-rule cursor-pointer outline-none transition-colors hover:bg-subtle focus-visible:ring-3 focus-visible:ring-accent-key/40`}
+                  className={`grid ${COL} gap-3 px-4 py-row-dense border-b border-rule cursor-pointer outline-none transition-colors hover:bg-subtle focus-visible:ring-3 focus-visible:ring-accent-key/40`}
                   onClick={() => toggle(row.team)}
                   onKeyDown={e => {
                     if (e.key === 'Enter' || e.key === ' ') {

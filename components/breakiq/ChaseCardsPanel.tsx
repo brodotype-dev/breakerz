@@ -80,7 +80,6 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
         style={{
           border: '1px solid var(--terminal-border)',
           backgroundColor: 'var(--terminal-surface)',
-          borderLeft: '3px solid rgba(141,134,184,0.5)',
         }}
       >
         <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--purple)' }}>

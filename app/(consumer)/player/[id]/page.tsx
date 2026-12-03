@@ -211,7 +211,7 @@ export default function PlayerProfilePage() {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto space-y-5">
+      <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto stack-section">
         {/* ── Section: BreakIQ Insights — top of page, prominent ────────── */}
         <Section
           title="BreakIQ Insights"

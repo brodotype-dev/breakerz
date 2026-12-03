@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import ChaseHeartButton from '@/components/breakiq/ChaseHeartButton';
 import WhyThisPriceCard, { type WhyThisPriceProps } from '@/components/breakiq/WhyThisPriceCard';
-import { ProspectRankChip } from '@/components/breakiq/ds';
+import { ProspectRankChip, Spinner } from '@/components/breakiq/ds';
 import type { VariantWithPrices } from '@/lib/types';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -157,13 +157,10 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+        <div className="flex-1 overflow-y-auto px-5 py-4 stack-section">
           {loading && (
             <div className="flex flex-col items-center justify-center py-16 gap-3">
-              <div
-                className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin"
-                style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }}
-              />
+              <Spinner className="size-8 text-accent-key" />
               <p className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>
                 Pulling most recent data…
               </p>

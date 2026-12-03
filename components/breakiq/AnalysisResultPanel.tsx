@@ -83,7 +83,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
           className="flex flex-col sm:flex-row"
           style={{ borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}
         >
-          <div className="py-[22px] sm:pr-[34px]">
+          <div className="py-band sm:pr-field">
             <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
               Verdict
             </p>
@@ -93,7 +93,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
           </div>
 
           <div
-            className="py-[22px] sm:px-[34px] sm:border-l"
+            className="py-band sm:px-field sm:border-l"
             style={{ borderColor: 'var(--rule)' }}
           >
             <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
@@ -108,7 +108,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
           </div>
 
           <div
-            className="py-[22px] sm:px-[34px] sm:border-l"
+            className="py-band sm:px-field sm:border-l"
             style={{ borderColor: 'var(--rule)' }}
           >
             <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>

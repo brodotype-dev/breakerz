@@ -11,7 +11,7 @@ import type { Signal, Platform, BreakOutcome, BreakStatus, BreakFormat } from '@
 import type { AnalysisResult } from '@/lib/analysis';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
-import { InfoTip, RemovableToken, PickerOption, SignalMark } from '@/components/breakiq/ds';
+import { InfoTip, RemovableToken, PickerOption, SignalMark, Spinner } from '@/components/breakiq/ds';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 import { Badge } from '@/components/ui/badge';
@@ -267,7 +267,7 @@ export default function MyBreaksPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
-        <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }} />
+        <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }
@@ -422,7 +422,7 @@ function BreakList({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="stack-section">
       {/* Stats row — one panel of hairline-divided cells, not five boxes.
           "Tabular data is ruled rows, not a grid of boxes." The gap-px over
           a rule-coloured backdrop draws exact 1px hairlines between cells and
@@ -1354,7 +1354,7 @@ function BreakForm({
   return (
     <div className="max-w-xl mx-auto">
       <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-        <div className="p-6 space-y-5">
+        <div className="p-6 stack-sub">
           <div>
             <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
               {mode === 'new' ? "I'm About to Break" : 'Log a Previous Break'}

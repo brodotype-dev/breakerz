@@ -8,6 +8,7 @@ import { DiscordIcon } from '@/components/icons/DiscordIcon';
 import { DISCORD_INVITE_URL, isDiscordInviteConfigured } from '@/lib/community';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Spinner } from '@/components/breakiq/ds';
 
 interface ProfileData {
   first_name: string;
@@ -118,10 +119,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
-        <div
-          className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin"
-          style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }}
-        />
+        <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }
@@ -152,7 +150,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Form */}
-      <div className="px-6 py-8 max-w-2xl mx-auto space-y-6">
+      <div className="px-6 py-8 max-w-2xl mx-auto stack-section">
 
         {/* Identity */}
         <section

@@ -86,7 +86,7 @@ export default async function BreakPage({ params }: PageProps) {
         </div>
       )}
 
-      <main className="px-3 sm:px-4 md:px-6 py-4 sm:py-6 space-y-5 max-w-[1400px] mx-auto">
+      <main className="px-3 sm:px-4 md:px-6 py-4 sm:py-6 stack-section max-w-[1400px] mx-auto">
         <BetaBanner surface="break_page" />
         <Suspense fallback={<BreakPageSkeleton />}>
           <BreakPageClient product={product} dataPromise={dataPromise} compressionGamma={compressionGamma} />

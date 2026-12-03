@@ -124,7 +124,7 @@ export default function ChasePage() {
       </div>
 
       <ChaseSetProvider playerIds={playerIds}>
-        <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto space-y-5">
+        <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto stack-section">
           {/* Search */}
           <div className="space-y-2">
             <div className="relative">

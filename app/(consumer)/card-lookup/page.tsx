@@ -252,10 +252,10 @@ export default function CardLookupPage() {
   const showResults = result !== null || isFetching || lookupError !== null;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto stack-section">
       {/* Hero Header */}
       <div
-        className="relative overflow-hidden rounded-2xl p-8"
+        className="relative overflow-hidden rounded-xl p-8"
         style={{ background: 'var(--gradient-hero)', border: '1px solid var(--terminal-border)' }}
       >
         <div

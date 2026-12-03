@@ -210,7 +210,7 @@ export default function OnboardingPage() {
 
             {/* ── Step 1: Age Gate ──────────────────────────────── */}
             {step === 1 && (
-              <div className="space-y-6">
+              <div className="stack-section">
                 <div className="text-center">
                   <p className="text-[11px] leading-relaxed mb-4" style={{ color: 'var(--text-tertiary)' }}>
                     BreakIQ is your break terminal — research, decide, log, learn. Let&rsquo;s set you up.
@@ -310,7 +310,7 @@ export default function OnboardingPage() {
 
             {/* ── Step 2: About You ────────────────────────────── */}
             {step === 2 && (
-              <div className="space-y-5">
+              <div className="stack-section">
                 {/* Experience */}
                 <div>
                   <Label>Experience Level</Label>
@@ -416,7 +416,7 @@ export default function OnboardingPage() {
 
             {/* ── Step 3: Quick Hits ───────────────────────────── */}
             {step === 3 && (
-              <div className="space-y-5">
+              <div className="stack-section">
                 {/* Referral */}
                 <div>
                   <Label>How did you hear about BreakIQ?</Label>

@@ -56,6 +56,16 @@ function pickSlot(row: PlayerWithPricing, fmt: BreakFormat): number {
 
 // Tailwind classes used to hide a column below a breakpoint. Kept consistent
 // between <th> and <td> so the table stays well-formed when columns drop.
+/**
+ * One definition of the cell rhythm, instead of `${CELL}` repeated
+ * across 20 cells. `py-row-dense` (10px) rather than the handoff's `py-row`
+ * (15px): the handoff specifies 15px for its 5-row valuations summary, while
+ * this table renders a full product roster — hundreds of rows — where 15px
+ * costs about a third of the rows on screen. Named so the divergence is a
+ * decision a reviewer can see and reverse, not a leftover magic number.
+ */
+const CELL = 'px-2 sm:px-4 py-row-dense';
+
 const HIDE_BELOW_SM = 'hidden sm:table-cell';
 const HIDE_BELOW_MD = 'hidden md:table-cell';
 
@@ -153,7 +163,7 @@ export default function PlayerTable({
               {columns.map(col => (
                 <th
                   key={col.key}
-                  className={`px-2 sm:px-4 py-2.5 t-label whitespace-nowrap ${ALIGN[col.align]} ${col.hide ?? ''}`}
+                  className={`${CELL} t-label whitespace-nowrap ${ALIGN[col.align]} ${col.hide ?? ''}`}
                 >
                   {col.label}
                   {col.tip && <InfoTip text={col.tip} placement="bottom" />}
@@ -178,11 +188,11 @@ export default function PlayerTable({
                   className={`border-b border-rule last:border-0 transition-colors odd:bg-panel even:bg-canvas hover:bg-subtle ${fetching ? 'opacity-40' : ''}`}
                 >
                   {/* Rank */}
-                  <td className={`px-2 sm:px-4 py-2.5 t-figure-sub text-ink3 ${HIDE_BELOW_SM}`}>{i + 1}</td>
+                  <td className={`${CELL} t-figure-sub text-ink3 ${HIDE_BELOW_SM}`}>{i + 1}</td>
 
                   {/* Player — always visible. Includes the team name on mobile
                       since the dedicated Team column is hidden below md. */}
-                  <td className="px-2 sm:px-4 py-2.5">
+                  <td className={`${CELL}`}>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {row.player?.id && <ChaseHeartButton playerId={row.player.id} />}
                       {onPlayerClick ? (
@@ -223,34 +233,34 @@ export default function PlayerTable({
                   </td>
 
                   {/* Team */}
-                  <td className={`px-2 sm:px-4 py-2.5 t-card-sub whitespace-nowrap ${HIDE_BELOW_MD}`}>{row.player.team}</td>
+                  <td className={`${CELL} t-card-sub whitespace-nowrap ${HIDE_BELOW_MD}`}>{row.player.team}</td>
 
                   {/* Sets */}
-                  <td className={`px-2 sm:px-4 py-2.5 text-center t-figure-sub text-ink2 ${HIDE_BELOW_MD}`}>{row.total_sets}</td>
+                  <td className={`${CELL} text-center t-figure-sub text-ink2 ${HIDE_BELOW_MD}`}>{row.total_sets}</td>
 
                   {unpriced ? (
                     <>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_MD}`}>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_MD}`}>
                         <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                       </td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_SM}`}>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
                         <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                       </td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_MD}`}>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_MD}`}>
                         <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                       </td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right`}>
                         <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                       </td>
                       {showPyp && (
-                        <td className="px-2 sm:px-4 py-2.5 text-right">
+                        <td className={`${CELL} text-right`}>
                           <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                         </td>
                       )}
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_SM}`}>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
                         <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                       </td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right`}>
                         <PricingFeedback
                           surface="player_row"
                           entityType="player_product"
@@ -261,8 +271,8 @@ export default function PlayerTable({
                     </>
                   ) : (
                     <>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right t-figure-sub text-ink3 ${HIDE_BELOW_MD}`}>{formatCurrency(row.evLow)}</td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_SM}`}>
+                      <td className={`${CELL} text-right t-figure-sub text-ink3 ${HIDE_BELOW_MD}`}>{formatCurrency(row.evLow)}</td>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
                         <div className="flex items-center justify-end gap-1.5">
                           <span className="t-figure-row text-ink">{formatCurrency(row.evMid)}</span>
                           {isEstimated && (
@@ -283,8 +293,8 @@ export default function PlayerTable({
                           )}
                         </div>
                       </td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right t-figure-sub text-ink3 ${HIDE_BELOW_MD}`}>{formatCurrency(row.evHigh)}</td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right t-figure-sub text-ink3 ${HIDE_BELOW_MD}`}>{formatCurrency(row.evHigh)}</td>
+                      <td className={`${CELL} text-right`}>
                         {(() => {
                           const modelSlot = pickSlot(row, viewFormat);
                           const rowMarkup = playerMarkups?.get(row.id) ?? marketMarkup;
@@ -307,7 +317,7 @@ export default function PlayerTable({
                         const pyp = pypByPlayerProductId?.get(row.id);
                         if (!pyp) {
                           return (
-                            <td className="px-2 sm:px-4 py-2.5 text-right">
+                            <td className={`${CELL} text-right`}>
                               <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
                             </td>
                           );
@@ -322,7 +332,7 @@ export default function PlayerTable({
                           ? { bg: 'rgba(168,144,96,0.12)', fg: 'var(--accent-orange)', border: 'rgba(168,144,96,0.35)' }
                           : { bg: 'rgba(26, 128, 67, 0.10)',  fg: 'var(--signal-buy)',   border: 'rgba(26, 128, 67, 0.30)' };
                         return (
-                          <td className="px-2 sm:px-4 py-2.5 text-right">
+                          <td className={`${CELL} text-right`}>
                             <div className="flex flex-col items-end leading-tight gap-0.5">
                               <span className="t-figure-row text-ink">
                                 {formatCurrency(pyp.pypMarket)}
@@ -338,8 +348,8 @@ export default function PlayerTable({
                           </td>
                         );
                       })()}
-                      <td className={`px-2 sm:px-4 py-2.5 text-right t-figure-sub text-buy ${HIDE_BELOW_SM}`}>{formatCurrency(row.maxPay)}</td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right t-figure-sub text-buy ${HIDE_BELOW_SM}`}>{formatCurrency(row.maxPay)}</td>
+                      <td className={`${CELL} text-right`}>
                         <PricingFeedback
                           surface="player_row"
                           entityType="player_product"

@@ -257,7 +257,7 @@ export default function AnalysisClient() {
           <div className="flex flex-col">
             <StepHeader stepNumber={1} title="Configure Your Bundle" className="mb-6" />
             <ElevatedCard className="flex-1">
-              <div className="space-y-6">
+              <div className="stack-section">
                 {/* Product */}
                 <div>
                   <FormLabel>Product</FormLabel>

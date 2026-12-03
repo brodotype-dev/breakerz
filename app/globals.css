@@ -76,6 +76,55 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* Handoff spacing ladder → p-row, gap-section, px-field, pl-rail, and so on.
+
+   WHY THIS BLOCK EXISTS: the handoff's spacing is not on a 4px grid. It
+   specifies 15px row padding, a 26px section gap, a 16-22px sub-section gap,
+   22px/34px on the verdict band, a 196px rail and a 72px tab bar. Tailwind's
+   numeric scale cannot express the odd ones, so the ladder survived in the
+   code only as nine arbitrary-value escapes in three files (py-[22px],
+   px-[34px], lg:pl-[196px], pb-[72px]) while every other surface
+   approximated it on the 4px grid — space-y-5 (20px) and space-y-6 (24px)
+   both standing in for one 26px section gap, py-2 (8px) and py-2.5 (10px)
+   splitting one row role nearly 50/50.
+
+   A plain @theme, not `@theme inline`: `inline` keeps a generated utility as
+   a var() reference instead of copying the value, which is load-bearing for
+   colours because [data-theme] has to switch them. It also suppresses the
+   :root custom property, so nothing outside a generated utility can read the
+   token. Spacing never switches, and the stack utilities below need to read
+   it, so it belongs in a normal @theme. */
+@theme {
+  --spacing-row: 15px;
+  --spacing-row-dense: 10px;
+  --spacing-sub: 18px;
+  --spacing-section: 26px;
+  --spacing-band: 22px;
+  --spacing-field: 34px;
+  --spacing-rail: 196px;
+  --spacing-tabbar: 72px;
+}
+
+/* The two stack rhythms.
+
+   Not `space-y-section`: Tailwind's space-y-* family only takes its numeric
+   scale or an arbitrary value, so a theme key compiles to nothing at all.
+   It type-checked, linted and built clean, and every section stack in the
+   app rendered at a 0px gap — caught only by reading the computed margin in
+   a browser. These are real utilities, so they cannot fail that way, and the
+   selector mirrors what space-y-* generates. */
+@utility stack-section {
+  :where(& > :not(:last-child)) {
+    margin-bottom: var(--spacing-section);
+  }
+}
+
+@utility stack-sub {
+  :where(& > :not(:last-child)) {
+    margin-bottom: var(--spacing-sub);
+  }
+}
+
 /* ── shadcn semantic tokens — mapped to terminal design system ── */
 :root,
 [data-theme] {

@@ -5,7 +5,79 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: badges stop shouting
+## 2026-12-03 (latest) — UI: the spacing ladder, named
+
+The previous passes all found the same shape of problem — the handoff's
+tokens were migrated and its components were not. Spacing is the exception.
+There was almost nothing inline to migrate (one `padding` in 48 consumer
+files, against 1,877 inline colour styles before the de-boxing pass), so the
+mechanism was already right. The problem was **two ladders**.
+
+**What the inventory said.** The handoff's spacing is not on a 4px grid:
+15px row padding, a 26px section gap, a 16–22px sub-section gap, 22px and
+34px on the verdict band, a 196px rail, a 72px tab bar. Tailwind's numeric
+scale cannot express the odd ones, so that ladder survived in the code only
+as **nine arbitrary-value escapes in three files** — `py-[22px]`,
+`px-[34px]`, `lg:pl-[196px]`, `pb-[72px]`. Everywhere else the 4px grid
+approximated it:
+
+- **Seven** distinct `space-y` values across 44 uses, for what the handoff
+  defines as two roles. `space-y-5` (20px) and `space-y-6` (24px) were both
+  standing in for one 26px section gap.
+- `py-2` (8px) and `py-2.5` (10px) split one row role nearly 50/50 — 48 uses
+  against 45.
+- `px-2 sm:px-4 py-2.5` written out 21 times in one table.
+
+**The ladder is now a vocabulary.** Eight `--spacing-*` tokens in a plain
+`@theme` give `py-row`, `gap-section`, `px-field`, `pl-rail` and the rest.
+A plain `@theme`, not `@theme inline`: `inline` keeps a utility as a var()
+reference instead of copying the value, which is load-bearing for colours
+because `[data-theme]` has to switch them, but it also suppresses the `:root`
+custom property so nothing else can read the token. Spacing never switches.
+
+**One divergence, named rather than hidden.** `--spacing-row` is the spec'd
+15px, but the two data tables use `--spacing-row-dense` (10px). The handoff
+specifies 15px for a five-row valuations summary; `PlayerTable` renders a
+full product roster, where 15px costs about a third of the rows on screen.
+`CELL` in [PlayerTable](components/breakiq/PlayerTable.tsx) is now the single
+definition of that rhythm instead of 21 copies. Flip the token to make the
+tables match spec.
+
+**`space-y-section` compiled to nothing.** Tailwind's `space-y-*` family
+takes its numeric scale or an arbitrary value — a theme key yields no rule at
+all. It passed `tsc`, passed `eslint`, passed `next build`, and every section
+stack in the app rendered at a **0px** gap. Nothing short of reading the
+computed margin in a browser would have caught it. Replaced with real
+`@utility` rules, `stack-section` and `stack-sub`, whose selector mirrors
+what `space-y-*` generates.
+
+**Also folded in:**
+
+- Four hand-rolled page spinners (`w-8 h-8 border-2`/`border-4` plus an
+  inline `--accent-blue`) replaced by the shared `Spinner`, which the
+  toggle pass added and these four never adopted.
+- `ChaseCardsPanel`'s `borderLeft: '3px solid rgba(141,134,184,0.5)'` — the
+  last border over 1px, and a raw rgba the badge pass missed because it is a
+  border rather than a badge. Removed: the block is already identified by its
+  purple mono label, so the stripe was decoration.
+- The card-lookup hero's `rounded-2xl` (16px), the one radius above the
+  handoff's 12px ceiling for a stroked block.
+
+**Counts after:** 0 arbitrary spacing escapes, 0 `space-y-5`/`space-y-6`,
+0 hand-rolled spinners, 0 inline borders over 1px, 17 stacks on the two named
+rhythms. `tsc` clean, `eslint` 0 errors / 18 warnings (unchanged from main),
+build passes, verified in the browser in both themes at 525px and 1440px.
+
+**Found, not fixed:** the verdict band in `AnalysisResultPanel` still sets
+`fontSize: 10 / 25 / 29` and `letterSpacing` inline, though the type pass
+created `.t-section-label`, `.t-verdict-word` and `.t-hero-figure` for
+exactly those. That is a typography leftover, not a spacing one. Separately,
+the card-lookup hero still uses `var(--gradient-hero)`, and the handoff's
+Avoid list rules out gradient fills on cards.
+
+---
+
+## 2026-12-03 — UI: badges stop shouting
 
 Third and last of the three primitives. `button.tsx` is what you press,
 `toggle.tsx` is what you choose, **[badge.tsx](components/ui/badge.tsx)** is

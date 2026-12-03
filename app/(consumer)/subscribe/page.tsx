@@ -8,6 +8,7 @@ import { PH_EVENTS } from '@/lib/posthog-events';
 import { FREE_TIER_ANALYSIS_LIMIT } from '@/lib/usage';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/breakiq/ds';
 
 export default function SubscribePage() {
   const router = useRouter();
@@ -53,7 +54,7 @@ export default function SubscribePage() {
   if (plan === null) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
-        <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }} />
+        <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }

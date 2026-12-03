@@ -93,7 +93,7 @@ export default function ActiveProductsBrowser({
   }, [products, search, sport, year, lifecycle]);
 
   return (
-    <div className="space-y-5">
+    <div className="stack-section">
       {/* Section header — deliberately heavier than a plain h2. This sits below
           the valuation tool, and in the first cut it read as page filler and got
           missed entirely. The counts do double duty: they say how much is here

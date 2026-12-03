@@ -176,7 +176,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
     // baseline → just the chase layout, exactly as before (self-gating).
     const hasBoard = players.some(p => p.pricingSource === 'pre_release_baseline');
     return (
-      <div className="space-y-5">
+      <div className="stack-section">
         <PreReleaseLayout
           product={product}
           chaseCards={chaseCards}
@@ -242,7 +242,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
 
   // ─── LIVE / DORMANT PATH ──────────────────────────────────────────────
   return (
-    <div ref={mainRef} className="space-y-5">
+    <div ref={mainRef} className="stack-section">
       {/* Data-driven status banners — moved from the hero so the hero can
           stay server-rendered. Live/dormant content depends on pricing
           data (estimated count, has-pricing) so these live in the client. */}
@@ -412,7 +412,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
 
         return (
           <div
-            className="px-4 py-4 rounded-lg space-y-5"
+            className="px-4 py-4 rounded-lg stack-sub"
             style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}
           >
             <div className="flex items-center justify-between">

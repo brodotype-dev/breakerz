@@ -135,7 +135,7 @@ export default async function HomePage() {
     ) : null;
 
   return (
-    <div className="px-5 sm:px-8 lg:px-[34px] py-7 lg:py-[34px] max-w-[1100px]">
+    <div className="px-5 sm:px-8 lg:px-field py-7 lg:py-field max-w-[1100px]">
       <header>
         <div className="font-mono uppercase" style={EYEBROW}>{dateLabel}</div>
         <h1
