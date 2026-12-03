@@ -19,6 +19,12 @@ const eslintConfig = defineConfig([
     // cannot edit (any fix would be reverted by the next rebuild) is the
     // same category as the `.next/**` and `build/**` ignores above.
     "docs/design/**/support.js",
+    // The service worker Serwist compiles from `app/sw.ts` at build time
+    // (see docs/pwa.md). Gitignored, so it is absent from a fresh checkout
+    // and CI never sees it — but ESLint does not honour .gitignore, so after
+    // any local `npm run build` it would be linted and report an error CI
+    // cannot reproduce. Same generated-artifact category as the bundle above.
+    "public/sw.js",
   ]),
 ]);
 
