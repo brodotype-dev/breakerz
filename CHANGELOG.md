@@ -5,7 +5,88 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the chips and toggles, and the rest of the focus ring
+## 2026-12-03 (latest) — UI: badges stop shouting
+
+Third and last of the three primitives. `button.tsx` is what you press,
+`toggle.tsx` is what you choose, **[badge.tsx](components/ui/badge.tsx)** is
+what the page tells you.
+
+**What the inventory said.** 42 hand-rolled filled badges across the consumer
+tree. Almost every one was the same construction: a 10–20%-alpha wash of a
+signal hue behind 9–10px text of that same hue. At that size it reads as a
+smear of colour you skim past, not as a fact — and it spends the strongest
+ink in the palette on `RC`, `Test` and `Pending`.
+
+The handoff is explicit about this and we had it backwards:
+
+> Signal color is *desaturated* and used as small text marks — never as filled
+> chips or badges.
+
+**Tone colours the text and the hairline, never a fill.** Seven tones
+(`neutral` `buy` `hold` `pass` `key` `crown` `purple`), three variants:
+
+- `outline` (default) — a labelled fact in a hairline box: `RC`, `★ Icon`,
+  `P-7`, a risk flag, a hype tag. Neutral unless the thing genuinely has an
+  identity colour.
+- `mark` — no box, just tinted mono text. The handoff's "verdict inline mark".
+- `solid` — kept for the one case a fill is right: a label on a photo or a
+  coloured hero, where a hairline disappears.
+
+**[SignalMark](components/breakiq/ds/SignalMark.tsx)** renders BUY/WATCH/PASS
+inline as `buy` / `hold` / `pass`. The verdict *word* on an analysis result
+stays 25px/700 — the handoff gives the inline form its own type role precisely
+so a passing mention does not get the weight of the headline. Three call sites
+were each rendering a filled green or red pill for it.
+
+**The theme bug under all of it.** `--signal-buy-bg`, `--signal-watch-bg`,
+`--signal-pass-bg` and their `-border` twins were single rgba literals defined
+once and never switched per theme — and they disagreed about which theme they
+came from: `buy` held the **light**-mode green (`26, 128, 67`), `pass` the
+**dark**-mode red (`194, 112, 95`). Every badge using them was wrong in one
+theme or the other. Tone classes use `color-mix` off the live token, so both
+themes are correct by construction; verified in the browser that a `pass` badge
+resolves to `#9c2f22` light and `#c2705f` dark.
+
+**Raw Tailwind literals cleared.** These tracked neither theme and came from
+four unrelated scales:
+
+| where | was |
+|---|---|
+| `confidenceTier` in [lib/engine.ts](lib/engine.ts) | `rgba(34,197,94)` / `rgba(148,163,184)` / `rgba(245,158,11)` / `rgba(239,68,68)` — green-500, slate-400, amber-500, red-500, each behind an `fg` var of a *different* hue. Now returns a `tone`. |
+| `prospectTierStyle` | `rgb(245, 158, 11)` behind an 18% wash of a different amber |
+| `HYPE_TAG_META` | `#f97316`, `#94a3b8` |
+| `LIFECYCLE_LABELS` | `#94a3b8` for dormant |
+| `OddsTooltip` | `amber-200/800/900` + `bg-white` + `dark:bg-zinc-900` — a second theme system inside one element |
+| card-lookup status notices | `amber-500/10`, `red-500/10`, `rgb(239,68,68)` |
+| `BreakerComparison` | `bg-[var(--topps-red)] text-white` for an `RC` chip |
+
+**Also folded in:**
+
+- `--badge-icon` / `-bullish` / `-bearish` / `-hv` / `-injury` / `-trade` /
+  `-legal` pointed one-to-one at palette tokens and only made the real colour
+  harder to find. [SocialBadges](components/breakiq/SocialBadges.tsx) reads the
+  palette directly now.
+- ChaseCardsPanel's HIT state was a solid 85%-alpha red bar in white text
+  across the top of a card, over a third tinted wash on the card itself. The
+  hit is one fact about one card.
+- The HV advisory and risk-flag cards on an analysis result were tinted panels
+  with saturated borders; they are panels with hairlines and a tinted icon.
+- The three `.signal-*-badge` CSS classes are gone with the badges they styled.
+  The `.signal-*` **text** classes stay — a signal as coloured text is the
+  thing the handoff actually asks for.
+
+**Counts after:** 43 `<Badge>`, 3 `<SignalMark>`, and **0 raw Tailwind colour
+literals left in the consumer tree**. `tsc` clean, `eslint` 0 errors / 18
+warnings (unchanged from main), production build passes.
+
+**Left alone, deliberately:** `components/breakiq/SignalBadge.tsx` has zero
+importers — `BreakerComparison` defined its own local copy, which this pass
+replaced. It is dead code and should go, but deleting a file is the kind of
+thing worth asking about rather than slipping into a styling commit.
+
+---
+
+## 2026-12-03 — UI: the chips and toggles, and the rest of the focus ring
 
 The button pass covered the things you press. This covers the things you
 **choose** — filter chips, segmented controls, tab strips, team pickers,

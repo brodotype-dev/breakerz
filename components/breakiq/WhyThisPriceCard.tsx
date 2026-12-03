@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { formatCurrency, computeEffectiveScore, confidenceTier } from '@/lib/engine';
 import { RISK_ADJUSTMENTS } from '@/lib/score-modulation';
 import {
@@ -265,42 +266,24 @@ export default function WhyThisPriceCard({
       {/* Confidence + source */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isEstimated && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
-            title={`Pricing source: ${row.pricingSource}`}
-            style={{
-              backgroundColor: 'rgba(168,144,96,0.1)',
-              color: 'var(--accent-orange)',
-              borderColor: 'rgba(168,144,96,0.3)',
-            }}
-          >
+          <Badge tone="hold" className="normal-case" title={`Pricing source: ${row.pricingSource}`}>
             estimated · {row.pricingSource}
-          </span>
+          </Badge>
         )}
         {confInfo && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
+          <Badge
+            tone={confInfo.tone}
+            className="normal-case"
             title={`CardHedger confidence: ${(row.confidence! * 100).toFixed(0)}%`}
-            style={{ backgroundColor: confInfo.bg, color: confInfo.fg, borderColor: confInfo.border }}
           >
             confidence · {confInfo.label}
-          </span>
+          </Badge>
         )}
         {row.player?.is_icon && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
-            style={{ backgroundColor: 'rgba(141,134,184,0.1)', color: 'var(--purple)', borderColor: 'rgba(141,134,184,0.3)' }}
-          >
-            icon player
-          </span>
+          <Badge tone="purple" className="normal-case">icon player</Badge>
         )}
         {row.is_high_volatility && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
-            style={{ backgroundColor: 'rgba(168,144,96,0.1)', color: 'var(--hold)', borderColor: 'rgba(168,144,96,0.3)' }}
-          >
-            high volatility
-          </span>
+          <Badge tone="hold" className="normal-case">high volatility</Badge>
         )}
       </div>
 

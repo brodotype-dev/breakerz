@@ -1,6 +1,14 @@
 'use client';
 
 import { formatCurrency, computeEffectiveScore, confidenceTier } from '@/lib/engine';
+
+/** Palette tone → text colour, for the confidence mark on each row. */
+const TONE_TEXT = {
+  buy: 'text-buy',
+  neutral: 'text-ink3',
+  hold: 'text-hold',
+  pass: 'text-pass',
+} as const;
 import { IconPlayerBadge, BullishBadge, BearishBadge, HighVolatilityBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import ChaseHeartButton, { ChaseSetProvider } from '@/components/breakiq/ChaseHeartButton';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
@@ -267,9 +275,8 @@ export default function PlayerTable({
                           )}
                           {confInfo && (
                             <span
-                              className="t-meta whitespace-nowrap"
+                              className={`t-meta whitespace-nowrap ${TONE_TEXT[confInfo.tone]}`}
                               title={`CardHedger confidence: ${(row.confidence! * 100).toFixed(0)}%`}
-                              style={{ color: confInfo.fg }}
                             >
                               {confInfo.label.toLowerCase()}
                             </span>

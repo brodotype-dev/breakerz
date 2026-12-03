@@ -2,8 +2,10 @@
 
 import { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
-import { computeSignal, formatCurrency, formatPct, signalLabel } from '@/lib/engine';
+import { computeSignal, formatCurrency, formatPct } from '@/lib/engine';
 import type { PlayerWithPricing, Signal } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
+import { SignalMark } from '@/components/breakiq/ds';
 
 interface Props {
   players: PlayerWithPricing[];
@@ -73,9 +75,7 @@ export default function BreakerComparison({ players }: Props) {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold whitespace-nowrap">{row.player.name}</span>
                     {row.player.is_rookie && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[var(--topps-red)] text-white shrink-0">
-                        RC
-                      </span>
+                      <Badge tone="key" size="xs">RC</Badge>
                     )}
                   </div>
                 </td>
@@ -114,7 +114,7 @@ export default function BreakerComparison({ players }: Props) {
                 </td>
 
                 <td className="px-4 py-2.5">
-                  {row.hasInput ? <SignalBadge signal={row.signal} /> : null}
+                  {row.hasInput ? <SignalMark signal={row.signal} /> : null}
                 </td>
               </tr>
             ))}
@@ -125,15 +125,3 @@ export default function BreakerComparison({ players }: Props) {
   );
 }
 
-function SignalBadge({ signal }: { signal: Signal }) {
-  const cls = signal === 'BUY'
-    ? 'signal-buy-badge'
-    : signal === 'WATCH'
-    ? 'signal-watch-badge'
-    : 'signal-pass-badge';
-  return (
-    <span className={`inline-block px-2.5 py-1 rounded text-[10px] uppercase tracking-wider ${cls}`}>
-      {signalLabel(signal)}
-    </span>
-  );
-}

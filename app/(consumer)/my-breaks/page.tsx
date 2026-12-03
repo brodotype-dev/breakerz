@@ -6,14 +6,15 @@ import { useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
 import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, Search, Check, Pencil, Trash2 } from 'lucide-react';
-import { formatCurrency, signalLabel } from '@/lib/engine';
+import { formatCurrency } from '@/lib/engine';
 import type { Signal, Platform, BreakOutcome, BreakStatus, BreakFormat } from '@/lib/types';
 import type { AnalysisResult } from '@/lib/analysis';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
-import { InfoTip, RemovableToken, PickerOption } from '@/components/breakiq/ds';
+import { InfoTip, RemovableToken, PickerOption, SignalMark } from '@/components/breakiq/ds';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
+import { Badge } from '@/components/ui/badge';
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -116,12 +117,6 @@ const OUTCOME_OPTIONS: { value: BreakOutcome; label: string; icon: typeof Trophy
   { value: 'mediocre', label: 'Mediocre', icon: Meh, tone: 'text-hold' },
   { value: 'bust', label: 'Bust', icon: ThumbsDown, tone: 'text-pass' },
 ];
-
-const signalColors: Record<Signal, string> = {
-  BUY: 'var(--signal-buy)',
-  WATCH: 'var(--signal-watch)',
-  PASS: 'var(--signal-pass)',
-};
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   fanatics_live: 'Fanatics Live',
@@ -918,13 +913,9 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
           <p className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <span>{brk.product?.name ?? 'Unknown Product'} — {(brk.teams ?? []).join(', ') || '—'}</span>
             {brk.is_test && (
-              <span
-                className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0"
-                style={{ backgroundColor: 'rgba(168,144,96,0.15)', color: 'var(--signal-watch)' }}
-                title="Test break — excluded from analytics"
-              >
+              <Badge tone="hold" size="xs" title="Test break — excluded from analytics">
                 Test
-              </span>
+              </Badge>
             )}
           </p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -933,13 +924,9 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           {brk.snapshot_signal && (
-            <span className="text-xs font-bold px-2 py-1 rounded" style={{ color: signalColors[brk.snapshot_signal], backgroundColor: `${signalColors[brk.snapshot_signal]}15` }}>
-              {brk.snapshot_signal && signalLabel(brk.snapshot_signal)}
-            </span>
+            <SignalMark signal={brk.snapshot_signal} />
           )}
-          <span className="text-xs font-semibold px-2 py-1 rounded hidden sm:inline" style={{ backgroundColor: 'rgba(168,144,96,0.15)', color: 'var(--signal-watch)' }}>
-            Pending
-          </span>
+          <Badge tone="hold" className="hidden sm:inline-flex">Pending</Badge>
           <CardActions brk={brk} onEdit={() => { setEditing(true); setExpanded(false); }} onRefresh={onComplete} />
           <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ color: 'var(--text-tertiary)' }} />
         </div>
@@ -1063,13 +1050,9 @@ function CompletedBreakCard({ brk, onRefresh }: { brk: BreakRecord; onRefresh: (
             <p className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
               <span>{brk.product?.name ?? 'Unknown Product'} — {(brk.teams ?? []).join(', ') || '—'}</span>
               {brk.is_test && (
-                <span
-                  className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0"
-                  style={{ backgroundColor: 'rgba(168,144,96,0.15)', color: 'var(--signal-watch)' }}
-                  title="Test break — excluded from analytics"
-                >
+                <Badge tone="hold" size="xs" title="Test break — excluded from analytics">
                   Test
-                </span>
+                </Badge>
               )}
             </p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -1078,9 +1061,7 @@ function CompletedBreakCard({ brk, onRefresh }: { brk: BreakRecord; onRefresh: (
           </div>
           <div className="flex items-center gap-2">
             {brk.snapshot_signal && (
-              <span className="text-xs font-mono" style={{ color: signalColors[brk.snapshot_signal] }}>
-                {brk.snapshot_signal && signalLabel(brk.snapshot_signal)}
-              </span>
+              <SignalMark signal={brk.snapshot_signal} />
             )}
             {outcomeOpt && (
               <span className={`t-mark ${outcomeOpt.tone}`}>

@@ -7,6 +7,7 @@ import { TERMS_VERSION, PRIVACY_VERSION, TERMS_PATH, PRIVACY_PATH, isCurrent } f
 import { DiscordIcon } from '@/components/icons/DiscordIcon';
 import { DISCORD_INVITE_URL, isDiscordInviteConfigured } from '@/lib/community';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface ProfileData {
   first_name: string;
@@ -223,26 +224,17 @@ export default function ProfilePage() {
                 }}
               />
               {profile.is_over_18 !== null && !dob && (
-                <span
-                  className="text-xs font-medium px-2.5 py-1 rounded-full"
-                  style={{
-                    backgroundColor: profile.is_over_18 ? 'var(--signal-buy-bg)' : 'rgba(194,112,95,0.1)',
-                    color: profile.is_over_18 ? 'var(--signal-buy)' : 'var(--signal-pass)',
-                  }}
-                >
+                <Badge tone={profile.is_over_18 ? 'buy' : 'pass'} size="default">
                   {profile.is_over_18 ? '18+ verified' : 'Under 18'}
-                </span>
+                </Badge>
               )}
               {dob && (
-                <span
-                  className="text-xs font-medium px-2.5 py-1 rounded-full"
-                  style={{
-                    backgroundColor: computeIsOver18(dob) ? 'var(--signal-buy-bg)' : 'rgba(194,112,95,0.1)',
-                    color: computeIsOver18(dob) ? 'var(--signal-buy)' : 'var(--signal-pass)',
-                  }}
+                <Badge
+                  tone={computeIsOver18(dob) ? 'buy' : 'pass'}
+                  size="default"
                 >
                   {computeIsOver18(dob) ? '18+' : 'Under 18'}
-                </span>
+                </Badge>
               )}
             </div>
           </div>
@@ -452,29 +444,16 @@ function LegalAcceptanceRow({
             {label}
           </Link>
           {accepted && upToDate && (
-            <span
-              className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded"
-              style={{ backgroundColor: 'var(--signal-buy-bg)', color: 'var(--signal-buy)' }}
-            >
-              Accepted
-            </span>
+            <Badge tone="buy" size="sm">Accepted</Badge>
           )}
           {accepted && !upToDate && (
-            <span
-              className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded inline-flex items-center gap-1"
-              style={{ backgroundColor: 'rgba(168,144,96,0.12)', color: 'var(--signal-watch)' }}
-            >
-              <AlertTriangle className="w-3 h-3" />
+            <Badge tone="hold" size="sm">
+              <AlertTriangle />
               Update available
-            </span>
+            </Badge>
           )}
           {!accepted && (
-            <span
-              className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded"
-              style={{ backgroundColor: 'rgba(194,112,95,0.1)', color: 'var(--signal-pass)' }}
-            >
-              Not accepted
-            </span>
+            <Badge tone="pass" size="sm">Not accepted</Badge>
           )}
         </div>
         <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>

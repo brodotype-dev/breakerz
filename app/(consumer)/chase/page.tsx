@@ -9,6 +9,7 @@ import { InfoTip } from '@/components/breakiq/ds';
 import { computeEffectiveScore, formatCurrency } from '@/lib/engine';
 import type { ChaseListEntry } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 function formatRelativeDate(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
@@ -178,7 +179,7 @@ export default function ChasePage() {
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{h.name}</span>
                             {h.is_rookie && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
+                              <Badge tone="key" size="xs">RC</Badge>
                             )}
                             {h.is_icon && <IconPlayerBadge />}
                           </div>
@@ -261,9 +262,7 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
             <span className="text-sm sm:text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
               {entry.player_name}
             </span>
-            {entry.is_rookie && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
-            )}
+            {entry.is_rookie && <Badge tone="key" size="xs">RC</Badge>}
             {entry.is_icon && <IconPlayerBadge />}
             {score > 0.1  && <BullishBadge />}
             {score < -0.1 && <BearishBadge />}

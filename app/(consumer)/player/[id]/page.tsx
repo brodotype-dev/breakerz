@@ -8,6 +8,7 @@ import ChaseHeartButton from '@/components/breakiq/ChaseHeartButton';
 import { IconPlayerBadge, BullishBadge, BearishBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import { computeEffectiveScore, formatCurrency } from '@/lib/engine';
 import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
+import { Badge } from '@/components/ui/badge';
 
 type Lifecycle = 'pre_release' | 'live' | 'dormant';
 
@@ -93,10 +94,13 @@ type ProfileResponse = {
   };
 };
 
-const LIFECYCLE_LABELS: Record<Lifecycle, { text: string; bg: string; fg: string }> = {
-  live: { text: 'LIVE', bg: 'var(--signal-buy-bg)', fg: 'var(--buy)' },
-  pre_release: { text: 'PRE-RELEASE', bg: 'rgba(141,134,184,0.14)', fg: 'var(--purple)' },
-  dormant: { text: 'DORMANT', bg: 'rgba(148,163,184,0.14)', fg: '#94a3b8' },
+// Lifecycle is an identity, so it keeps a colour — but on the text and the
+// hairline, not as a wash. `#94a3b8` for dormant was a raw slate literal that
+// tracked neither theme.
+const LIFECYCLE_LABELS: Record<Lifecycle, { text: string; tone: 'buy' | 'purple' | 'neutral' }> = {
+  live: { text: 'LIVE', tone: 'buy' },
+  pre_release: { text: 'PRE-RELEASE', tone: 'purple' },
+  dormant: { text: 'DORMANT', tone: 'neutral' },
 };
 
 function formatDate(iso: string): string {
@@ -169,7 +173,7 @@ export default function PlayerProfilePage() {
                     {data.player.name}
                   </h1>
                   {data.player.is_rookie && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
+                    <Badge tone="key" size="sm">RC</Badge>
                   )}
                   {data.player.is_icon && <IconPlayerBadge />}
                   {score > 0.1 && <BullishBadge />}
@@ -442,15 +446,9 @@ function RecentSalesPanel({ comps }: { comps: Comp[] }) {
               return (
                 <li key={i} className="flex items-center justify-between px-3 py-2 gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
-                      style={{
-                        backgroundColor: psa10 ? 'rgba(26, 128, 67, 0.12)' : psa9 ? 'rgba(127,168,201,0.12)' : 'rgba(148,163,184,0.12)',
-                        color: psa10 ? 'var(--buy)' : psa9 ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                      }}
-                    >
+                    <Badge tone={psa10 ? 'buy' : psa9 ? 'key' : 'neutral'} size="xs">
                       {isRawGrade(c.grade) ? 'Raw' : c.grade}
-                    </span>
+                    </Badge>
                     <span className="text-[10px] truncate" style={{ color: 'var(--text-tertiary)' }}>
                       {(c.platform ?? '').replace(/_/g, ' ')}
                     </span>
@@ -482,9 +480,7 @@ function ProductCard({ entry }: { entry: ProductEntry }) {
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap mb-1">
-          <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ backgroundColor: tag.bg, color: tag.fg }}>
-            {tag.text}
-          </span>
+          <Badge tone={tag.tone} size="xs">{tag.text}</Badge>
           {entry.sport && (
             <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{entry.sport}</span>
           )}

@@ -419,7 +419,7 @@ export default function CardLookupPage() {
                     </div>
 
                     {!extracted.certNumber && (
-                      <p className="text-xs text-amber-500">No cert number found — will fall back to name search</p>
+                      <p className="text-xs text-hold">No cert number found — will fall back to name search</p>
                     )}
 
                     <Button size="lg" className="mt-1 w-full" onClick={lookupFromExtracted} disabled={isFetching || !extracted.playerName}>
@@ -508,24 +508,24 @@ function ResultsPanel({
         <div className="space-y-4">
           {/* Cert fallback notice */}
           {result.source === 'search' && result.certFallback && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+            <div className="rounded-lg border border-rule bg-panel px-4 py-2 text-xs text-hold">
               PSA cert confirmed — showing market comps by card (no cert-specific sale history)
             </div>
           )}
 
           {/* PSA debug — temporary */}
           {result.source === 'cert' && !result.psaVerified && result.psaError && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+            <div className="rounded-lg border border-rule bg-panel px-4 py-2 text-xs text-hold">
               PSA: {result.psaError}
             </div>
           )}
 
           {/* Cert mismatch — PSA's cert maps to a different card than what was on the slab */}
           {result.source === 'cert' && result.mismatch && (
-            <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 flex items-start gap-3">
-              <AlertTriangle className="size-5 flex-shrink-0 mt-0.5" style={{ color: 'rgb(239,68,68)' }} />
+            <div className="flex items-start gap-3 rounded-lg border border-pass/40 bg-panel p-4">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-pass" />
               <div className="flex-1 text-sm">
-                <p className="font-bold mb-1" style={{ color: 'rgb(239,68,68)' }}>
+                <p className="mb-1 font-bold text-pass">
                   Cert number doesn&apos;t match this card
                 </p>
                 <p style={{ color: 'var(--text-secondary)' }} className="mb-2">

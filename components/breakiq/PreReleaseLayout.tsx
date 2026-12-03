@@ -11,6 +11,7 @@ import type {
   Product,
   Sport,
 } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
@@ -53,15 +54,21 @@ const FILTER_OPTIONS: Array<{ value: FilterKey; label: string }> = [
   { value: 'risk', label: 'Risk flag' },
 ];
 
+// `#f97316` (orange-500) and `#94a3b8` (slate-400) were raw Tailwind literals
+// that tracked neither theme, and the washes behind them came from a third
+// hue again. Tone now carries all of it.
 const HYPE_TAG_META: Record<
   HypeObsRow['payload']['tag'],
-  { label: string; symbol: string; color: string; bg: string }
+  { label: string; symbol: string; tone: 'hold' | 'neutral' | 'buy' }
 > = {
-  release_premium: { label: 'Release premium', symbol: '▲', color: '#f97316', bg: 'rgba(168,144,96,0.14)' },
-  cooled:          { label: 'Cooled',          symbol: '▼', color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' },
-  overhyped:       { label: 'Overhyped',       symbol: '⚠', color: 'var(--hold)', bg: 'rgba(168,144,96,0.14)' },
-  underhyped:      { label: 'Underhyped',      symbol: '★', color: 'var(--buy)', bg: 'var(--signal-buy-bg)' },
+  release_premium: { label: 'Release premium', symbol: '▲', tone: 'hold' },
+  cooled:          { label: 'Cooled',          symbol: '▼', tone: 'neutral' },
+  overhyped:       { label: 'Overhyped',       symbol: '⚠', tone: 'hold' },
+  underhyped:      { label: 'Underhyped',      symbol: '★', tone: 'buy' },
 };
+
+/** Palette tone → text colour, for the places a Badge is the wrong shape. */
+const TONE_TEXT = { buy: 'text-buy', hold: 'text-hold', neutral: 'text-ink3' } as const;
 
 const PULSING_RISK_TYPES = new Set(['injury', 'suspension']);
 
@@ -338,13 +345,10 @@ export default function PreReleaseLayout({
 
           {/* Asking-price chip — sits at the right when present */}
           {productAsk[0] && (
-            <span
-              className="ml-auto font-mono text-xs px-2 py-0.5 rounded"
-              style={{
-                backgroundColor: 'rgba(141,134,184,0.14)',
-                color: 'var(--purple)',
-                border: '1px solid rgba(141,134,184,0.35)',
-              }}
+            <Badge
+              tone="purple"
+              size="default"
+              className="ml-auto font-mono normal-case"
               title={productAsk[0].source_narrative ?? ''}
             >
               Streams asking{' '}
@@ -352,7 +356,7 @@ export default function PreReleaseLayout({
                 ? formatPrice(productAsk[0].payload.price_low)
                 : `${formatPrice(productAsk[0].payload.price_low)}–${formatPrice(productAsk[0].payload.price_high)}`}
               {productAsk.length > 1 && ` · ${productAsk.length} obs`}
-            </span>
+            </Badge>
           )}
         </div>
       )}
@@ -378,12 +382,9 @@ export default function PreReleaseLayout({
             {watchList.map(({ p, snap }, i) => (
               <div key={p.id} className="px-4 py-3 flex flex-col gap-1" style={{ backgroundColor: 'var(--terminal-surface)' }}>
                 <div className="flex items-center gap-2">
-                  <span
-                    className="text-[10px] font-mono font-bold w-5 h-5 rounded inline-flex items-center justify-center"
-                    style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: 'var(--purple)' }}
-                  >
+                  <Badge tone="purple" size="sm" className="size-5 p-0 font-mono">
                     ▲{i + 1}
-                  </span>
+                  </Badge>
                   <span className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
                     {p.player?.name}
                   </span>
@@ -557,16 +558,12 @@ function ProductHypeBanner({ obs, count }: { obs: HypeObsRow; count: number }) {
   const meta = HYPE_TAG_META[obs.payload.tag];
   return (
     <div
-      className="rounded-xl border px-4 py-3 flex items-start gap-3"
-      style={{
-        borderColor: meta.color + '55',
-        backgroundColor: meta.bg,
-      }}
+      className="flex items-start gap-3 rounded-lg border border-rule bg-panel px-4 py-3"
       title={obs.source_narrative ?? ''}
     >
-      <span className="text-lg" style={{ color: meta.color }}>{meta.symbol}</span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold" style={{ color: meta.color }}>
+      <span className={`text-lg ${TONE_TEXT[meta.tone]}`} aria-hidden>{meta.symbol}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-ink">
           {meta.label} tag active
           {count > 1 && (
             <span className="text-xs font-normal ml-1.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -588,14 +585,10 @@ function ProductHypeBanner({ obs, count }: { obs: HypeObsRow; count: number }) {
 function HypeChip({ obs }: { obs: HypeObsRow }) {
   const meta = HYPE_TAG_META[obs.payload.tag];
   return (
-    <span
-      title={obs.source_narrative ?? meta.label}
-      className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide"
-      style={{ backgroundColor: meta.bg, color: meta.color }}
-    >
-      <span>{meta.symbol}</span>
+    <Badge tone={meta.tone} size="xs" title={obs.source_narrative ?? meta.label}>
+      <span aria-hidden>{meta.symbol}</span>
       <span>{meta.label}</span>
-    </span>
+    </Badge>
   );
 }
 
@@ -627,39 +620,28 @@ function PlayerRow({
       <div className="flex items-center gap-2 min-w-0 flex-wrap">
         {p.player?.id && <ChaseHeartButton playerId={p.player.id} />}
         {rank && (
-          <span
-            className="text-[10px] font-mono font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: 'var(--purple)' }}
-          >
+          <Badge tone="purple" size="sm" className="size-5 p-0 font-mono">
             ▲{rank}
-          </span>
+          </Badge>
         )}
         <span className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
           {p.player?.name}
         </span>
         {isRookie && (
-          <span
-            className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0"
-            style={{ backgroundColor: 'var(--signal-buy-bg)', color: 'var(--buy)' }}
-          >
-            RC
-          </span>
+          <Badge tone="key" size="xs">RC</Badge>
         )}
         {flags.map((f, i) => {
           const pulse = PULSING_RISK_TYPES.has(f.flagType);
           return (
-            <span
+            <Badge
               key={i}
+              tone="pass"
+              size="sm"
               title={f.note}
-              className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0 ${pulse ? 'animate-pulse' : ''}`}
-              style={{
-                backgroundColor: 'rgba(194,112,95,0.18)',
-                color: 'var(--pass)',
-                border: '1px solid rgba(194,112,95,0.45)',
-              }}
+              className={pulse ? 'animate-pulse' : undefined}
             >
               {f.flagType}
-            </span>
+            </Badge>
           );
         })}
         {hype.slice(0, 2).map((h, i) => <HypeChip key={i} obs={h} />)}

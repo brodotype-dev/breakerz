@@ -255,7 +255,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
         </div>
       )}
       {hasPricing && (
-        <div className="px-3 sm:px-4 py-2 flex items-center gap-2 rounded" style={{ backgroundColor: 'rgba(148,163,184,0.05)', border: '1px solid var(--terminal-border)' }}>
+        <div className="flex items-center gap-2 rounded-md border border-rule bg-subtle px-3 py-2 sm:px-4">
           <span className="text-[10px]" style={{ color: 'var(--text-t-tertiary)' }}>◎</span>
           <p className="text-[11px]" style={{ color: 'var(--text-t-tertiary)' }}>
             EV values reflect <strong>raw</strong> card sale prices. Graded (PSA 9 / PSA 10) comps are not included — per-player graded drilldown coming soon.

@@ -1,6 +1,7 @@
 'use client';
 
 import type { PlayerWithPricing } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 interface Props {
   players: PlayerWithPricing[];
@@ -48,12 +49,7 @@ export default function TopMoversWidget({ players }: Props) {
               <span className="text-xs font-semibold" style={{ color: 'var(--text-t-primary)' }}>
                 {p.player?.name ?? 'Unknown'}
               </span>
-              <span
-                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
-                style={{ backgroundColor: 'var(--signal-buy-bg)', color: 'var(--buy)' }}
-              >
-                +{pct}%
-              </span>
+              <Badge variant="mark" tone="buy" size="sm">+{pct}%</Badge>
             </div>
           );
         })}

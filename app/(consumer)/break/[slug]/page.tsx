@@ -76,7 +76,7 @@ export default async function BreakPage({ params }: PageProps) {
         </div>
       )}
       {isDormant && (
-        <div className="border-b px-4 sm:px-6 py-3" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'rgba(148,163,184,0.08)' }}>
+        <div className="border-b border-rule bg-subtle px-4 py-3 sm:px-6">
           <p className="text-xs font-semibold" style={{ color: 'var(--ink2)' }}>
             Dormant · {product.name} is no longer actively tracked
           </p>
@@ -161,7 +161,7 @@ function OddsTooltip() {
       >
         ?
       </button>
-      <div className="absolute right-0 top-6 z-20 w-64 rounded border border-amber-200 bg-white dark:bg-zinc-900 dark:border-amber-800 shadow-lg p-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed hidden group-hover:block">
+      <div className="absolute top-6 right-0 z-20 hidden w-64 rounded-md border border-rule bg-panel p-3 text-xs leading-relaxed text-ink2 shadow-[var(--shadow-pop)] group-hover:block">
         <p className="font-semibold mb-1">No odds available</p>
         <p>
           When pull-rate odds aren{"'"}t published, slot costs are weighted by each player{"'"}s market value (EV) only — not by how likely you are to pull their card. Once odds are imported, weighting automatically accounts for actual pull rates.

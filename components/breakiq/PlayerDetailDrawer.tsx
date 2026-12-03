@@ -7,6 +7,7 @@ import { ProspectRankChip } from '@/components/breakiq/ds';
 import type { VariantWithPrices } from '@/lib/types';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface PlayerCompsData {
   player_id: string | null;
@@ -35,15 +36,10 @@ interface Props {
 function GradeBadge({ grade }: { grade: string }) {
   const isPsa10 = grade === 'PSA 10' || grade === '10';
   const isPsa9 = grade === 'PSA 9' || grade === '9';
-  const color = isPsa10 ? 'var(--buy)' : isPsa9 ? 'var(--accent-blue)' : 'var(--text-secondary)';
-  const bg = isPsa10 ? 'rgba(26, 128, 67, 0.12)' : isPsa9 ? 'rgba(127,168,201,0.12)' : 'var(--terminal-surface-hover)';
   return (
-    <span
-      className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded"
-      style={{ color, backgroundColor: bg }}
-    >
+    <Badge tone={isPsa10 ? 'buy' : isPsa9 ? 'key' : 'neutral'} size="xs">
       {grade}
-    </span>
+    </Badge>
   );
 }
 
@@ -140,9 +136,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                     {data.player_name}
                   </h2>
                   {data.is_rookie && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>
-                      RC
-                    </span>
+                    <Badge tone="key" size="xs">RC</Badge>
                   )}
                   <ProspectRankChip
                     rank={data.prospect_rank}

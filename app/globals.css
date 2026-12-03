@@ -67,6 +67,7 @@
   --color-hold: var(--hold);
   --color-pass: var(--pass);
   --color-crown: var(--crown);
+  --color-purple: var(--purple);
   --color-btn: var(--btn-bg);
   --color-btn-fg: var(--btn-fg);
   --radius-sm: calc(var(--radius) - 4px);
@@ -487,27 +488,10 @@ html {
 .signal-watch { color: var(--signal-watch); }
 .signal-pass  { color: var(--signal-pass); }
 
-.signal-buy-badge {
-  background: var(--signal-buy-bg);
-  color: var(--signal-buy);
-  border: 1px solid var(--signal-buy-border);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-.signal-watch-badge {
-  background: var(--signal-watch-bg);
-  color: var(--signal-watch);
-  border: 1px solid var(--signal-watch-border);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-.signal-pass-badge {
-  background: var(--signal-pass-bg);
-  color: var(--signal-pass);
-  border: 1px solid var(--signal-pass-border);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
+/* The three .signal-*-badge classes that stood here are gone with the filled
+   badges they styled — see components/ui/badge.tsx. The .signal-* text classes
+   below them stay: a signal as coloured text is exactly what the handoff asks
+   for. */
 
 @keyframes shimmer {
   0%   { background-position: -1000px 0; }
