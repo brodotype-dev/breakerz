@@ -35,11 +35,9 @@ async function extractOddsPdfData(buffer: Buffer): Promise<ParsedOdds> {
       let hobbyX: number | null = null;
       let lastEmittedIdx = -1; // rows[] index of last emitted row; -1 means no valid target
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const page of data.Pages) {
         const lineMap = new Map<number, Array<{ x: number; text: string }>>();
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         for (const item of page.Texts) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const text = decodeURIComponent(item.R.map((r: any) => r.T).join(''));
@@ -144,10 +142,8 @@ async function extractOddsPdfFallback(buffer: Buffer): Promise<import('@/lib/che
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     parser.on('pdfParser_dataReady', (data: any) => {
       const lines: string[] = [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const page of data.Pages) {
         const lineMap = new Map<number, Array<{ x: number; text: string }>>();
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         for (const item of page.Texts) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const text = decodeURIComponent(item.R.map((r: any) => r.T).join(''));
