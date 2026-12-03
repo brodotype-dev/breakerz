@@ -5,6 +5,22 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
+## 2026-12-03 — `supabase db push` has never worked on this project; gotcha #4 said it did
+
+Doc-only. Gotcha #4 documented `supabase db push` as the migration flow and `migration repair --status reverted` as the fix when it complains. Both are wrong here, and the second is actively dangerous. Found by running the documented command and having it fail.
+
+**Measured, prod vs repo:** 109 versions in remote `supabase_migrations.schema_migrations`, 106 files in `supabase/migrations/`, **68 remote versions with no local file**, **65 local files whose version was never recorded remotely**, and only **41** present on both sides. The MCP stamps its own timestamp when it applies, so a migration lands in the remote history under a version the repo has never heard of. Both directions have drifted; barely a third line up.
+
+**The counter-intuitive half is the hazard.** Those 65 "never applied" local files *have* been applied — their schema is live. Spot-checked `ch_price_cache`, `pricing_cache.confidence`, `products.live_since` and `products.anchor_strategy`: every one exists in prod right now. So `db push` would attempt to re-run 65 migrations whose effects are already in place — the `IF NOT EXISTS` ones no-op, anything else errors or double-applies.
+
+**And the remedy the CLI prints would make it worse.** `migration repair --status reverted <68 versions>` marks 68 genuinely-applied migrations as not-applied, after which a push tries to run them for real. The CLI suggests it because it assumes its history table is the truth; here that table is an incomplete log. `db pull` is also wrong — it writes a fresh schema snapshot and buries the drift.
+
+Gotcha #4 now records the working flow (write the file for traceability → apply via MCP `apply_migration` or the SQL editor → verify with a read query), the numbers, the two commands not to run, and the rule that follows: treat `supabase/migrations/` as **documentation, not a replayable history** — a file being present does not mean it ran, and its absence does not mean it didn't, so guard every statement with `IF NOT EXISTS`.
+
+Reconciling the two histories is left explicitly un-attempted and flagged as real work: it needs the 68 unmatched remote versions mapped back to the files that produced them.
+
+---
+
 ## 2026-12-03 (latest) — Topps publishes its own odds and checklists; we now watch for them
 
 Brody found a Topps odds PDF on their Shopify CDN. Odds are the one engine
