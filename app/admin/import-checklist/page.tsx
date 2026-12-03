@@ -683,7 +683,7 @@ function ImportChecklistInner() {
                                 {s.flagged.length > 0 && (
                                   <div className="mt-2 space-y-0.5">
                                     <p className="text-xs font-medium text-yellow-600">
-                                      {s.flagged.length} flagged line{s.flagged.length !== 1 ? 's' : ''} (couldn't fully parse):
+                                      {s.flagged.length} flagged line{s.flagged.length !== 1 ? 's' : ''} (couldn&apos;t fully parse):
                                     </p>
                                     {s.flagged.map((fl, fi) => (
                                       <p key={fi} className="text-xs font-mono text-yellow-700 bg-yellow-50 dark:bg-yellow-950/30 rounded px-2 py-0.5 truncate">

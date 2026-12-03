@@ -110,7 +110,7 @@ export default async function BreakIQBetsPage() {
                 Market Debrief
               </h2>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Tell Claude what you're seeing in the market. Scores update across every product each player appears in.
+                Tell Claude what you&apos;re seeing in the market. Scores update across every product each player appears in.
               </p>
             </div>
           </div>

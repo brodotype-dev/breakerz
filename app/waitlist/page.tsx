@@ -229,7 +229,7 @@ export default function WaitlistPage() {
                     Request beta access
                   </h2>
                   <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                    We're reviewing requests manually. Drop your email and we'll reach out when your spot is ready.
+                    We&apos;re reviewing requests manually. Drop your email and we&apos;ll reach out when your spot is ready.
                   </p>
                 </div>
 
@@ -411,7 +411,7 @@ export default function WaitlistPage() {
           </div>
 
           <p className="text-center text-xs mt-6" style={{ color: 'var(--text-tertiary)' }}>
-            No credit card required to join the waitlist. You'll only pay after the trial.
+            No credit card required to join the waitlist. You&apos;ll only pay after the trial.
           </p>
         </div>
       </div>

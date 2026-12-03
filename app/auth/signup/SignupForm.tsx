@@ -89,7 +89,7 @@ export default function SignupForm({
       <div className="space-y-2">
         <Logo variant="wordmark" height={20} width={96} className="h-5 w-auto" />
         <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          Hey {firstName}, you're in.
+          Hey {firstName}, you&apos;re in.
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Create your account. Takes 10 seconds — your break record starts today.
