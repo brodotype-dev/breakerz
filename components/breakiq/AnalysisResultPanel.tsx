@@ -41,6 +41,20 @@ interface Props {
  */
 export default function AnalysisResultPanel({ result, productId, productSlug }: Props) {
   const aboveBelow = result.valuePct >= 0 ? 'below fair value' : 'above fair value';
+
+  /**
+   * `valuePct` is VALUE minus ask, over value (computeSignal in lib/engine.ts),
+   * so it goes NEGATIVE exactly when you are overpaying. That sign is correct
+   * for the engine, for `aboveBelow` above, and for the admin table's honest
+   * "Value %" header — but it inverts under this panel's "Ask vs value" label,
+   * where +13% has to mean "the ask is 13% over the value".
+   *
+   * It read as its own opposite in production: the figure said -13% while the
+   * narrative directly beneath it said "you're paying about 13% over". Negate
+   * for display so the label, the figure and the prose agree. Rounding happens
+   * before the sign is chosen, so a -0.4% delta renders "0%", never "+0%".
+   */
+  const askVsValuePct = Math.round(-result.valuePct);
   const formatLine = (['hobby', 'jumbo', 'bd'] as const)
     .filter(k => result.formats[k] > 0)
     .map(k => `${result.formats[k]} ${k === 'hobby' ? 'Hobby' : k === 'bd' ? 'BD' : 'Jumbo'}`)
@@ -115,7 +129,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
               Ask vs value
             </p>
             <p className={`t-figure-hero ${VERDICT_CLASS[result.signal]}`}>
-              {result.valuePct >= 0 ? '+' : '−'}{Math.abs(result.valuePct).toFixed(0)}%
+              {askVsValuePct > 0 ? '+' : askVsValuePct < 0 ? '−' : ''}{Math.abs(askVsValuePct)}%
             </p>
             <p className="t-figure-sub text-ink3 mt-1">
               {formatCurrency(result.askPrice)} ask

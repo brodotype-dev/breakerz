@@ -5,7 +5,40 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Colour: the four fixes that needed no taste call
+## 2026-12-03 (latest) — Fix: "Ask vs value" showed its own opposite
+
+Found by pointing local dev at prod and running one real analysis — the first
+time this branch's surfaces had been seen with actual numbers in them.
+
+The verdict panel showed `ASK VS VALUE  -13%` directly above a narrative
+reading "at $1,900 you're paying about 13% **over** the $1,678 market-adjusted
+value." Same fact, opposite signs, eight lines apart.
+
+`computeSignal` ([lib/engine.ts](lib/engine.ts)) defines
+`valuePct = ((evMid - askPrice) / evMid) * 100` — VALUE minus ask, over value
+— so it goes negative exactly when you are overpaying. Every other consumer of
+that number reads it correctly: `aboveBelow` in the same component, the prompt
+builder in [lib/analysis.ts](lib/analysis.ts) (`valuePct >= 0 ? 'below' :
+'above'`), and the admin table, whose column is honestly headed "Value %".
+Only the figure in [AnalysisResultPanel](components/breakiq/AnalysisResultPanel.tsx)
+put that sign under an "Ask vs value" label, where +13% has to mean "the ask is
+13% over."
+
+Fixed by negating for display (`askVsValuePct`), not by relabelling: "ask vs
+value" is how you say it out loud, and the narrative already uses "over."
+Rounding now happens before the sign is chosen, so a -0.4% delta renders "0%"
+rather than "+0%". One display site; the engine, the prompt and the admin table
+are untouched.
+
+**Pre-existing, not from this branch** — `git log origin/main...HEAD --
+lib/analysis.ts` is empty and the diff of that block carries only className
+changes. It has been live the whole time. It is also the exact class of defect
+an empty staging database hides: the layout was always right, and the number
+only becomes wrong once there is a real number in it.
+
+---
+
+## 2026-12-03 — Colour: the four fixes that needed no taste call
 
 Out of a holistic palette review. The question that started it was whether the
 logo's dark grey sits badly against the app's blue. **It does not** —
