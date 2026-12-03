@@ -117,6 +117,7 @@ export default function PreReleaseLayout({
   useEffect(() => {
     if (!players.length || !product.id) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-prop-change loading flag. Moving this off the effect needs Suspense or a data library; both change load behaviour.
     setSnapshotsLoading(true);
     fetch('/api/pre-release/player-snapshots', {
       method: 'POST',

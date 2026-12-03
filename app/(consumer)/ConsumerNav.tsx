@@ -58,6 +58,7 @@ export default function ConsumerNav({
   const isActive = useIsActive();
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate hydration guard: `mounted` must start false so SSR and the first client render agree, then flip once on mount. Exactly one cascading render, by design.
   useEffect(() => setMounted(true), []);
 
   // Close the overflow sheet on back/forward so it can't linger over a new page.

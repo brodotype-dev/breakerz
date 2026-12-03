@@ -2,6 +2,23 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { Sparkles, TrendingUp, Users } from 'lucide-react';
 import GlobalBreakIQBetsDebrief from './GlobalBreakIQBetsDebrief';
 
+/**
+ * One row of the `recentBets` select below.
+ *
+ * Without generated Database types, supabase-js infers an embedded relation
+ * from the select string alone — and since the string carries no cardinality,
+ * it always infers an array (`{ name }[]`). At runtime PostgREST returns a
+ * single object for a many-to-one embed, which is why the row is read as
+ * `bet.player?.name`. The inferred type is the wrong one, so the cast at the
+ * query has to launder through `unknown`; this type is the runtime truth.
+ */
+type RecentBetRow = {
+  breakerz_score: number | null;
+  breakerz_note: string | null;
+  player: { name: string | null; team: string | null } | null;
+  product: { name: string | null } | null;
+};
+
 export default async function BreakIQBetsPage() {
   // Fetch global stats
   const [
@@ -20,8 +37,9 @@ export default async function BreakIQBetsPage() {
       .limit(20),
   ]);
 
-  const bullishCount = (recentBets ?? []).filter((b: any) => (b.breakerz_score ?? 0) > 0).length;
-  const bearishCount = (recentBets ?? []).filter((b: any) => (b.breakerz_score ?? 0) < 0).length;
+  const bets = (recentBets ?? []) as unknown as RecentBetRow[];
+  const bullishCount = bets.filter(b => (b.breakerz_score ?? 0) > 0).length;
+  const bearishCount = bets.filter(b => (b.breakerz_score ?? 0) < 0).length;
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -110,7 +128,7 @@ export default async function BreakIQBetsPage() {
                 Market Debrief
               </h2>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Tell Claude what you're seeing in the market. Scores update across every product each player appears in.
+                Tell Claude what you&apos;re seeing in the market. Scores update across every product each player appears in.
               </p>
             </div>
           </div>
@@ -150,7 +168,7 @@ export default async function BreakIQBetsPage() {
             </div>
 
             <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
-              {(recentBets ?? []).map((bet: any, i: number) => {
+              {bets.map((bet, i) => {
                 const score = bet.breakerz_score ?? 0;
                 const isPositive = score > 0;
                 const scoreColor = isPositive ? 'var(--signal-buy)' : 'var(--signal-pass)';
@@ -164,15 +182,15 @@ export default async function BreakIQBetsPage() {
                   >
                     <div className="col-span-3">
                       <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
-                        {(bet.player as any)?.name ?? '—'}
+                        {bet.player?.name ?? '—'}
                       </p>
                       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                        {(bet.player as any)?.team ?? ''}
+                        {bet.player?.team ?? ''}
                       </p>
                     </div>
                     <div className="col-span-4">
                       <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                        {(bet.product as any)?.name ?? '—'}
+                        {bet.product?.name ?? '—'}
                       </p>
                     </div>
                     <div className="col-span-3">

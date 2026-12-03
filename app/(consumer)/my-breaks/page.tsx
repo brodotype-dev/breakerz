@@ -37,6 +37,19 @@ interface PlayerOption {
   is_rookie: boolean;
 }
 
+/**
+ * Raw row of the `player_products` select further down. supabase-js infers an
+ * embedded relation as an array from the select string (which carries no
+ * cardinality), but PostgREST returns a single object for a many-to-one
+ * embed — hence `r.player.name` in the mapper and the `unknown` launder on
+ * the cast. `team` is nullable, which is what the mapper's `!!r.team` filter
+ * is screening for.
+ */
+type PlayerProductQueryRow = {
+  id: string;
+  player: { name: string; team: string | null; is_rookie: boolean } | null;
+};
+
 interface BreakRecord {
   id: string;
   product_id: string;
@@ -1273,8 +1286,8 @@ function BreakForm({
       .eq('product_id', productId)
       .eq('insert_only', false)
       .then(({ data }) => {
-        const rows = (data ?? [])
-          .map((r: any) => r.player ? { id: r.id, name: r.player.name, team: r.player.team, is_rookie: r.player.is_rookie } : null)
+        const rows = ((data ?? []) as unknown as PlayerProductQueryRow[])
+          .map(r => r.player ? { id: r.id, name: r.player.name, team: r.player.team, is_rookie: r.player.is_rookie } : null)
           .filter((r): r is PlayerOption => !!r && !!r.team);
         rows.sort((a, b) => a.name.localeCompare(b.name));
         setAllPlayers(rows);

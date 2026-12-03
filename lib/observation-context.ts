@@ -90,7 +90,7 @@ export async function getRecentObservationsForVerdict(
       // Read composition with fallback to legacy `format` for any rows
       // that slipped through pre-backfill. Defense in depth — backfill
       // ran on prod but new envs / staging may lag.
-      let composition: SlotComposition = {};
+      const composition: SlotComposition = {};
       const compRaw = payload.composition as Record<string, unknown> | undefined;
       if (compRaw && typeof compRaw === 'object') {
         for (const k of ['hobby', 'bd', 'jumbo'] as const) {

@@ -70,7 +70,7 @@ export default async function BreakPage({ params }: PageProps) {
             Pre-release · {product.release_date ? `${product.name} launches ${formatReleaseDate(product.release_date)}` : `${product.name} hasn't launched yet`}
           </p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-t-secondary)' }}>
-            No live pricing yet — the secondary market hasn't established. Below: chase cards we're watching plus historical comps from these players' existing cards.
+            No live pricing yet — the secondary market hasn&apos;t established. Below: chase cards we&apos;re watching plus historical comps from these players&apos; existing cards.
           </p>
         </div>
       )}

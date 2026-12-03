@@ -190,6 +190,44 @@ type BreakPriceCapture = {
   fair_value: number | null;
 };
 
+// Raw shapes of the two big `.select()` calls in this file; `DeltaRow` /
+// `BreakPriceCapture` above are the mapped output shapes. Nullability here
+// follows the migrations, not guesswork (market_observations is defined in
+// 20260429190000_discord_insights.sql).
+//
+// Without generated Database types, supabase-js infers an embedded relation
+// from the select string alone — and since the string carries no cardinality,
+// it always infers an array (`{ name }[]`). At runtime PostgREST returns a
+// single object for a many-to-one embed, which is why every mapper below
+// reads `r.product?.name`. The inferred type is the wrong one, so the casts
+// at the queries launder through `unknown`; these types are the runtime truth.
+//
+// Numerics arrive as string | number depending on the column type, which is
+// why the mappers run them through Number().
+type UserBreakQueryRow = {
+  id: string;
+  created_at: string;
+  ask_price: number | string | null;
+  snapshot_fair_value: number | string | null;
+  teams: string[] | null;
+  platform: string | null;
+  outcome: string | null;
+  status: string | null;
+  product: { name: string | null; slug: string | null; lifecycle_status: string | null } | null;
+};
+
+type ObservationQueryRow = {
+  id: string;
+  observed_at: string;
+  product_id: string;
+  scope_type: 'product' | 'team' | 'player' | 'variant';
+  scope_id: string | null;
+  scope_team: string | null;
+  payload: Record<string, unknown>;
+  source_narrative: string;
+  product: { name: string | null } | null;
+};
+
 type FairValueIndex = Awaited<ReturnType<typeof getTeamFairValuesForProducts>>;
 
 /**
@@ -315,8 +353,8 @@ export default async function MarketDeltaPage({
     .order('created_at', { ascending: false })
     .limit(2000);
 
-  const deltas: DeltaRow[] = (rows ?? [])
-    .map((r: any) => {
+  const deltas: DeltaRow[] = ((rows ?? []) as unknown as UserBreakQueryRow[])
+    .map(r => {
       const fair = Number(r.snapshot_fair_value);
       const ask = Number(r.ask_price);
       if (!fair || !ask) return null;
@@ -374,8 +412,8 @@ export default async function MarketDeltaPage({
   // rosters). Avoids N+1 over the captures map below.
   const captureProductIds = Array.from(
     new Set(
-      [...(obsRows ?? []), ...(aggObsRows ?? [])]
-        .map((r: any) => r.product_id)
+      ([...(obsRows ?? []), ...(aggObsRows ?? [])] as Array<{ product_id: string | null }>)
+        .map(r => r.product_id)
         .filter(Boolean) as string[],
     ),
   );
@@ -383,9 +421,9 @@ export default async function MarketDeltaPage({
 
   const playerScopeIds = Array.from(
     new Set(
-      (obsRows ?? [])
-        .filter((r: any) => (r.scope_type === 'player' || r.scope_type === 'variant') && r.scope_id)
-        .map((r: any) => r.scope_id as string),
+      ((obsRows ?? []) as unknown as ObservationQueryRow[])
+        .filter(r => (r.scope_type === 'player' || r.scope_type === 'variant') && r.scope_id)
+        .map(r => r.scope_id as string),
     ),
   );
   const playerNameById = new Map<string, string>();
@@ -397,12 +435,12 @@ export default async function MarketDeltaPage({
     for (const p of playerRows ?? []) playerNameById.set(p.id, p.name);
   }
 
-  const allCaptures: BreakPriceCapture[] = (obsRows ?? []).map((r: any) => {
+  const allCaptures: BreakPriceCapture[] = ((obsRows ?? []) as unknown as ObservationQueryRow[]).map(r => {
     const payload = (r.payload ?? {}) as Record<string, unknown>;
     let scopeLabel = '—';
     if (r.scope_type === 'team') scopeLabel = r.scope_team ?? '—';
-    else if (r.scope_type === 'player') scopeLabel = playerNameById.get(r.scope_id) ?? '(player)';
-    else if (r.scope_type === 'variant') scopeLabel = `${playerNameById.get(r.scope_id) ?? '(player)'} · ${payload.variant_name ?? 'variant'}`;
+    else if (r.scope_type === 'player') scopeLabel = playerNameById.get(r.scope_id ?? '') ?? '(player)';
+    else if (r.scope_type === 'variant') scopeLabel = `${playerNameById.get(r.scope_id ?? '') ?? '(player)'} · ${payload.variant_name ?? 'variant'}`;
     else if (r.scope_type === 'product') scopeLabel = '(entire product)';
 
     const composition = parseCompositionFromPayload(payload);
@@ -971,7 +1009,7 @@ export default async function MarketDeltaPage({
             })}
           </div>
           <div className="mt-3 px-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Δ vs model uses a 1-case-equivalent per-team fair value (matches the consumer page math; applies lifecycle-aware market markup). Mixed-composition captures show "—" until per-mix engine reference math ships.
+            Δ vs model uses a 1-case-equivalent per-team fair value (matches the consumer page math; applies lifecycle-aware market markup). Mixed-composition captures show &quot;—&quot; until per-mix engine reference math ships.
           </div>
         </Section>
       )}

@@ -32,6 +32,7 @@ export default function BetaBanner({ surface }: BetaBannerProps) {
   useEffect(() => {
     try {
       if (window.localStorage.getItem(STORAGE_KEY) !== '1') {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage cannot be read during SSR, so the dismissed state can only be applied after mount. A lazy useState initializer would desync server and client HTML.
         setVisible(true);
       }
     } catch {

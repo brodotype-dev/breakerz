@@ -58,7 +58,7 @@ function ErrorState({ message, showSignIn }: { message: string; showSignIn?: boo
           <Logo variant="wordmark" height={20} width={96} className="h-5 w-auto" />
         </div>
         <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          Can't continue
+          Can&apos;t continue
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           {message}
