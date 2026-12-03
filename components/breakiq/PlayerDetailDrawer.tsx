@@ -59,6 +59,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
 
   useEffect(() => {
     if (!playerProductId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing fetched comps when the drawer closes. The state belongs to an async fetch keyed on playerProductId, so it cannot be derived during render.
       setData(null);
       setError(null);
       return;

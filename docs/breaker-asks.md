@@ -245,9 +245,9 @@ Resolution stores **our** canonical team spelling, not the shop's, so
 ## Verification
 
 ```bash
-npx tsx scripts/verify-breaker-asks.ts
-npx tsx scripts/verify-breaker-asks.ts --base-url https://laytonsportscards.com --collection ''
-npx tsx scripts/verify-breaker-asks.ts --write
+npm run verify:asks
+npm run verify:asks -- --base-url https://laytonsportscards.com --collection ''
+npm run verify:asks -- --write
 ```
 
 The default path is **read-only and needs no database** — it inlines a team

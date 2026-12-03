@@ -123,6 +123,7 @@ export default function PricingBreakdownPanel({ productId, hobbyCaseCost, bdCase
 
   useEffect(() => {
     if (!open || rows.length) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-open loading flag; the panel only fetches once, when first expanded.
     setLoading(true);
     fetch(`/api/admin/pricing-breakdown/${productId}`)
       .then(r => r.json())

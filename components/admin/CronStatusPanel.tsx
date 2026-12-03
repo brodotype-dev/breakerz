@@ -105,6 +105,7 @@ export default async function CronStatusPanel() {
             path === '/api/cron/refresh-ch-catalogs' ? 8 * 24 :
             path === '/api/cron/refresh-waxstat-pricing' ? 8 * 24 :
             26;
+          // eslint-disable-next-line react-hooks/purity -- false positive: this is a Server Component (imports supabaseAdmin, no 'use client', no hooks). It renders once per request on the server, where "how long since the last successful run" is necessarily now-relative.
           const successAgeMs = lastSuccess ? Date.now() - new Date(lastSuccess.started_at).getTime() : Infinity;
           const isStale = successAgeMs > staleHours * 3600_000;
           const lastFailed = last && !last.success;

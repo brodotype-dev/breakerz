@@ -292,7 +292,7 @@ export default function OnboardingPage() {
                         setStep(2);
                       }}
                     >
-                      Yes, I'm 18+
+                      Yes, I&apos;m 18+
                     </Button>
                     <Button
                       variant="outline"

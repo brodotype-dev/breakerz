@@ -1,7 +1,7 @@
 /**
  * Regression cases for break-level clustering of market-delta observations.
  *
- *   npx tsx scripts/verify-delta-clustering.ts
+ *   npm run verify:clustering
  *   npm run verify:clustering
  *
  * Pure functions, no database and no network.
