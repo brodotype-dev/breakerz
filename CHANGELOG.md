@@ -5,7 +5,56 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-02 (latest) — The 1/1 filter that never excluded a 1/1
+## 2026-12-02 (latest) — Break Feed knows if a gap is onboardable before you click Prepare
+
+The gap list told us what the market is breaking that we can't price. It did
+not say whether we *could* — the only way to find out was to click **Prepare**
+and wait ~60s for CardHedger to report it has nothing. Two new columns on
+`/admin/break-feed` answer it up front.
+
+**The signal is the card count, not the set name.** CH can hold a set row with
+nothing behind it, so a set-exists checkmark reads green on exactly the
+products that can't be priced. The probe is three calls — `findCanonicalSet`,
+then `getCardsBySet(name, 1, 1)` for the **count**, then the setchecklists CSV.
+
+`ch_card_count` keeps three states a boolean would collapse: `> 1` onboardable,
+`0`/`1` empty set row, and **NULL = we could not count**, which is deliberately
+not zero. Measured while building this: `2026 Topps Gilded Collection Baseball`
+took 8.4s cold against a 15s ceiling and timed out — and it holds **3,510
+cards**. Writing `0` on a timeout would have rendered "nothing to price against
+yet" for a healthy set. Now 30s with one retry, NULL rendered as "set found ·
+count failed". (It also means the "Gilded has 1 card" note in the older
+break-feed brief is stale — CH filled it in.)
+
+**Cached, never probed on render.** ~40 gap phrases × 3 third-party calls is
+~120 calls per page view. New `break_feed_gap_probes` is filled by a leg added
+to the 09:00 UTC break-feed cron (own try/catch, so a CH outage can't make a
+healthy feed pull look like a failed cron) and by a new **Re-probe gaps**
+button that forces past the 20h staleness window. Rows off the board 30+ days
+are pruned.
+
+Gap grouping/ranking moved out of `page.tsx` into `lib/break-feed-gaps.ts` so
+the cron keys its cache on exactly the phrases the page renders — a divergence
+wouldn't throw, it would quietly show "not probed yet" for probed rows.
+
+Prepare stays clickable when CH is empty: creating the product inactive is a
+legitimate way to track something we can't price yet.
+
+Checked and ruled out: `productPhrase` carries promo prefixes ("Black Friday
+Special 2026 Topps Five Star"), but the cleaned phrases return 0 CH hits too —
+"Not in CardHedger" is correct on those rows, not a parse failure.
+
+Files: [lib/break-feed-gaps.ts](lib/break-feed-gaps.ts),
+[lib/break-feed-probe.ts](lib/break-feed-probe.ts),
+`probeGap`/`chIsUsable` in [lib/break-feed-prepare.ts](lib/break-feed-prepare.ts),
+[app/admin/break-feed/ProbeGapsButton.tsx](app/admin/break-feed/ProbeGapsButton.tsx),
+[app/api/admin/break-feed/probe/route.ts](app/api/admin/break-feed/probe/route.ts),
+migration `20261203000000_break_feed_gap_probes.sql`.
+Docs: [docs/break-feed.md](docs/break-feed.md).
+
+---
+
+## 2026-12-02 — The 1/1 filter that never excluded a 1/1
 
 `lib/pricing-refresh.ts` drops variants with `print_run <= 1` from a player's
 sets-weighted EV. That filter was added 2026-04-29 for the Austin Reaves bug —

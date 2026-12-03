@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { refreshBreakFeed } from '@/lib/break-feed';
 import { refreshBreakerAsks } from '@/lib/breaker-asks';
 import { notifyActionableGaps } from '@/lib/break-feed-notify';
+import { refreshGapProbes } from '@/lib/break-feed-probe';
 import { recordCronRun, recordCronStart } from '@/lib/cron-log';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,20 @@ export async function GET(req: Request) {
       breakerAsks = { error: err instanceof Error ? err.message : 'breaker asks failed' };
     }
 
+    // Probe every coverage gap against CardHedger + setchecklists, so the
+    // board can say "this can't be onboarded yet" BEFORE an admin clicks
+    // Prepare and spends a 60s round trip finding out. Must run after the
+    // refresh — the gap list is derived from the rows it just wrote.
+    //
+    // Own try/catch: a CardHedger outage must not make a healthy feed pull
+    // look like a failed cron. A stale probe column degrades; it never blocks.
+    let gapProbes: Awaited<ReturnType<typeof refreshGapProbes>> | { error: string };
+    try {
+      gapProbes = await refreshGapProbes();
+    } catch (err) {
+      gapProbes = { error: err instanceof Error ? err.message : 'gap probe failed' };
+    }
+
     // Then tell someone, if a gap just became onboardable. Deliberately after
     // the refresh and in its own try: a notification failure must never make a
     // successful feed pull look like a failed one, and the feed data is the
@@ -67,10 +82,10 @@ export async function GET(req: Request) {
       ok: summary.rowsUpserted,
       errors: summary.errors.length,
       skipped: summary.nonSportsSkipped,
-      details: { summary, notify, breakerAsks },
+      details: { summary, notify, breakerAsks, gapProbes },
     });
 
-    return NextResponse.json({ ...summary, notify, breakerAsks });
+    return NextResponse.json({ ...summary, notify, breakerAsks, gapProbes });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Break feed refresh failed';
     await recordCronRun({
