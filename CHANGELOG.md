@@ -5,7 +5,46 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — ESLint backlog cleared to zero errors, and lint now gates CI
+## 2026-12-03 (latest) — Supabase `Database` types wired in; 50 `as unknown as` casts and 31 hand-written row types deleted
+
+`lib/supabase.ts` called `createClient(...)` with no `Database` generic, which is what made the whole `as any` / `as unknown as` class possible: with no schema, supabase-js infers an embedded relation's cardinality **from the select string alone**, and a select string carries no cardinality — so `product:products(name)` was always inferred as `{ name: any }[]` while PostgREST returns a **single object** for a many-to-one embed. The previous entry's 23 `any` fixes could only relabel that mismatch (hand-written row types, cast at the query boundary through `unknown` because the inferred array type does not overlap the real object type). This removes the cause.
+
+`lib/database.types.ts` is now checked in — generated from prod (`zucuzhtiitibsvryenpi`), 2,750 lines, zero `any`, with a header naming the regeneration command. The load-bearing part is the **`Relationships` metadata**: 36 `isOneToOne` entries, which is what lets supabase-js type an embed correctly. The generic is wired into all **nine** client-construction sites (`lib/supabase.ts` ×2, `lib/supabase-server.ts`, two browser clients, three `createBrowserClient` auth forms, the OAuth-callback `createServerClient`, and `middleware.ts`).
+
+**50 `as unknown as` cast expressions across 31 files are gone**, including all 14 the lint PR added, and with them 31 hand-written query-row types. `npm run lint` holds at **0 errors / 18 warnings** (main's exact baseline), `tsc --noEmit` is clean, and all nine offline `verify:*` scripts pass. No behavior change — the one display-layer touch is called out below.
+
+**Wiring the generic exposed 32 pre-existing type lies in 19 files**, about 3× the expected blast radius, because the untyped client had been masking them. They fell into four groups, two with a single shared root cause each, so the fixes are consolidated rather than scattered:
+
+| Group | Fix |
+|---|---|
+| jsonb columns typed `Record<string, unknown>` in app code, `Json` in the schema | `asJson` / `asNullableJson` / `fromJson` in new `lib/json.ts` — one documented place, chosen per column from the generated `Insert` type |
+| App contracts (`Product`, `Player`, `PlayerProduct`) claiming non-null where the schema is nullable | four narrowing helpers in `lib/types.ts` (`toProduct`, `toPlayer`, `toPlayerProduct`, `requiredEmbed`), each carrying the **prod-measured null count** inline so a reviewer reads facts, not guesses |
+| Select strings built with `+` or a ternary | one literal string per `.select()` — supabase-js parses the select at the **type level**, so a concatenation widens to `string` (everything becomes `GenericStringError`) and a union of two literals becomes `ParserError` |
+| Columns where the generated nullability is simply more accurate and the reader already coalesced | widened the local type instead of asserting |
+
+`lib/types.ts` keeps its hand-maintained contracts — several model computed or joined shapes rather than raw tables — now with a header saying so and `DbProduct` / `DbPlayer` / `DbPlayerProduct` aliases bridging to the generated rows. Two real schema findings landed inside it: `player_products.is_high_volatility` was **dropped from prod** by the 2026-06-02 cleanup yet still declared on `PlayerProduct` (moved to `PlayerWithPricing` as a documented projection off the player), and `PlayerProduct.player` is genuinely `Player | null`.
+
+**Found and deliberately not fixed** (a typing change is the wrong place for behavior changes; each is raised separately):
+
+1. **`/chase` has never populated its market block.** `lib/chase.ts` reads `raw.pricing_cache?.[0]`, but `pricing_cache.player_product_id` carries a `UNIQUE` constraint (verified on prod), so PostgREST treats the embed as one-to-one and returns a single object — `[0]` is always `undefined`. Behavior is preserved verbatim; the fix is one line.
+2. **`players.team` is null in 578 of 5,659 rows** while `Player.team` says `string`, and `lib/analysis.ts` interpolates `${p.player.team}` into the verdict prompt — so ~10% of players render the literal string `"null"` to Claude.
+3. **`loadCached` / `loadPreReleaseBaseline` never set `jumboWeight` / `jumboSlotCost` / `jumboPerCase`** though `PlayerWithPricing` requires them; the sibling builders in `lib/analysis.ts` and `lib/team-fair-value.ts` set all three to 0. Encoded as `CachedPlayerRow` in `lib/pricing-read.ts`.
+4. **`products.hobby_case_cost` is null in 12 of 38 products** and `hobby_autos_per_case` in 37 of 38, both declared `number`. Correcting them propagates into engine break-cost math.
+5. **`player_product_variants.hobby_odds` and `breaker_odds` are `text` columns the engine divides by** (`jumbo_odds` is `numeric`). Latent, not live: all 74,034 / 35,253 non-null values parse cleanly. The explicit `Number()` now at those call sites is provably identical to the old implicit coercion — JS applies ToNumber to a string operand in both `>` and `/`, including `'' → 0` and a non-numeric string `→ NaN`.
+6. **`lib/analysis.ts` passes nullable `pricing_cache` EVs straight through** while `loadCached` coalesces the same columns with `?? 0` — a null row reaches the engine as `null` on one path and `0` on the other.
+7. **Missing `NOT NULL` constraints** on `player_products.player_id` / `product_id` and `products.sport_id` — 0 nulls in 13,513 / 13,513 / 38 rows. `requiredEmbed` records the invariant the database does not enforce.
+
+**One write had to change to compile, and it was a bug.** `bulkAddPlayers` wrote `total_sets` to `player_products`, but that column is `GENERATED ALWAYS AS (hobby_sets + bd_only_sets) STORED` since the initial schema, and Postgres rejects non-`DEFAULT` writes to it (SQLSTATE 428C9) — so every `bulkAddPlayers` run has been failing, logging, and `continue`ing, which is the "players silently not added" symptom. The generated `Insert` type says `total_sets?: never`. Dropping the field cannot change stored data because the value being written *was* the generation expression; `scripts/copy-prod-to-staging.mjs` already carried `columnsExclude: ['total_sets']`, and the live checklist-import path never wrote it.
+
+**One display-layer touch.** `PricingBreakdownPanel`'s `hobbyCaseCost` prop was typed `number` while receiving null for the 12 products with no hobby MSRP. The prop and its `Config` field are now `number | null`, with `?? 0` at the one multiplication and `?? ''` at the input — rendered output and computed break cost are unchanged (`1 * null` and `1 * 0` are both 0), and it removes a React controlled-input warning. Its sibling `bdCaseCost` was already `number | null`.
+
+**Two CHECK constraints are load-bearing and verified on prod**, because generated types mirror enums, not CHECK constraints: `waitlist_status_check` (4 values) and `breaker_slot_asks_slot_type_check` (3 values). The narrowing assertions at those two sites are sound *because* the database enforces the union, and each now says so with the constraint name and the date it was checked.
+
+Regenerate with the Supabase MCP (`generate_typescript_types`) after any migration, exactly as gotcha #4 prescribes for applying one. `npm run build` cannot complete in a worktree without `.env.local` (module-level client construction fails page-data collection), but it passes its TypeScript phase.
+
+---
+
+## 2026-12-03 — ESLint backlog cleared to zero errors, and lint now gates CI
 
 `npm run lint` reported **90 problems (53 errors, 37 warnings)**, none of them new — all pre-existing on main. Now **0 errors, 18 warnings**, with `tsc --noEmit` clean throughout and the nine offline `verify:*` scripts still passing. No behavior change anywhere.
 
