@@ -1,7 +1,7 @@
 /**
  * Verify the Topps launch-page parser (lib/topps-launch-parse.ts).
  *
- * Run: npx tsx scripts/verify-topps-launch-parse.ts
+ * Run: npm run verify:topps-launch-parse
  *
  * Every case here is a real shape measured on launches.topps.com 2026-12-02,
  * and most are bugs the first version of this parser actually had. Keep green.

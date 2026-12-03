@@ -145,7 +145,7 @@ async function main() {
     }
   }
   console.log(`      ${hy.durationMs}ms`);
-  console.log('\nNext: refresh pricing, then npx tsx scripts/verify-data-invariants.ts');
+  console.log('\nNext: refresh pricing, then npm run verify:data');
 }
 
 main().catch(e => die(`FAILED: ${e instanceof Error ? e.message : String(e)}`));

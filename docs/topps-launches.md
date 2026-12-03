@@ -122,7 +122,7 @@ Checklist revisions are visible in the filenames, which is the signal:
   failed cron.
 - Surface: **Topps odds & checklists** panel on `/admin/data-health`, beside
   the CardHedger additions feed — the same loop, a different source.
-- Tests: `npx tsx scripts/verify-topps-launch-parse.ts`.
+- Tests: `npm run verify:topps-launch-parse`.
 
 ## Files
 
