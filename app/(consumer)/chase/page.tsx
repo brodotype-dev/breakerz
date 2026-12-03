@@ -105,10 +105,12 @@ export default function ChasePage() {
         className="relative overflow-hidden border-b"
         style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, #ef4444 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #ef4444 0%, #ec4899 100%)', boxShadow: '0 0 24px rgba(194,112,95,0.35)' }}>
-            <Heart className="w-5 h-5 text-white" fill="currentColor" />
+          <div
+            className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
+          >
+            <Heart className="w-5 h-5" fill="currentColor" style={{ color: 'var(--pass)' }} />
           </div>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>My Chase</h1>
@@ -199,13 +201,13 @@ export default function ChasePage() {
           )}
 
           {error && (
-            <div className="text-center py-12 text-sm" style={{ color: '#ef4444' }}>
+            <div className="text-center py-12 text-sm" style={{ color: 'var(--pass)' }}>
               {error}
             </div>
           )}
 
           {!loading && !error && entries.length === 0 && (
-            <div className="rounded-xl border-2 border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="rounded-lg border border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
               <Heart className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
               <p className="text-base sm:text-lg font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>No players in your chase list yet</p>
               <p className="text-xs sm:text-sm max-w-md mx-auto mb-6" style={{ color: 'var(--text-secondary)' }}>

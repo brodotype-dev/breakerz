@@ -259,7 +259,7 @@ export default function PlayerTable({
                           <span className="t-figure-row text-ink">{formatCurrency(row.evMid)}</span>
                           {isEstimated && (
                             <span
-                              className="t-mark whitespace-nowrap text-hold"
+                              className="t-meta whitespace-nowrap text-hold"
                               title={`Estimated via ${row.pricingSource}`}
                             >
                               est
@@ -267,7 +267,7 @@ export default function PlayerTable({
                           )}
                           {confInfo && (
                             <span
-                              className="t-mark whitespace-nowrap"
+                              className="t-meta whitespace-nowrap"
                               title={`CardHedger confidence: ${(row.confidence! * 100).toFixed(0)}%`}
                               style={{ color: confInfo.fg }}
                             >
@@ -288,7 +288,7 @@ export default function PlayerTable({
                                 {formatCurrency(marketSlot)}
                               </span>
                               {showMarketMarkup && modelSlot > 0 && (
-                                <span className="t-meta">
+                                <span className="t-meta whitespace-nowrap">
                                   model {formatCurrency(modelSlot)}
                                 </span>
                               )}

@@ -249,7 +249,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
           data (estimated count, has-pricing) so these live in the client. */}
       {estimatedCount > 0 && (
         <div className="px-3 sm:px-4 py-2 flex items-center gap-2 rounded" style={{ backgroundColor: 'rgba(168,144,96,0.06)', border: '1px solid rgba(168,144,96,0.2)' }}>
-          <span className="text-[10px]" style={{ color: '#f59e0b' }}>▲</span>
+          <span className="text-[10px]" style={{ color: 'var(--hold)' }}>▲</span>
           <p className="text-xs" style={{ color: 'var(--text-t-secondary)' }}>
             {estimatedCount} player{estimatedCount !== 1 ? 's' : ''} using estimated pricing — approximations based on historical comps.
           </p>
@@ -554,7 +554,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   value={analysisAskPrice}
                   onChange={e => setAnalysisAskPrice(e.target.value)}
                   disabled={!hasSelection}
-                  className="w-full h-12 text-xl font-mono font-bold rounded-lg border-2 pl-9 pr-3 focus:outline-none transition-all disabled:opacity-40"
+                  className="w-full h-12 text-xl font-mono font-bold rounded-md border pl-9 pr-3 focus:outline-none transition-all disabled:opacity-40"
                   style={{ backgroundColor: 'var(--terminal-bg)', borderColor: analysisAskPrice ? 'var(--accent-blue)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
                 />
               </div>

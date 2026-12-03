@@ -46,7 +46,7 @@ function signed(n: number, digits = 2): string {
 
 function colorForAdj(n: number): string {
   if (n > 0.05) return 'var(--buy)';
-  if (n < -0.05) return '#ef4444';
+  if (n < -0.05) return 'var(--pass)';
   return 'var(--text-secondary)';
 }
 
@@ -289,7 +289,7 @@ export default function WhyThisPriceCard({
         {row.player?.is_icon && (
           <span
             className="text-[10px] font-medium px-2 py-1 rounded border"
-            style={{ backgroundColor: 'rgba(141,134,184,0.1)', color: '#a855f7', borderColor: 'rgba(141,134,184,0.3)' }}
+            style={{ backgroundColor: 'rgba(141,134,184,0.1)', color: 'var(--purple)', borderColor: 'rgba(141,134,184,0.3)' }}
           >
             icon player
           </span>
@@ -297,7 +297,7 @@ export default function WhyThisPriceCard({
         {row.is_high_volatility && (
           <span
             className="text-[10px] font-medium px-2 py-1 rounded border"
-            style={{ backgroundColor: 'rgba(168,144,96,0.1)', color: '#eab308', borderColor: 'rgba(168,144,96,0.3)' }}
+            style={{ backgroundColor: 'rgba(168,144,96,0.1)', color: 'var(--hold)', borderColor: 'rgba(168,144,96,0.3)' }}
           >
             high volatility
           </span>

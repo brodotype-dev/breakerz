@@ -22,27 +22,32 @@ const HYPE_LABELS: Record<string, string> = {
 };
 
 /**
- * MIGRATED to the type roles + token utilities (see app/globals.css).
+ * MIGRATED to the type roles + token utilities, then de-boxed.
  *
- * What changed, and why it was the problem:
- *   - Five font sizes in a 9–16px band (text-[9px] / [10px] / [11px] / xs /
- *     base) collapsed onto four roles. The title now outranks its metadata
- *     instead of sitting 4px above it.
- *   - Two hand-tuned letterSpacing literals (0.05em, 0.06em) on three
- *     near-identical chips → one `.t-label` geometry.
- *   - ~15 inline style objects → token utilities, which is what makes the
- *     hover and focus states below expressible at all.
- *   - hover:scale-[1.02] + a radial-gradient glow wash → a border and
- *     background shift. Scale-on-hover was the only affordance available
- *     while every colour lived in an inline style.
- *   - Added the focus-visible ring. A <Link> wrapping a <div> gave keyboard
- *     users no indication of focus at all.
- *   - Stray #eab308 (leftover Tailwind yellow-500) → var(--hold).
+ * Typography pass: five font sizes in a 9-16px band collapsed onto four
+ * roles, so the title outranks its metadata instead of sitting 4px above
+ * it; two hand-tuned letterSpacing literals became one `.t-label`; ~15
+ * inline style objects became token utilities, which is what makes the
+ * hover and focus states expressible at all. hover:scale-[1.02] plus a
+ * radial-gradient glow wash became a border and background shift, and the
+ * focus-visible ring was added - a <Link> wrapping a <div> previously gave
+ * keyboard users no indication of focus whatsoever.
  *
- * STILL PENDING the de-boxing pass, deliberately: the drop shadow, the sport
- * gradient bar, the filled status pills and the pulsing LIVE dot. The handoff
- * rejects all four ("no shadows anywhere", "gradient fills on cards",
- * "rounded pill chips for status"), but they are structural, not typographic.
+ * De-boxing pass removed the four things the handoff names directly:
+ *   - the drop shadow ("no shadows anywhere in the system")
+ *   - the full-width sport gradient bar ("gradient fills on thumbnails,
+ *     logos, or cards"). Sport identity moves to a 7px dot beside the
+ *     name, which is how the handoff spends colour: to identify, not to
+ *     decorate.
+ *   - the filled lifecycle pills and the pulsing LIVE dot ("rounded pill
+ *     chips for status"). Status is now a lowercase mono text mark, the
+ *     same `buy`/`hold` vocabulary the verdicts use.
+ *   - the two bordered signal chips. They were card-on-card: a bordered,
+ *     filled box inside a bordered card. Now one meta line under the
+ *     footer rule, which is also where a scanning eye already is.
+ *
+ * Stray #eab308 (leftover Tailwind yellow-500) became var(--hold) in the
+ * typography pass and stays gone.
  */
 export default function ProductCard({
   product,
@@ -51,9 +56,9 @@ export default function ProductCard({
   product: Product & { sport: Sport };
   signal?: ProductSignal;
 }) {
-  // Literal hex, not var(): the chip + bar below append alpha suffixes
-  // (`${primary}20`), which a var() reference can't take.
-  const { primary, gradient } = getSportStyle(product.sport?.name);
+  // Literal hex, not var(): the sport key is per-sport data, not a theme
+  // token. `gradient` is deliberately unread - the bar it filled is gone.
+  const { primary } = getSportStyle(product.sport?.name);
   const preRelease = isPreRelease(product.release_date);
 
   const breakCount = signal?.breakCount7d ?? 0;
@@ -65,39 +70,21 @@ export default function ProductCard({
       href={`/break/${product.slug}`}
       className="group block rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-accent-key/40"
     >
-      <div
-        className="relative overflow-hidden rounded-lg border border-rule bg-panel transition-colors group-hover:border-rule-strong group-hover:bg-sel"
-        style={{ boxShadow: 'var(--shadow-md)' }}
-      >
-        <div className="absolute top-0 left-0 right-0 h-1" style={{ background: gradient }} />
-
-        <div className="relative p-4 pt-5 flex flex-col gap-2.5">
-          {/* Header row: sport chip + year + lifecycle pill */}
+      <div className="relative overflow-hidden rounded-lg border border-rule bg-panel transition-colors group-hover:border-rule-strong group-hover:bg-sel">
+        <div className="relative p-4 flex flex-col gap-2.5">
+          {/* Header row: sport + year + lifecycle mark */}
           <div className="flex items-center gap-2">
             <span
-              className="t-label rounded px-1.5 py-1"
-              style={{ backgroundColor: `${primary}20`, color: primary }}
-            >
-              {product.sport?.name}
-            </span>
+              className="h-[7px] w-[7px] shrink-0 rounded-full"
+              style={{ backgroundColor: primary }}
+              aria-hidden
+            />
+            <span className="t-label">{product.sport?.name}</span>
             <span className="t-meta">{product.year}</span>
             <div className="flex-1" />
-            {preRelease ? (
-              <span
-                className="t-label rounded px-1.5 py-1"
-                style={{
-                  backgroundColor: 'var(--signal-watch-bg)',
-                  color: 'var(--signal-watch)',
-                }}
-              >
-                Pre-release
-              </span>
-            ) : (
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-signal-buy-bg">
-                <div className="w-1.5 h-1.5 rounded-full animate-pulse bg-signal-buy" />
-                <span className="t-label text-signal-buy">Live</span>
-              </div>
-            )}
+            <span className={`t-mark ${preRelease ? 'text-hold' : 'text-buy'}`}>
+              {preRelease ? 'pre-release' : 'live'}
+            </span>
           </div>
 
           {/* Title + manufacturer */}
@@ -106,40 +93,8 @@ export default function ProductCard({
             <div className="t-card-sub">{product.manufacturer}</div>
           </div>
 
-          {/* Signal chips: activity + hype */}
-          {hasSignals && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {breakCount > 0 && (
-                <span
-                  className="t-card-sub inline-flex items-center gap-1 rounded border px-1.5 py-1 text-buy"
-                  style={{
-                    backgroundColor: 'var(--signal-buy-bg)',
-                    borderColor: 'var(--signal-buy-border)',
-                  }}
-                  title={`${breakCount} break${breakCount === 1 ? '' : 's'} logged in the last 7 days`}
-                >
-                  <Activity className="w-3 h-3" />
-                  {breakCount} this week
-                </span>
-              )}
-              {hype && (
-                <span
-                  className="t-card-sub inline-flex items-center gap-1 rounded border px-1.5 py-1 text-hold"
-                  style={{
-                    backgroundColor: 'var(--signal-watch-bg)',
-                    borderColor: 'var(--signal-watch-border)',
-                  }}
-                  title={`Community signal: ${HYPE_LABELS[hype.tag] ?? hype.tag}`}
-                >
-                  <Flame className="w-3 h-3" />
-                  {HYPE_LABELS[hype.tag] ?? hype.tag}
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Footer line: case costs + chevron */}
-          <div className="flex items-center justify-between mt-1 pt-2.5 -mx-4 px-4 -mb-4 pb-3 border-t border-rule">
+          <div className="flex items-center justify-between mt-1 pt-2.5 -mx-4 px-4 border-t border-rule">
             <div className="t-meta truncate">
               {product.hobby_case_cost != null && (
                 <span className="text-ink2">
@@ -158,6 +113,31 @@ export default function ProductCard({
               style={{ color: primary }}
             />
           </div>
+
+          {/* Signals: text marks, not chips. Only rendered when present, so
+              a quiet product stays a two-line card. */}
+          {hasSignals && (
+            <div className="-mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 pb-3">
+              {breakCount > 0 && (
+                <span
+                  className="t-meta inline-flex items-center gap-1 text-buy"
+                  title={`${breakCount} break${breakCount === 1 ? '' : 's'} logged in the last 7 days`}
+                >
+                  <Activity className="h-3 w-3" />
+                  {breakCount} this week
+                </span>
+              )}
+              {hype && (
+                <span
+                  className="t-meta inline-flex items-center gap-1 text-hold"
+                  title={`Community signal: ${HYPE_LABELS[hype.tag] ?? hype.tag}`}
+                >
+                  <Flame className="h-3 w-3" />
+                  {HYPE_LABELS[hype.tag] ?? hype.tag}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Link>

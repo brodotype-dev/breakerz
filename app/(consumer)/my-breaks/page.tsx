@@ -409,7 +409,7 @@ function BreakList({
 
   if (breaks.length === 0) {
     return (
-      <div className="rounded-xl border-2 border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
+      <div className="rounded-lg border border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
         <ClipboardList className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
         <p className="text-lg font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>No breaks logged yet</p>
         <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: 'var(--text-secondary)' }}>
@@ -439,43 +439,48 @@ function BreakList({
 
   return (
     <div className="space-y-6">
-      {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-4">
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <p className="text-xl sm:text-2xl font-bold font-mono" style={{ color: 'var(--text-primary)' }}>{stats.totalBreaks}</p>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Breaks</p>
+      {/* Stats row — one panel of hairline-divided cells, not five boxes.
+          "Tabular data is ruled rows, not a grid of boxes." The gap-px over
+          a rule-coloured backdrop draws exact 1px hairlines between cells and
+          keeps drawing them however the grid wraps, which a per-cell border-l
+          cannot do. */}
+      <div className="overflow-hidden rounded-lg border border-rule">
+        <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:grid-cols-5">
+        <div className="bg-panel p-3 sm:p-4">
+          <p className="t-figure text-ink">{stats.totalBreaks}</p>
+          <p className="t-label mt-1.5">Breaks</p>
         </div>
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <p className="text-xl sm:text-2xl font-bold font-mono" style={{ color: 'var(--text-primary)' }}>{formatCurrency(stats.totalSpent)}</p>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Total Spent</p>
+        <div className="bg-panel p-3 sm:p-4">
+          <p className="t-figure text-ink">{formatCurrency(stats.totalSpent)}</p>
+          <p className="t-label mt-1.5">Total Spent</p>
         </div>
 
         {/* Avg vs Fair — descriptive. Over fair (positive) is red, under is green. */}
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+        <div className="bg-panel p-3 sm:p-4">
           {stats.avgVsFair == null ? (
-            <p className="text-xl sm:text-2xl font-bold font-mono" style={{ color: 'var(--text-disabled)' }}>—</p>
+            <p className="t-figure" style={{ color: 'var(--text-disabled)' }}>—</p>
           ) : (
             <p
-              className="text-xl sm:text-2xl font-bold font-mono"
-              style={{ color: stats.avgVsFair >= 0 ? 'var(--signal-pass)' : 'var(--signal-buy)' }}
+              className="t-figure"
+              style={{ color: stats.avgVsFair >= 0 ? 'var(--pass)' : 'var(--buy)' }}
             >
               {stats.avgVsFair >= 0 ? '+' : ''}{(stats.avgVsFair * 100).toFixed(0)}%
             </p>
           )}
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="t-label mt-1.5">
             {stats.avgVsFair == null ? 'Avg vs Fair' : stats.avgVsFair >= 0 ? 'Over Fair' : 'Under Fair'}
           </p>
-          <p className="text-[9px] sm:text-[10px] mt-0.5" style={{ color: 'var(--text-disabled)' }}>
+          <p className="t-meta mt-1" style={{ color: 'var(--text-disabled)' }}>
             {stats.avgVsFairSample === 0 ? 'no snapshots' : `across ${stats.avgVsFairSample} break${stats.avgVsFairSample === 1 ? '' : 's'}`}
           </p>
         </div>
 
         {/* Signal mix — what our model flagged at log time. */}
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+        <div className="bg-panel p-3 sm:p-4">
           {stats.signalSample === 0 ? (
-            <p className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-disabled)' }}>—</p>
+            <p className="t-figure" style={{ color: 'var(--text-disabled)' }}>—</p>
           ) : (
-            <div className="flex items-center justify-center gap-1 sm:gap-1.5 text-sm sm:text-base font-bold font-mono whitespace-nowrap">
+            <div className="t-figure-row flex items-center gap-1.5 whitespace-nowrap">
               <span style={{ color: 'var(--signal-buy)' }}>{stats.signalMix.BUY}B</span>
               <span style={{ color: 'var(--text-disabled)' }}>·</span>
               <span style={{ color: 'var(--signal-watch)' }}>{stats.signalMix.WATCH}W</span>
@@ -483,21 +488,22 @@ function BreakList({
               <span style={{ color: 'var(--signal-pass)' }}>{stats.signalMix.PASS}P</span>
             </div>
           )}
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Signal Mix</p>
-          <p className="text-[9px] sm:text-[10px] mt-0.5" style={{ color: 'var(--text-disabled)' }}>
+          <p className="t-label mt-1.5">Signal Mix</p>
+          <p className="t-meta mt-1" style={{ color: 'var(--text-disabled)' }}>
             {stats.signalSample === 0 ? 'no snapshots' : `of ${stats.signalSample} rated`}
           </p>
         </div>
 
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <div className="flex items-center justify-center gap-1 sm:gap-2 text-base sm:text-lg font-bold font-mono whitespace-nowrap">
+        <div className="bg-panel p-3 sm:p-4">
+          <div className="t-figure-row flex items-center gap-1.5 whitespace-nowrap">
             <span style={{ color: 'var(--signal-buy)' }}>{stats.wins}W</span>
             <span style={{ color: 'var(--text-disabled)' }}>/</span>
             <span style={{ color: 'var(--signal-watch)' }}>{stats.mediocres}M</span>
             <span style={{ color: 'var(--text-disabled)' }}>/</span>
             <span style={{ color: 'var(--signal-pass)' }}>{stats.busts}B</span>
           </div>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Record</p>
+          <p className="t-label mt-1.5">Record</p>
+          </div>
         </div>
       </div>
 
@@ -1421,7 +1427,7 @@ function BreakForm({
           {/* CSV Import zone (log mode only) */}
           {mode === 'log' && (
             <div
-              className="border-2 border-dashed rounded-lg p-5 text-center"
+              className="border border-dashed rounded-lg p-5 text-center"
               style={{ borderColor: 'var(--terminal-border)' }}
               onDrop={e => {
                 e.preventDefault();

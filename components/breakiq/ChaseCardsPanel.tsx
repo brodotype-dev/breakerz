@@ -45,7 +45,7 @@ function ChaseCardTile({ card }: { card: ChaseCard }) {
             className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded"
             style={
               isChaseCard
-                ? { backgroundColor: 'rgba(141,134,184,0.15)', color: '#a855f7' }
+                ? { backgroundColor: 'rgba(141,134,184,0.15)', color: 'var(--purple)' }
                 : { backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }
             }
           >
@@ -110,7 +110,7 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
           borderLeft: '3px solid rgba(141,134,184,0.5)',
         }}
       >
-        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#a855f7' }}>
+        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--purple)' }}>
           Chase Board
         </span>
         <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -128,10 +128,6 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
       style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
     >
       {/* Header */}
-      <div
-        className="h-0.5"
-        style={{ background: 'linear-gradient(90deg, #a855f7 0%, #3b82f6 100%)' }}
-      />
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
@@ -151,7 +147,7 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
           {hitCount > 0 && (
             <span
               className="text-[9px] font-bold uppercase px-2 py-0.5 rounded"
-              style={{ backgroundColor: 'rgba(194,112,95,0.15)', color: '#ef4444' }}
+              style={{ backgroundColor: 'rgba(194,112,95,0.15)', color: 'var(--pass)' }}
             >
               {hitCount} HIT
             </span>

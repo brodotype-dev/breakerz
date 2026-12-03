@@ -94,7 +94,7 @@ type ProfileResponse = {
 
 const LIFECYCLE_LABELS: Record<Lifecycle, { text: string; bg: string; fg: string }> = {
   live: { text: 'LIVE', bg: 'var(--signal-buy-bg)', fg: 'var(--buy)' },
-  pre_release: { text: 'PRE-RELEASE', bg: 'rgba(141,134,184,0.14)', fg: '#a855f7' },
+  pre_release: { text: 'PRE-RELEASE', bg: 'rgba(141,134,184,0.14)', fg: 'var(--purple)' },
   dormant: { text: 'DORMANT', bg: 'rgba(148,163,184,0.14)', fg: '#94a3b8' },
 };
 
@@ -139,7 +139,7 @@ export default function PlayerProfilePage() {
   if (error || !data) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm" style={{ color: '#ef4444' }}>{error ?? 'Player not found'}</p>
+        <p className="text-sm" style={{ color: 'var(--pass)' }}>{error ?? 'Player not found'}</p>
         <Link href="/chase" className="text-xs underline" style={{ color: 'var(--accent-blue)' }}>Back to chase</Link>
       </div>
     );
@@ -226,7 +226,7 @@ export default function PlayerProfilePage() {
           <div className="space-y-2.5">
             {data.insights.risk_flags.map((f, i) => (
               <div key={`f-${i}`} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'rgba(194,112,95,0.35)', backgroundColor: 'rgba(194,112,95,0.05)' }}>
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#ef4444' }} />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--pass)' }} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <RiskFlagBadge type={f.flag_type} note={f.note ?? ''} />
@@ -248,7 +248,7 @@ export default function PlayerProfilePage() {
                 <div key={s.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
                   {delta >= 0
                     ? <TrendingUp className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--buy)' }} />
-                    : <TrendingDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#ef4444' }} />
+                    : <TrendingDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--pass)' }} />
                   }
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs">
@@ -275,10 +275,10 @@ export default function PlayerProfilePage() {
 
             {data.insights.observations.map(o => (
               <div key={o.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'rgba(141,134,184,0.35)', backgroundColor: 'rgba(141,134,184,0.05)' }}>
-                <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#a855f7' }} />
+                <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--purple)' }} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-bold uppercase tracking-wider text-[10px]" style={{ color: '#a855f7' }}>
+                    <span className="font-bold uppercase tracking-wider text-[10px]" style={{ color: 'var(--purple)' }}>
                       {o.observation_type.replace(/_/g, ' ')}
                     </span>
                     <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>{formatShortDate(o.observed_at)}</span>
@@ -357,7 +357,7 @@ function Section({
       </div>
       {empty ? (
         <div
-          className="rounded-lg border-2 border-dashed px-4 py-6 text-center text-xs"
+          className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
           style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           {emptyText}
@@ -431,7 +431,7 @@ function RecentSalesPanel({ comps }: { comps: Comp[] }) {
 
       {visible.length === 0 ? (
         <div
-          className="rounded-lg border-2 border-dashed px-4 py-6 text-center text-xs"
+          className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
           style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           No {tab === 'raw' ? 'raw' : 'graded'} sales found in the last 180 days.

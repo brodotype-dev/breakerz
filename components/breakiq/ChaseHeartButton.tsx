@@ -150,7 +150,7 @@ export default function ChaseHeartButton({ playerId, size = 'sm', className, onT
         aria-pressed={filled}
         title={filled ? 'On your chase list — tap to remove' : 'Tap to add to your chase list'}
         className={`shrink-0 inline-flex items-center justify-center rounded-md p-1 transition-colors hover:bg-[var(--terminal-surface-hover)] ${className ?? ''}`}
-        style={{ color: filled ? '#ef4444' : 'var(--text-disabled)', opacity: pending ? 0.6 : 1 }}
+        style={{ color: filled ? 'var(--pass)' : 'var(--text-disabled)', opacity: pending ? 0.6 : 1 }}
       >
         <Heart className={dim} fill={filled ? 'currentColor' : 'none'} strokeWidth={2} />
       </button>

@@ -261,7 +261,7 @@ export default function AnalysisClient() {
                   <select
                     value={productId}
                     onChange={e => setProductId(e.target.value)}
-                    className="w-full h-12 text-base font-medium rounded-lg border-2 px-4 focus:outline-none transition-all"
+                    className="w-full h-12 text-base font-medium rounded-md border px-4 focus:outline-none transition-all"
                     style={{ backgroundColor: 'var(--terminal-bg)', borderColor: productId ? 'var(--accent-blue)' : 'var(--terminal-border)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
                   >
                     <option value="">Select product…</option>
@@ -414,7 +414,7 @@ export default function AnalysisClient() {
                       value={askPrice}
                       onChange={e => setAskPrice(e.target.value)}
                       disabled={!hasSelection}
-                      className="w-full h-16 text-2xl font-mono font-bold rounded-lg border-2 pl-10 pr-4 focus:outline-none transition-all disabled:opacity-40"
+                      className="w-full h-16 text-2xl font-mono font-bold rounded-md border pl-10 pr-4 focus:outline-none transition-all disabled:opacity-40"
                       style={{ backgroundColor: 'var(--terminal-bg)', borderColor: askPrice ? 'var(--accent-blue)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
                     />
                   </div>

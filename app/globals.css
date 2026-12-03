@@ -81,7 +81,10 @@
   --font-size: 16px;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --radius: 0.625rem;
+  /* 0.5rem, not 0.625: the handoff's radius scale is 6px buttons / 8-9px
+     callouts / 12px rounded-stroke blocks. Through the calc chain in @theme
+     that makes md=6, lg=8, xl=12 — each spec'd size is a named step. */
+  --radius: 0.5rem;
 
   /* Surface */
   --background: var(--bg);
@@ -195,9 +198,9 @@
      pale literals tuned for dark surfaces, invisible on white. */
   --purple: #5b4f9a;
   --text-disabled: #b3b7bd;
-  --shadow-sm: 0 1px 2px rgba(22, 24, 28, 0.04);
-  --shadow-md: 0 1px 3px rgba(22, 24, 28, 0.06), 0 4px 12px rgba(22, 24, 28, 0.05);
-  --shadow-elevated: 0 1px 2px rgba(22, 24, 28, 0.04), 0 6px 20px rgba(22, 24, 28, 0.06);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-elevated: none;
   --shadow-pop: 0 2px 6px rgba(22, 24, 28, 0.08), 0 8px 24px rgba(22, 24, 28, 0.10);
   --shadow-drawer: -8px 0 32px rgba(22, 24, 28, 0.10);
 }
@@ -228,9 +231,9 @@
   --btn-legacy-bg: #3f6d94;
   --purple: #c4b5fd;
   --text-disabled: #474c53;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-elevated: none;
   --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-drawer: -8px 0 32px rgba(0, 0, 0, 0.4);
 }
@@ -431,7 +434,8 @@ html {
 @media (min-width: 1024px) { .t-verdict { font-size: 25px; } }
 
 .t-mark   { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: lowercase; }
-.t-button { font-size: 13px; font-weight: 600; }
+.t-button    { font-size: 13px; font-weight: 600; }
+.t-button-lg { font-size: 15px; font-weight: 600; }
 .t-nav    { font-size: 13px; font-weight: 600; }
 .t-tab    { font-size: 11px; font-weight: 600; }
 

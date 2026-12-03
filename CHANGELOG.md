@@ -5,7 +5,86 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: a type scale and token-backed utilities
+## 2026-12-03 (latest) — UI: the de-boxing pass
+
+Second half of the UI remediation (the type scale below is the first). Where
+that pass fixed *what text looks like*, this one removes the forms the
+2026-09-15 handoff lists under **Avoid** — the ones that read as decoration
+standing in for hierarchy.
+
+**Tokens first, so the whole app inherits it.**
+- `--radius` 0.625rem -> 0.5rem. Through the `calc()` chain in `@theme` that
+  makes `md` = 6px, `lg` = 8px, `xl` = 12px, so every size the handoff names
+  ("6px buttons and nav items, 8-9px callouts, 12px rounded-stroke blocks") is
+  now a named step rather than a near-miss.
+- `--shadow-sm` / `-md` / `-elevated` -> `none` in both themes. "No shadows
+  anywhere in the system." `--shadow-pop` and `--shadow-drawer` are kept on
+  purpose: a popover and a slide-over sit *above* the page and have to read
+  that way; a card sitting in the flow does not.
+- `--glow-*` were already `none` and the `--gradient-*` were already flattened
+  to solid colours by an earlier migration, so the live glows were five
+  hardcoded `0 0 Npx rgba(...)` literals that bypassed the tokens entirely.
+  All five are gone (`subscribe`, `chase`, `StepHeader`, `LargeCTAButton`,
+  and two admin surfaces).
+
+**Components.**
+- `ProductCard` — dropped the full-width sport gradient bar, the drop shadow,
+  the filled lifecycle pills and the pulsing LIVE dot, and the two bordered
+  signal chips. Sport identity is now a 7px dot beside the name (colour
+  identifies; it does not decorate), lifecycle is a lowercase mono text mark
+  in the same `buy`/`hold` vocabulary the verdicts use, and the activity/hype
+  signals are one meta line below the footer rule. The chips were literally
+  card-on-card: a bordered, filled box inside a bordered card.
+- `LargeCTAButton` — removed the glow, `hover:scale-[1.02]` /
+  `active:scale-[0.98]`, and the 2px secondary border. Growing on hover is not
+  an affordance, it is motion standing in for one; a brightness shift plus a
+  real `focus-visible` ring says the same thing without moving the layout.
+  Fill colours are deliberately untouched — recolouring primary to the
+  handoff's high-contrast neutral belongs with the button-consolidation pass,
+  or the two changes become unreviewable together.
+- `ElevatedCard` — `border-2` -> `border`, `rounded-xl` -> `rounded-lg`.
+- `PlayerDetailDrawer` — the four grade headers were a four-colour ramp
+  (tertiary / red / blue / green). They are one `.t-label` now. Red on PSA 8
+  read as "bad grade", which it is not.
+- `PlayerTable` — `est` and the confidence tier moved from `.t-mark` (the 12px
+  *verdict* role) to `.t-meta` (11px row metadata), which is what they are.
+  At 12px mono they were widening the EV column enough to wrap the player-name
+  cell on narrow viewports.
+- `ChaseCardsPanel` — removed the 2px gradient hairline across the panel head.
+
+**My Breaks stats row** went from five bordered, filled, centred boxes to one
+panel of hairline-divided cells with the figure/label roles applied —
+"tabular data is ruled rows, not a grid of boxes". The hairlines are `gap-px`
+over a rule-coloured backdrop rather than per-cell `border-l`, because that
+keeps drawing correctly however the responsive grid wraps.
+
+**Borders and colour.** Every `border-2` on a consumer surface is 1px
+("borders are always 1px; `border: 2px` appears nowhere") — six dashed empty
+states and four large inputs. Every saturated Tailwind literal left in the
+consumer tree is a palette token: `#ef4444` -> `var(--pass)`, `#a855f7` ->
+`var(--purple)`, `#eab308` / `#f59e0b` -> `var(--hold)`. Two of those were
+semantic bugs, not just colour drift — PreReleaseLayout's "Live now" was
+rendered in the palette's *pass* red, and `PricingFeedback` was reading a
+`--accent-red` variable that does not exist, falling through to its literal.
+
+The saved-heart red is intentionally still red (now `var(--pass)`, the
+palette's only red) rather than recoloured to an accent: a red heart *is* the
+saved affordance, and this unifies two reds into one instead of inventing a
+third.
+
+**Deliberately left, to be decided rather than defaulted:**
+- The 2px *selection-state* borders in My Breaks and onboarding. Converting
+  them means redesigning the selection affordance, which is past de-boxing —
+  and the handoff itself uses a 2px bottom border for its active tab.
+- The `RC` / `P-N` prospect chips. They are filled, but they identify rather
+  than decorate, which is the line the handoff draws.
+
+Verified: `npx tsc --noEmit` clean, `next build --webpack` clean, and both
+themes checked in the scratch `/ui-preview` route.
+
+---
+
+## 2026-12-03 — UI: a type scale and token-backed utilities
 
 Brody's read of the consumer UI: the UX is right and the palette is right, but
 the design "feels vibe-coded." The cause turned out to be specific rather than

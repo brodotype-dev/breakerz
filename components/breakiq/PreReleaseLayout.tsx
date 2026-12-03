@@ -57,7 +57,7 @@ const HYPE_TAG_META: Record<
 > = {
   release_premium: { label: 'Release premium', symbol: '▲', color: '#f97316', bg: 'rgba(168,144,96,0.14)' },
   cooled:          { label: 'Cooled',          symbol: '▼', color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' },
-  overhyped:       { label: 'Overhyped',       symbol: '⚠', color: '#eab308', bg: 'rgba(168,144,96,0.14)' },
+  overhyped:       { label: 'Overhyped',       symbol: '⚠', color: 'var(--hold)', bg: 'rgba(168,144,96,0.14)' },
   underhyped:      { label: 'Underhyped',      symbol: '★', color: 'var(--buy)', bg: 'var(--signal-buy-bg)' },
 };
 
@@ -290,9 +290,9 @@ export default function PreReleaseLayout({
             <div className="flex items-center gap-2">
               <span
                 className="inline-block w-2 h-2 rounded-full animate-pulse"
-                style={{ backgroundColor: '#ef4444' }}
+                style={{ backgroundColor: 'var(--buy)' }}
               />
-              <span className="text-sm font-bold" style={{ color: '#ef4444' }}>Live now</span>
+              <span className="text-sm font-bold" style={{ color: 'var(--buy)' }}>Live now</span>
             </div>
           ) : (
             <div className="flex items-baseline gap-1.5">
@@ -377,7 +377,7 @@ export default function PreReleaseLayout({
                 <div className="flex items-center gap-2">
                   <span
                     className="text-[10px] font-mono font-bold w-5 h-5 rounded inline-flex items-center justify-center"
-                    style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: '#a855f7' }}
+                    style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: 'var(--purple)' }}
                   >
                     ▲{i + 1}
                   </span>
@@ -640,7 +640,7 @@ function PlayerRow({
         {rank && (
           <span
             className="text-[10px] font-mono font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: '#a855f7' }}
+            style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: 'var(--purple)' }}
           >
             ▲{rank}
           </span>

@@ -228,7 +228,7 @@ export default function PricingFeedback({
               }}
             />
             {error && (
-              <p className="text-[11px]" style={{ color: 'var(--accent-red, #ef4444)' }}>{error}</p>
+              <p className="text-[11px]" style={{ color: 'var(--pass)' }}>{error}</p>
             )}
             <button
               type="submit"

@@ -129,11 +129,11 @@ export default function SubscribePage() {
           {/* Pro */}
           <div
             className="rounded-xl p-6 flex flex-col relative"
-            style={{ border: '2px solid var(--accent-blue)', backgroundColor: 'var(--terminal-surface)', boxShadow: '0 0 30px rgba(127,168,201,0.1)' }}
+            style={{ border: '1px solid var(--ink)', backgroundColor: 'var(--panel)' }}
           >
             <div
-              className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
-              style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}
+              className="t-label absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-md px-2 py-1.5"
+              style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
             >
               Most Popular
             </div>

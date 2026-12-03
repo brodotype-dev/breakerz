@@ -181,7 +181,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
           )}
 
           {error && (
-            <p className="text-sm text-center py-8" style={{ color: '#ef4444' }}>{error}</p>
+            <p className="text-sm text-center py-8" style={{ color: 'var(--pass)' }}>{error}</p>
           )}
 
           {!loading && data && (
@@ -219,16 +219,16 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                         <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider whitespace-nowrap" style={{ color: 'var(--text-tertiary)' }}>
                           Odds
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           Raw
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: '#ef4444' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           PSA 8
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--accent-blue)' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           PSA 9
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--buy)' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           PSA 10
                         </th>
                       </tr>

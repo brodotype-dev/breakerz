@@ -375,7 +375,7 @@ export default function CardLookupPage() {
         <>
           {!imagePreview ? (
             <div
-              className="border-2 border-dashed rounded-xl p-16 text-center cursor-pointer hover:border-primary transition-colors"
+              className="border border-dashed rounded-lg p-16 text-center cursor-pointer hover:border-rule-strong transition-colors"
               style={{ borderColor: 'var(--border)' }}
               onDrop={onDrop}
               onDragOver={e => e.preventDefault()}
