@@ -194,7 +194,7 @@ export default function OnboardingPage() {
                 className="h-1 rounded-full transition-all"
                 style={{
                   width: s <= step ? '40px' : '24px',
-                  backgroundColor: s <= step ? 'var(--accent-blue)' : 'var(--terminal-border)',
+                  backgroundColor: s <= step ? 'var(--accent-key)' : 'var(--terminal-border)',
                 }}
               />
             ))}
@@ -215,7 +215,7 @@ export default function OnboardingPage() {
                   <p className="text-[11px] leading-relaxed mb-4" style={{ color: 'var(--text-tertiary)' }}>
                     BreakIQ is your break terminal — research, decide, log, learn. Let&rsquo;s set you up.
                   </p>
-                  <ShieldCheck className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--accent-blue)' }} />
+                  <ShieldCheck className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--accent-key)' }} />
                   <p className="text-base font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
                     Are you 18 years or older?
                   </p>
@@ -244,15 +244,15 @@ export default function OnboardingPage() {
                         if (e.target.checked) setLegalError(false);
                       }}
                       className="mt-0.5 h-4 w-4 cursor-pointer"
-                      style={{ accentColor: 'var(--accent-blue)' }}
+                      style={{ accentColor: 'var(--accent-key)' }}
                     />
                     <span className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
                       I agree to the{' '}
-                      <a href={TERMS_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-blue)' }}>
+                      <a href={TERMS_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-key)' }}>
                         Terms &amp; Conditions
                       </a>
                       {' '}and{' '}
-                      <a href={PRIVACY_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-blue)' }}>
+                      <a href={PRIVACY_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-key)' }}>
                         Privacy Policy
                       </a>
                       .

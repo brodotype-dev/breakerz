@@ -213,7 +213,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
 
       {productSlug && (
         <div className="pt-2 border-t" style={{ borderColor: 'var(--terminal-border)' }}>
-          <Link href={`/break/${productSlug}`} className="text-xs font-medium hover:underline" style={{ color: 'var(--accent-blue)' }}>
+          <Link href={`/break/${productSlug}`} className="text-xs font-medium hover:underline" style={{ color: 'var(--accent-key)' }}>
             View full break analysis →
           </Link>
         </div>

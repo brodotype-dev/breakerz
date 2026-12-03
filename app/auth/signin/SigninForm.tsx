@@ -207,7 +207,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
 
       <p className="text-xs text-center" style={{ color: 'var(--text-disabled)' }}>
         Don&apos;t have an account?{' '}
-        <Link href="/waitlist" style={{ color: 'var(--accent-blue)' }}>
+        <Link href="/waitlist" style={{ color: 'var(--accent-key)' }}>
           Join the waitlist →
         </Link>
       </p>

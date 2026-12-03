@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
  *     which is why this went unnoticed)
  *   - 1 with `aria-pressed` (ChaseHeartButton); no tab group had `role="tab"`
  *     or `aria-selected`, so a screen reader heard a row of unrelated buttons
- *   - selection expressed as `backgroundColor: 'var(--accent-blue)'` with
+ *   - selection expressed as `backgroundColor: 'var(--accent-key)'` with
  *     `color: 'white'`, or `'rgba(127,168,201,0.15)'` — the same blue the CTA
  *     pass took off the buttons, hard-coded inline where no `:hover` or
  *     `:focus-visible` can reach it

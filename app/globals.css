@@ -304,16 +304,36 @@
   --terminal-border: var(--rule);
   --terminal-border-hover: var(--rule-strong);
 
-  /* Accent colors */
+  /* Accent aliases — ADMIN ONLY. Do not reach for these in new code.
+     ──────────────────────────────────────────────────────────────────
+     These three resolve to the palette's real tokens and carry nothing of
+     their own. The name is the whole problem: --accent-blue reads like a
+     colour you may pick, so it kept getting written into new consumer
+     surfaces, and a surface built on it does not follow --accent-key when
+     the key colour moves. As of this pass the non-admin tree uses
+     --accent-key, --buy and --hold directly; 67 admin call sites remain,
+     and these three should go when admin gets a design pass.
+
+     Deleted with that pass, having had zero users anywhere in the app:
+     --accent-red (an alias of --pass), plus --accent-blue-dim,
+     --accent-blue-bright, --accent-red-dim and --accent-purple-dim, which
+     were literal values nothing referenced. Note they were single values
+     in a block that does not switch per theme — had anyone used them, they
+     would have been a light-theme colour showing through on dark.
+     design-assets/DESIGN_SYSTEM_EXPORT.md still documents the four under
+     their pre-muting Tailwind brights (#2563eb, #60a5fa, #991b1b); that
+     file is a stale export, not a source. */
   --accent-blue: var(--accent-key);
-  --accent-blue-dim: #5d87a6;
-  --accent-blue-bright: #9dbfd8;
-  --accent-red: var(--pass);
-  --accent-red-dim: #8f5346;
   --accent-green: var(--buy);
   --accent-orange: var(--hold);
+
+  /* Not an alias — its own value, and the only purple in the system. Used
+     twice, both on /waitlist (the "Early Adopter Pricing" pill and the Pro
+     plan label). Purple is not in the handoff's palette at all, and the
+     pill pairs this muted purple with rgba(139,92,246,…) — the pre-muting
+     Tailwind violet — in its own background and border. Half-migrated;
+     left alone because picking the replacement is a design call. */
   --accent-purple: #8d86b8;
-  --accent-purple-dim: #6f6899;
 
   /* Sport colors — MIRROR of lib/sport-style.ts (the source of truth; TS
      callers need literal hex to append alpha suffixes). Keep in sync.

@@ -303,7 +303,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                             </td>
                             <td
                               className="px-2 sm:px-3 py-2 text-right font-mono font-semibold"
-                              style={cellStyle(cells.psa9.estimate, 'var(--accent-blue)')}
+                              style={cellStyle(cells.psa9.estimate, 'var(--accent-key)')}
                               title={cells.psa9.tooltip || undefined}
                             >
                               {cells.psa9.text}

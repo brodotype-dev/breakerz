@@ -113,7 +113,7 @@ export default function SignupForm({
               onClick={resendConfirmation}
               disabled={resending}
               className="underline disabled:opacity-50"
-              style={{ color: 'var(--accent-blue)' }}
+              style={{ color: 'var(--accent-key)' }}
             >
               {resending ? 'Resending…' : "Didn't get it? Resend"}
             </button>
@@ -146,7 +146,7 @@ export default function SignupForm({
                 if (e.target.checked) setShowAcceptError(false);
               }}
               className="mt-0.5 h-4 w-4 cursor-pointer"
-              style={{ accentColor: 'var(--accent-blue)' }}
+              style={{ accentColor: 'var(--accent-key)' }}
             />
             <span className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
               I&apos;m 18 or older and I agree to the{' '}
@@ -155,7 +155,7 @@ export default function SignupForm({
                 target="_blank"
                 rel="noopener"
                 className="underline"
-                style={{ color: 'var(--accent-blue)' }}
+                style={{ color: 'var(--accent-key)' }}
               >
                 Terms &amp; Conditions
               </a>
@@ -165,7 +165,7 @@ export default function SignupForm({
                 target="_blank"
                 rel="noopener"
                 className="underline"
-                style={{ color: 'var(--accent-blue)' }}
+                style={{ color: 'var(--accent-key)' }}
               >
                 Privacy Policy
               </a>

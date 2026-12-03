@@ -329,7 +329,7 @@ export default function PlayerTable({
                         const chipColor = p0pct >= 50
                           ? { bg: 'rgba(194,112,95,0.12)', fg: 'var(--signal-pass)',  border: 'rgba(194,112,95,0.35)' }
                           : p0pct >= 25
-                          ? { bg: 'rgba(168,144,96,0.12)', fg: 'var(--accent-orange)', border: 'rgba(168,144,96,0.35)' }
+                          ? { bg: 'rgba(168,144,96,0.12)', fg: 'var(--hold)', border: 'rgba(168,144,96,0.35)' }
                           : { bg: 'rgba(26, 128, 67, 0.10)',  fg: 'var(--signal-buy)',   border: 'rgba(26, 128, 67, 0.30)' };
                         return (
                           <td className={`${CELL} text-right`}>

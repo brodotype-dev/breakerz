@@ -23,7 +23,7 @@ interface Props {
  * icon in the chip.
  *
  * Selection runs through ToggleChip, so `aria-pressed` both announces the state
- * and draws it. It used to be an inline `backgroundColor: 'var(--accent-blue)'`
+ * and draws it. It used to be an inline `backgroundColor: 'var(--accent-key)'`
  * with white text, which said nothing to a screen reader and left the chip with
  * no focus ring. The shape moved from a pill to the 6px radius every other
  * control uses.

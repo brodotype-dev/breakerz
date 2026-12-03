@@ -514,7 +514,7 @@ function BreakList({
           value={platformFilter}
           onChange={e => setPlatformFilter(e.target.value as Platform | '')}
           className="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: platformFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: platformFilter ? 'var(--accent-blue)' : 'var(--text-tertiary)' }}
+          style={{ borderColor: 'var(--terminal-border)', backgroundColor: platformFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: platformFilter ? 'var(--accent-key)' : 'var(--text-tertiary)' }}
         >
           <option value="">All Platforms</option>
           {PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -525,7 +525,7 @@ function BreakList({
           value={outcomeFilter}
           onChange={e => setOutcomeFilter(e.target.value as BreakOutcome | '')}
           className="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: outcomeFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: outcomeFilter ? 'var(--accent-blue)' : 'var(--text-tertiary)' }}
+          style={{ borderColor: 'var(--terminal-border)', backgroundColor: outcomeFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: outcomeFilter ? 'var(--accent-key)' : 'var(--text-tertiary)' }}
         >
           <option value="">All Outcomes</option>
           <option value="win">Win</option>
@@ -941,7 +941,7 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
       {!editing && expanded && (
         <div className="px-4 pb-4 pt-2 border-t space-y-4" style={{ borderColor: 'var(--terminal-border)' }}>
           {brk.snapshot_analysis && (
-            <p className="text-sm italic pl-3 border-l-2" style={{ color: 'var(--text-secondary)', borderColor: 'var(--accent-blue)' }}>
+            <p className="text-sm italic pl-3 border-l-2" style={{ color: 'var(--text-secondary)', borderColor: 'var(--accent-key)' }}>
               {brk.snapshot_analysis}
             </p>
           )}

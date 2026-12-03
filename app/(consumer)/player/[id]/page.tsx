@@ -145,7 +145,7 @@ export default function PlayerProfilePage() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-sm" style={{ color: 'var(--pass)' }}>{error ?? 'Player not found'}</p>
-        <Link href="/chase" className="text-xs underline" style={{ color: 'var(--accent-blue)' }}>Back to chase</Link>
+        <Link href="/chase" className="text-xs underline" style={{ color: 'var(--accent-key)' }}>Back to chase</Link>
       </div>
     );
   }

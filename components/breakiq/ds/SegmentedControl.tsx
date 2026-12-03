@@ -25,7 +25,7 @@ interface SegmentedControlProps {
  * The group is a real `role="tablist"` and each cell carries `aria-selected`,
  * which is also what drives the selected styling — see the note in
  * `components/ui/toggle.tsx`. Previously this was a div of plain buttons whose
- * active cell was an inline `backgroundColor: 'var(--accent-blue)'` with a glow
+ * active cell was an inline `backgroundColor: 'var(--accent-key)'` with a glow
  * shadow, announced to a screen reader as four unrelated buttons and reachable
  * by keyboard with no visible focus at all.
  */

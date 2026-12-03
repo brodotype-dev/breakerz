@@ -158,7 +158,7 @@ export default function ProfilePage() {
           style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
         >
           <div className="flex items-center gap-2 mb-5">
-            <User className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />
+            <User className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
             <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               Identity
             </h2>
@@ -244,7 +244,7 @@ export default function ProfilePage() {
           style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
         >
           <div className="flex items-center gap-2 mb-2">
-            <Heart className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />
+            <Heart className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
             <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               Hobby Preferences
             </h2>
@@ -316,7 +316,7 @@ export default function ProfilePage() {
           style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
         >
           <div className="flex items-center gap-2 mb-2">
-            <FileText className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />
+            <FileText className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
             <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               Legal
             </h2>
@@ -374,7 +374,7 @@ export default function ProfilePage() {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold uppercase tracking-wide shrink-0" style={{ color: 'var(--accent-blue)' }}>
+              <span className="text-xs font-bold uppercase tracking-wide shrink-0" style={{ color: 'var(--accent-key)' }}>
                 Join →
               </span>
             </a>

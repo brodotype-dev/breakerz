@@ -240,7 +240,7 @@ export default function AnalysisClient() {
           <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
             {[
               { icon: <Zap className="w-4 h-4" style={{ color: 'var(--signal-buy)' }} />, label: 'Mixed Format' },
-              { icon: <TrendingUp className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />, label: 'Multi-Team' },
+              { icon: <TrendingUp className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />, label: 'Multi-Team' },
               { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--badge-icon)' }} />, label: 'Player Slots' },
             ].map(pill => (
               <div key={pill.label} className="flex items-center gap-2 px-3 py-1.5 rounded-full border backdrop-blur-sm" style={{ backgroundColor: 'var(--panel)', borderColor: 'var(--rule)' }}>
@@ -267,7 +267,7 @@ export default function AnalysisClient() {
                     value={productId}
                     onChange={e => setProductId(e.target.value)}
                     className="w-full h-12 text-base font-medium rounded-md border px-4 focus:outline-none transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', borderColor: productId ? 'var(--accent-blue)' : 'var(--terminal-border)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
+                    style={{ backgroundColor: 'var(--terminal-bg)', borderColor: productId ? 'var(--accent-key)' : 'var(--terminal-border)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
                   >
                     <option value="">Select product…</option>
                     {products.map(p => (
@@ -399,7 +399,7 @@ export default function AnalysisClient() {
                       onChange={e => setAskPrice(e.target.value)}
                       disabled={!hasSelection}
                       className="w-full h-16 text-2xl font-mono font-bold rounded-md border pl-10 pr-4 focus:outline-none transition-all disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: askPrice ? 'var(--accent-blue)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: askPrice ? 'var(--accent-key)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
                     />
                   </div>
                   <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-tertiary)' }}>

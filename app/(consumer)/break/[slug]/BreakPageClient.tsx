@@ -417,7 +417,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />
+                <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
                 <span className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
                   Break Analysis
                 </span>
@@ -534,7 +534,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   onChange={e => setAnalysisAskPrice(e.target.value)}
                   disabled={!hasSelection}
                   className="w-full h-12 text-xl font-mono font-bold rounded-md border pl-9 pr-3 focus:outline-none transition-all disabled:opacity-40"
-                  style={{ backgroundColor: 'var(--terminal-bg)', borderColor: analysisAskPrice ? 'var(--accent-blue)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                  style={{ backgroundColor: 'var(--terminal-bg)', borderColor: analysisAskPrice ? 'var(--accent-key)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
                 />
               </div>
             </div>

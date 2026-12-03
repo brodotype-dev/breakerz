@@ -5,7 +5,61 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the hero pass, and the tokens that lie about themselves
+## 2026-12-03 (latest) — UI: the accent aliases, and five tokens nobody used
+
+Same shape as the hero pass, one layer over. `--accent-blue` is
+`var(--accent-key)` — a pure alias carrying nothing of its own — and it had
+**39 uses across 17 non-admin files**, more than any other legacy name in the
+app.
+
+**This pass is a provable no-op on screen.** An alias and its target compute
+to the same colour, and `--accent-blue` is still defined for admin, so nothing
+moves. The value is entirely in what the names let happen next: a surface
+built on `--accent-blue` follows `--accent-key` only for as long as the alias
+survives, and the name reads like a colour you may pick rather than a pointer
+at the one key colour. That is why it kept landing in new consumer code —
+including, three passes ago, in the dot grids the hero pass has just removed.
+
+The non-admin tree now uses `--accent-key`, `--buy` and `--hold` directly.
+`--accent-orange` had exactly one consumer use, in `PlayerTable`, sitting
+beside `rgba(168,144,96,…)` literals of the same hue — it is `--hold` now, and
+the row says so. 67 admin call sites remain and are out of scope, same call as
+the gradients; the block is relabelled **ADMIN ONLY** and names them.
+
+### Five tokens with zero users
+
+`--accent-red` (an alias of `--pass`), `--accent-blue-dim`,
+`--accent-blue-bright`, `--accent-red-dim`, `--accent-purple-dim`. Not "rarely
+used" — `var(--token)` appears zero times for each across all 292 source files.
+Deleted.
+
+Worth noting what they would have done if anyone had reached for one: all four
+`-dim`/`-bright` values were single literals in a block that does not switch
+per theme, so a dark-theme surface would have shown a light-theme colour.
+`design-assets/DESIGN_SYSTEM_EXPORT.md` still documents the four under their
+pre-muting Tailwind brights (`#2563eb`, `#60a5fa`, `#991b1b`) — that file is a
+stale export, not a source, and is now the only place these names exist.
+
+### Left alone, deliberately
+
+`--accent-purple` (`#8d86b8`) is not an alias — it is its own value, and the
+only purple in the system. Purple is not in the handoff's palette at all. Both
+its uses are on `/waitlist`, and the "Early Adopter Pricing" pill pairs this
+muted purple with `rgba(139,92,246,…)` — the pre-muting Tailwind violet — in
+its own background and border. Half-migrated, and picking the replacement is a
+design call rather than a mechanical one, so it is flagged in the token block
+instead of changed.
+
+Files: `app/globals.css` plus 18 non-admin files, all pure substitution
+(40 insertions, 40 deletions, no line moved).
+
+Verified in the browser in both themes at 1440px: the five deleted tokens
+resolve to nothing, `--accent-key` still switches `#33628c` → `#7fa8c9`, and
+every surface that used the alias renders unchanged.
+
+---
+
+## 2026-12-03 — UI: the hero pass, and the tokens that lie about themselves
 
 Started from a wrong premise of mine, so the correction first: `--gradient-hero`
 is `var(--bg)`. The colour pass flattened every `--gradient-*` to a solid and

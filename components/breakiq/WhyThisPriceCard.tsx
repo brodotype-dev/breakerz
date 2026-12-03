@@ -187,7 +187,7 @@ export default function WhyThisPriceCard({
             ? 'Manual override — base EV set by BreakIQ'
             : 'CardHedger sales aggregate · raw → PSA 9 → PSA 10'}
           value={formatCurrency(showLifecycleLine ? baseEv : row.evMid)}
-          valueColor={isOverride ? 'var(--accent-blue)' : 'var(--text-primary)'}
+          valueColor={isOverride ? 'var(--accent-key)' : 'var(--text-primary)'}
         />
 
         {showLifecycleLine && (
@@ -199,7 +199,7 @@ export default function WhyThisPriceCard({
                 : `Up to +${(FRESHNESS_PREMIUM * 100).toFixed(0)}% at launch, halflife ${FRESHNESS_HALFLIFE_DAYS}d, settles past 30d`
             }
             value={`×${lifecycleMath.toFixed(3)}`}
-            valueColor="var(--accent-blue)"
+            valueColor="var(--accent-key)"
           />
         )}
 

@@ -67,7 +67,7 @@ function ErrorState({ message, showSignIn }: { message: string; showSignIn?: boo
           <Link
             href="/auth/signin"
             className="text-sm font-medium"
-            style={{ color: 'var(--accent-blue)' }}
+            style={{ color: 'var(--accent-key)' }}
           >
             Sign in →
           </Link>

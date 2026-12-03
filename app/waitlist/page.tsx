@@ -36,7 +36,7 @@ function AuthBounceBanner() {
       <p style={{ color: 'var(--text-secondary)' }}>{message}</p>
       <p className="mt-2" style={{ color: 'var(--text-secondary)' }}>
         Already invited?{' '}
-        <Link href="/auth/signin" style={{ color: 'var(--accent-blue)' }}>
+        <Link href="/auth/signin" style={{ color: 'var(--accent-key)' }}>
           Sign in with your approved email →
         </Link>
       </p>
@@ -147,7 +147,7 @@ export default function WaitlistPage() {
                 <Logo variant="lockup" height={40} width={200} className="h-10 w-auto" priority />
                 <span
                   className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)', border: '1px solid rgba(127,168,201,0.3)' }}
+                  style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-key)', border: '1px solid rgba(127,168,201,0.3)' }}
                 >
                   Private Beta
                 </span>
@@ -289,7 +289,7 @@ export default function WaitlistPage() {
 
             <p className="text-center text-xs mt-4" style={{ color: 'var(--text-disabled)' }}>
               Already have an account?{' '}
-              <Link href="/auth/signin" style={{ color: 'var(--accent-blue)' }}>
+              <Link href="/auth/signin" style={{ color: 'var(--accent-key)' }}>
                 Sign in →
               </Link>
             </p>
@@ -358,16 +358,16 @@ export default function WaitlistPage() {
             <div
               className="relative rounded-xl border p-6"
               style={{
-                borderColor: 'var(--accent-blue)',
+                borderColor: 'var(--accent-key)',
                 backgroundColor: 'var(--terminal-surface)',
-                boxShadow: '0 0 0 1px var(--accent-blue), 0 8px 32px -8px rgba(127,168,201,0.3)',
+                boxShadow: '0 0 0 1px var(--accent-key), 0 8px 32px -8px rgba(127,168,201,0.3)',
               }}
             >
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest"
                 style={{ background: 'var(--accent-key)', color: 'white' }}>
                 Most Popular
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-blue)' }}>
+              <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-key)' }}>
                 Hobby
               </div>
               <div className="flex items-baseline gap-1 mb-4">

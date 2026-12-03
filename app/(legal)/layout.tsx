@@ -92,7 +92,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           color: var(--text-primary);
         }
         .legal-prose a {
-          color: var(--accent-blue);
+          color: var(--accent-key);
           text-decoration: underline;
         }
         .legal-prose hr {
@@ -103,7 +103,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         .legal-prose blockquote {
           margin: 0 0 14px;
           padding: 12px 16px;
-          border-left: 3px solid var(--accent-blue);
+          border-left: 3px solid var(--accent-key);
           background-color: var(--terminal-surface);
           color: var(--text-secondary);
           font-size: 14px;
