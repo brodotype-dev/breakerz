@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ThumbsUp, ThumbsDown, Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export type FeedbackSurface =
   | 'player_row'
@@ -135,8 +136,7 @@ export default function PricingFeedback({
     }
   }
 
-  const iconSize = size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
-  const padding = size === 'md' ? 'p-1.5' : 'p-1';
+  const btnSize = size === 'md' ? 'icon-sm' : 'icon-xs';
 
   if (submitted) {
     return (
@@ -153,24 +153,23 @@ export default function PricingFeedback({
 
   return (
     <div className="relative inline-flex items-center gap-0.5">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size={btnSize}
         onClick={handleThumbsUp}
-        className={`${padding} rounded transition-colors hover:bg-[var(--terminal-surface)]`}
-        style={{ color: 'var(--text-tertiary)' }}
         aria-label="This pricing looks right"
       >
-        <ThumbsUp className={iconSize} />
-      </button>
-      <button
-        type="button"
+        <ThumbsUp />
+      </Button>
+      <Button
+        variant="ghost"
+        size={btnSize}
         onClick={handleThumbsDownClick}
-        className={`${padding} rounded transition-colors hover:bg-[var(--terminal-surface)]`}
-        style={{ color: 'var(--text-tertiary)' }}
+        aria-expanded={popoverOpen}
         aria-label="This pricing looks wrong"
       >
-        <ThumbsDown className={iconSize} />
-      </button>
+        <ThumbsDown />
+      </Button>
 
       {popoverOpen && (
         <div
@@ -178,22 +177,22 @@ export default function PricingFeedback({
           onClick={(e) => e.stopPropagation()}
           className="absolute right-0 top-full mt-1 z-50 w-72 rounded-lg p-3 shadow-lg"
           style={{
-            backgroundColor: 'var(--terminal-surface)',
-            border: '1px solid var(--terminal-border)',
+            backgroundColor: 'var(--panel)',
+            border: '1px solid var(--rule)',
           }}
         >
           <div className="flex items-start justify-between mb-2">
             <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
               What looks off?
             </p>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setPopoverOpen(false)}
-              className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
               aria-label="Close"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <X />
+            </Button>
           </div>
           <p className="text-[10px] mb-2 leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
             We retrain pricing weekly from breaker reports.
@@ -204,9 +203,9 @@ export default function PricingFeedback({
               onChange={(e) => setCategory(e.target.value as Category | '')}
               className="w-full rounded px-2 py-1.5 text-xs"
               style={{
-                backgroundColor: 'var(--terminal-bg)',
+                backgroundColor: 'var(--bg)',
                 color: 'var(--text-primary)',
-                border: '1px solid var(--terminal-border)',
+                border: '1px solid var(--rule)',
               }}
               required
             >
@@ -222,25 +221,17 @@ export default function PricingFeedback({
               rows={2}
               className="w-full rounded px-2 py-1.5 text-xs resize-none"
               style={{
-                backgroundColor: 'var(--terminal-bg)',
+                backgroundColor: 'var(--bg)',
                 color: 'var(--text-primary)',
-                border: '1px solid var(--terminal-border)',
+                border: '1px solid var(--rule)',
               }}
             />
             {error && (
-              <p className="text-[11px]" style={{ color: 'var(--accent-red, #ef4444)' }}>{error}</p>
+              <p className="text-[11px]" style={{ color: 'var(--pass)' }}>{error}</p>
             )}
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--accent-blue)',
-                color: 'var(--terminal-bg)',
-              }}
-            >
+            <Button type="submit" size="sm" className="w-full" disabled={submitting}>
               {submitting ? 'Sending…' : 'Send feedback'}
-            </button>
+            </Button>
           </form>
         </div>
       )}

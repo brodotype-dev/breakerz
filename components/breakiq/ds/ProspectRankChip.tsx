@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { Badge } from '@/components/ui/badge';
+
 // Visual prospect-rank chip — `P-7` etc. next to a player name. The `P-` prefix
 // reads as "prospect rank 7" (a bare `#7` was ambiguous). A FACT (MLB Pipeline
 // rank), independent of feature_flags.prospect_rank_enabled, which only controls
@@ -10,10 +12,13 @@ import React from 'react';
 // Tier breakpoints mirror PROSPECT_RANK_TIERS in lib/prospect-score.ts so the
 // color maps to the size of the under-the-hood score bump. Renders nothing for
 // unranked players or ranks past 100.
-export function prospectTierStyle(rank: number): { bg: string; color: string } {
-  if (rank <= 10) return { bg: 'rgba(168,144,96,0.18)', color: 'rgb(245, 158, 11)' }; // gold — top-10
-  if (rank <= 30) return { bg: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }; // blue — #11–30
-  return { bg: 'rgba(148, 163, 184, 0.18)', color: 'var(--text-secondary)' };             // neutral — #31–100
+// Three tones, no fills. The top-10 tone used to be a raw `rgb(245, 158, 11)`
+// — Tailwind's amber-500, the last literal of its kind in the tree, which
+// tracked neither theme — behind an 18%-alpha wash of a different amber again.
+export function prospectTier(rank: number): 'crown' | 'key' | 'neutral' {
+  if (rank <= 10) return 'crown';
+  if (rank <= 30) return 'key';
+  return 'neutral';
 }
 
 export function ProspectRankChip({
@@ -28,19 +33,13 @@ export function ProspectRankChip({
   size?: 'sm' | 'md';
 }) {
   if (rank == null || rank > 100) return null;
-  const { bg, color } = prospectTierStyle(rank);
   const srcLabel = source === 'mlb_pipeline' ? 'MLB Pipeline' : (source ?? 'prospect ranking');
   const dateLabel = updatedAt ? new Date(updatedAt).toLocaleDateString() : null;
   const title = `Prospect rank #${rank} on ${srcLabel}${dateLabel ? ` as of ${dateLabel}` : ''}`;
-  const sizeCls = size === 'md' ? 'text-[11px] px-2 py-0.5' : 'text-[9px] px-1.5 py-0.5';
   return (
-    <span
-      className={`${sizeCls} font-bold rounded shrink-0 whitespace-nowrap`}
-      style={{ backgroundColor: bg, color }}
-      title={title}
-    >
+    <Badge tone={prospectTier(rank)} size={size === 'md' ? 'default' : 'xs'} title={title}>
       P-{rank}
-    </span>
+    </Badge>
   );
 }
 
@@ -59,14 +58,11 @@ export function ProspectRankKey() {
       <span className="font-semibold">P-#</span>
       <span>= MLB Pipeline prospect rank</span>
       <span className="flex items-center gap-1">
-        {tiers.map(t => {
-          const { bg, color } = prospectTierStyle(t.rank);
-          return (
-            <span key={t.label} className="px-1 py-0.5 rounded font-bold" style={{ backgroundColor: bg, color }}>
-              {t.label}
-            </span>
-          );
-        })}
+        {tiers.map(t => (
+          <Badge key={t.label} tone={prospectTier(t.rank)} size="xs">
+            {t.label}
+          </Badge>
+        ))}
       </span>
     </div>
   );

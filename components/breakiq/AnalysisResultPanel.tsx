@@ -5,15 +5,19 @@ import { signalLabel, formatCurrency } from '@/lib/engine';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
 import type { AnalysisResult } from '@/lib/analysis';
 import type { Signal } from '@/lib/types';
+import { Flag, Zap } from 'lucide-react';
+
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 
 // The handoff labels the middle verdict HOLD; the engine's Signal union is
 // 'WATCH' and that value is PERSISTED in user_breaks.snapshot_signal. This is a
 // DISPLAY-LAYER mapping only — renaming stored rows for a copy change is the
 // kind of conflict the UI-only scope says to avoid.
-const signalConfig: Record<Signal, { borderColor: string; bgColor: string; textColor: string }> = {
-  BUY:   { borderColor: 'var(--buy)',  bgColor: 'var(--signal-buy-bg)',   textColor: 'var(--buy)'  },
-  WATCH: { borderColor: 'var(--hold)', bgColor: 'var(--signal-watch-bg)', textColor: 'var(--hold)' },
-  PASS:  { borderColor: 'var(--pass)', bgColor: 'var(--signal-pass-bg)',  textColor: 'var(--pass)' },
+const VERDICT_CLASS: Record<Signal, string> = {
+  BUY: 'text-buy',
+  WATCH: 'text-hold',
+  PASS: 'text-pass',
 };
 
 const FLAG_LABELS: Record<string, string> = {
@@ -36,8 +40,21 @@ interface Props {
  * and the inline break-page analysis block.
  */
 export default function AnalysisResultPanel({ result, productId, productSlug }: Props) {
-  const cfg = signalConfig[result.signal];
   const aboveBelow = result.valuePct >= 0 ? 'below fair value' : 'above fair value';
+
+  /**
+   * `valuePct` is VALUE minus ask, over value (computeSignal in lib/engine.ts),
+   * so it goes NEGATIVE exactly when you are overpaying. That sign is correct
+   * for the engine, for `aboveBelow` above, and for the admin table's honest
+   * "Value %" header — but it inverts under this panel's "Ask vs value" label,
+   * where +13% has to mean "the ask is 13% over the value".
+   *
+   * It read as its own opposite in production: the figure said -13% while the
+   * narrative directly beneath it said "you're paying about 13% over". Negate
+   * for display so the label, the figure and the prose agree. Rounding happens
+   * before the sign is chosen, so a -0.4% delta renders "0%", never "+0%".
+   */
+  const askVsValuePct = Math.round(-result.valuePct);
   const formatLine = (['hobby', 'jumbo', 'bd'] as const)
     .filter(k => result.formats[k] > 0)
     .map(k => `${result.formats[k]} ${k === 'hobby' ? 'Hobby' : k === 'bd' ? 'BD' : 'Jumbo'}`)
@@ -63,7 +80,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
     <div className="space-y-4">
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="font-mono uppercase" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+          <p className="t-label">
             Our take
           </p>
           <PricingFeedback
@@ -80,41 +97,41 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
           className="flex flex-col sm:flex-row"
           style={{ borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}
         >
-          <div className="py-[22px] sm:pr-[34px]">
-            <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+          <div className="py-band sm:pr-field">
+            <p className="t-label mb-1.5">
               Verdict
             </p>
-            <p style={{ fontSize: 25, fontWeight: 700, lineHeight: 1, letterSpacing: '0.02em', color: cfg.textColor }}>
+            <p className={`t-verdict ${VERDICT_CLASS[result.signal]}`}>
               {signalLabel(result.signal)}
             </p>
           </div>
 
           <div
-            className="py-[22px] sm:px-[34px] sm:border-l"
+            className="py-band sm:px-field sm:border-l"
             style={{ borderColor: 'var(--rule)' }}
           >
-            <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+            <p className="t-label mb-1.5">
               Fair value
             </p>
-            <p className="font-mono" style={{ fontSize: 29, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
+            <p className="t-figure-hero text-ink">
               {formatCurrency(result.marketFairValue)}
             </p>
-            <p className="font-mono mt-1" style={{ fontSize: 12, color: 'var(--ink3)' }}>
+            <p className="t-figure-sub text-ink3 mt-1">
               {formatCurrency(result.marketFairLow)}–{formatCurrency(result.marketFairHigh)}
             </p>
           </div>
 
           <div
-            className="py-[22px] sm:px-[34px] sm:border-l"
+            className="py-band sm:px-field sm:border-l"
             style={{ borderColor: 'var(--rule)' }}
           >
-            <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+            <p className="t-label mb-1.5">
               Ask vs value
             </p>
-            <p className="font-mono" style={{ fontSize: 29, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.03em', color: cfg.textColor }}>
-              {result.valuePct >= 0 ? '+' : '−'}{Math.abs(result.valuePct).toFixed(0)}%
+            <p className={`t-figure-hero ${VERDICT_CLASS[result.signal]}`}>
+              {askVsValuePct > 0 ? '+' : askVsValuePct < 0 ? '−' : ''}{Math.abs(askVsValuePct)}%
             </p>
-            <p className="font-mono mt-1" style={{ fontSize: 12, color: 'var(--ink3)' }}>
+            <p className="t-figure-sub text-ink3 mt-1">
               {formatCurrency(result.askPrice)} ask
             </p>
           </div>
@@ -134,44 +151,36 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       </div>
 
       {(result.teams.length > 0 || result.extraPlayerNames.length > 0) && (
-        <div className="rounded-lg p-4 border" style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)' }}>
-          <p className="terminal-label mb-2">Bundle composition</p>
+        <div className="rounded-lg p-4 border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)' }}>
+          <p className="t-label mb-2">Bundle composition</p>
           <div className="flex flex-wrap gap-1.5">
+            {/* Teams and player slots are both just what is in the bundle —
+                there is nothing to signal, so neither takes a colour. */}
             {result.teams.map(t => (
-              <span key={t} className="text-[10px] font-bold px-2 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>{t}</span>
+              <Badge key={t} size="sm">{t}</Badge>
             ))}
             {result.extraPlayerNames.map(n => (
-              <span
-                key={n}
-                className="text-[10px] font-bold px-2 py-1 rounded-full border"
-                style={{
-                  backgroundColor: 'rgba(127,168,201,0.12)',
-                  color: 'var(--text-primary)',
-                  borderColor: 'rgba(127,168,201,0.4)',
-                }}
-              >
-                {n}
-              </span>
+              <Badge key={n} size="sm" className="normal-case">{n}</Badge>
             ))}
           </div>
         </div>
       )}
 
       {result.topPlayers.length > 0 && (
-        <div className="rounded-lg p-5 border" style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)' }}>
-          <p className="terminal-label mb-3">Top players in bundle</p>
+        <div className="rounded-lg p-5 border" style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)' }}>
+          <p className="t-label mb-3">Top players in bundle</p>
           <div className="space-y-3">
             {result.topPlayers.map(p => (
-              <div key={`${p.team}-${p.name}`} className="flex items-center justify-between py-2 border-b last:border-b-0" style={{ borderColor: 'var(--terminal-border)' }}>
+              <div key={`${p.team}-${p.name}`} className="flex items-center justify-between py-2 border-b last:border-b-0" style={{ borderColor: 'var(--rule)' }}>
                 <div className="flex items-center gap-2">
                   <span className="text-sm" style={{ color: 'var(--text-primary)' }}>{p.name}</span>
                   <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.team}</span>
-                  {p.isRookie && <span className="text-[10px] px-1.5 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>}
-                  {p.isIcon && <span className="text-[10px] px-1.5 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--badge-icon)', color: 'var(--terminal-bg)' }}>★ Icon</span>}
+                  {p.isRookie && <Badge tone="key" size="sm">RC</Badge>}
+                  {p.isIcon && <Badge tone="crown" size="sm">★ Icon</Badge>}
                 </div>
                 <div className="flex items-center gap-4 font-mono text-xs">
-                  <div><span className="terminal-label mr-1">EV</span><span style={{ color: 'var(--text-primary)' }}>{formatCurrency(p.evMid)}</span></div>
-                  <div><span className="terminal-label mr-1">↑</span><span style={{ color: 'var(--signal-buy)' }}>{formatCurrency(p.evHigh)}</span></div>
+                  <div><span className="t-label mr-1">EV</span><span style={{ color: 'var(--text-primary)' }}>{formatCurrency(p.evMid)}</span></div>
+                  <div><span className="t-label mr-1">↑</span><span className="text-buy">{formatCurrency(p.evHigh)}</span></div>
                 </div>
               </div>
             ))}
@@ -180,10 +189,10 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       )}
 
       {result.hvPlayers?.length > 0 && (
-        <div className="rounded-lg p-4 border flex items-start gap-3" style={{ backgroundColor: 'rgba(168,144,96,0.08)', borderColor: 'var(--signal-watch)' }}>
-          <span className="text-lg">⚡</span>
+        <div className="flex items-start gap-3 rounded-lg border border-rule bg-panel p-4">
+          <Zap className="mt-0.5 size-4 shrink-0 fill-current text-hold" />
           <div>
-            <p className="text-sm font-semibold mb-1" style={{ color: 'var(--signal-watch)' }}>High Volatility Advisory</p>
+            <p className="mb-1 text-sm font-semibold text-ink">High Volatility Advisory</p>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               {result.hvPlayers.join(', ')} — market pricing is unusually uncertain. EVs may shift significantly.
             </p>
@@ -194,14 +203,14 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       {result.riskFlags?.length > 0 && (
         <div className="space-y-2">
           {result.riskFlags.map((flag, i) => (
-            <div key={i} className="rounded-lg p-4 border flex items-start gap-3" style={{ backgroundColor: 'rgba(194,112,95,0.05)', borderColor: 'var(--signal-pass)' }}>
-              <span className="text-sm font-bold opacity-60" style={{ color: 'var(--signal-pass)' }}>⚑</span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{flag.playerName}</span>
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase" style={{ backgroundColor: 'var(--signal-pass)', color: 'white' }}>
+            <div key={i} className="flex items-start gap-3 rounded-lg border border-rule bg-panel p-4">
+              <Flag className="mt-0.5 size-4 shrink-0 text-pass" />
+              <div className="min-w-0 flex-1">
+                <div className="mb-0.5 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-ink">{flag.playerName}</span>
+                  <Badge tone="pass" size="xs">
                     {FLAG_LABELS[flag.flagType] ?? flag.flagType}
-                  </span>
+                  </Badge>
                 </div>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{flag.note}</p>
               </div>
@@ -211,18 +220,14 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
       )}
 
       {productId && (
-        <Link
-          href={logBreakHref}
-          className="block w-full text-center rounded-lg px-4 py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
-          style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}
-        >
+        <Link href={logBreakHref} className={buttonVariants({ size: 'cta' })}>
           Bought in? Log this break →
         </Link>
       )}
 
       {productSlug && (
-        <div className="pt-2 border-t" style={{ borderColor: 'var(--terminal-border)' }}>
-          <Link href={`/break/${productSlug}`} className="text-xs font-medium hover:underline" style={{ color: 'var(--accent-blue)' }}>
+        <div className="pt-2 border-t" style={{ borderColor: 'var(--rule)' }}>
+          <Link href={`/break/${productSlug}`} className="text-xs font-medium hover:underline" style={{ color: 'var(--accent-key)' }}>
             View full break analysis →
           </Link>
         </div>

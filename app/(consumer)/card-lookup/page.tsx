@@ -7,6 +7,9 @@ import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
 import { Logo } from '@/components/Logo';
+import { Spinner } from '@/components/breakiq/ds';
+import { Button } from '@/components/ui/button';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 type InputMethod = 'image' | 'cert';
 type Grader = 'PSA' | 'BGS' | 'SGC';
@@ -249,24 +252,17 @@ export default function CardLookupPage() {
   const showResults = result !== null || isFetching || lookupError !== null;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto stack-section">
       {/* Hero Header */}
       <div
-        className="relative overflow-hidden rounded-2xl p-8"
-        style={{ background: 'var(--gradient-hero)', border: '1px solid var(--terminal-border)' }}
+        className="relative overflow-hidden rounded-xl p-8"
+        style={{ background: 'var(--bg)', border: '1px solid var(--rule)' }}
       >
-        <div
-          className="absolute inset-0 opacity-5"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)',
-            backgroundSize: '40px 40px',
-          }}
-        />
         <div className="relative flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}
+              style={{ background: 'var(--accent-key)' }}
             >
               {/* White asset: the tile is filled blue in both themes */}
               <Logo variant="slab" theme="dark" height={28} width={22} className="h-7 w-auto" />
@@ -281,37 +277,31 @@ export default function CardLookupPage() {
             </div>
           </div>
           {(imagePreview || result || directCert) && (
-            <button
-              onClick={reset}
-              className="flex items-center gap-1.5 text-sm font-medium transition-colors"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <RotateCcw className="size-3.5" />
+            <Button variant="ghost" size="sm" onClick={reset}>
+              <RotateCcw />
               Start over
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       {/* Input method tabs */}
-      <div
-        className="flex rounded-xl overflow-hidden"
-        style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
-      >
+      <div role="tablist" aria-label="Input method" className={`${segmentedTrack} w-full`}>
         {(['image', 'cert'] as InputMethod[]).map(method => (
-          <button
+          <ToggleChip
             key={method}
+            variant="segment"
+            size="lg"
+            state="selected"
+            selected={inputMethod === method}
+            tabIndex={inputMethod === method ? 0 : -1}
             onClick={() => switchMethod(method)}
-            className="flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-all"
-            style={{
-              backgroundColor: inputMethod === method ? 'var(--accent-blue)' : 'transparent',
-              color: inputMethod === method ? 'white' : 'var(--text-secondary)',
-            }}
+            className="h-10"
           >
             {method === 'image'
               ? <><Upload className="size-4" /> Upload Image</>
               : <><Hash className="size-4" /> Enter Cert #</>}
-          </button>
+          </ToggleChip>
         ))}
       </div>
 
@@ -319,26 +309,26 @@ export default function CardLookupPage() {
       {inputMethod === 'cert' && (
         <div
           className="rounded-xl p-6"
-          style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <div className="flex gap-3 items-end">
             <div className="flex-shrink-0">
               <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-tertiary)' }}>
                 Grader
               </label>
-              <div className="flex rounded-lg overflow-hidden" style={{ border: '1px solid var(--terminal-border)' }}>
+              <div role="tablist" aria-label="Grader" className={segmentedTrack}>
                 {(['PSA', 'BGS', 'SGC'] as Grader[]).map(g => (
-                  <button
+                  <ToggleChip
                     key={g}
+                    variant="segment"
+                    size="lg"
+                    state="selected"
+                    selected={directGrader === g}
+                    tabIndex={directGrader === g ? 0 : -1}
                     onClick={() => setDirectGrader(g)}
-                    className="px-4 py-2 text-sm font-bold transition-all"
-                    style={{
-                      backgroundColor: directGrader === g ? 'var(--accent-blue)' : 'transparent',
-                      color: directGrader === g ? 'white' : 'var(--text-secondary)',
-                    }}
                   >
                     {g}
-                  </button>
+                  </ToggleChip>
                 ))}
               </div>
             </div>
@@ -353,19 +343,14 @@ export default function CardLookupPage() {
                 onKeyDown={e => { if (e.key === 'Enter') lookupDirectCert(); }}
                 placeholder={directGrader === 'PSA' ? 'e.g. 12345678' : 'Cert number'}
                 className="w-full rounded-lg border px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
             </div>
-            <button
-              onClick={lookupDirectCert}
-              disabled={isFetching || !directCert.trim()}
-              className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'var(--gradient-blue)', flexShrink: 0 }}
-            >
+            <Button size="lg" className="shrink-0" onClick={lookupDirectCert} disabled={isFetching || !directCert.trim()}>
               {isFetching
-                ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Looking up…</>
-                : <><Search className="size-4" /> Look Up</>}
-            </button>
+                ? <><Spinner /> Looking up…</>
+                : <><Search /> Look Up</>}
+            </Button>
           </div>
         </div>
       )}
@@ -375,7 +360,7 @@ export default function CardLookupPage() {
         <>
           {!imagePreview ? (
             <div
-              className="border-2 border-dashed rounded-xl p-16 text-center cursor-pointer hover:border-primary transition-colors"
+              className="border border-dashed rounded-lg p-16 text-center cursor-pointer hover:border-rule-strong transition-colors"
               style={{ borderColor: 'var(--border)' }}
               onDrop={onDrop}
               onDragOver={e => e.preventDefault()}
@@ -397,16 +382,11 @@ export default function CardLookupPage() {
 
                 {!extracted ? (
                   <>
-                    <button
-                      onClick={parseScreenshot}
-                      disabled={isParsing}
-                      className="w-full py-3 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all hover:opacity-90 disabled:opacity-50"
-                      style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                    >
+                    <Button size="lg" className="w-full" onClick={parseScreenshot} disabled={isParsing}>
                       {isParsing
-                        ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Reading listing…</>
-                        : <><ScanLine className="size-4" /> Parse with AI</>}
-                    </button>
+                        ? <><Spinner /> Reading listing…</>
+                        : <><ScanLine /> Parse with AI</>}
+                    </Button>
                     {parseError && <p className="text-sm text-destructive">{parseError}</p>}
                   </>
                 ) : (
@@ -414,7 +394,7 @@ export default function CardLookupPage() {
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Extracted Details</p>
                       {extracted.certNumber && (
-                        <span className="text-xs font-mono px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}>
+                        <span className="t-meta rounded-md border border-rule bg-subtle px-2 py-0.5 text-ink2">
                           {extracted.gradingCompany} {extracted.certNumber}
                         </span>
                       )}
@@ -432,19 +412,14 @@ export default function CardLookupPage() {
                     </div>
 
                     {!extracted.certNumber && (
-                      <p className="text-xs text-amber-500">No cert number found — will fall back to name search</p>
+                      <p className="text-xs text-hold">No cert number found — will fall back to name search</p>
                     )}
 
-                    <button
-                      onClick={lookupFromExtracted}
-                      disabled={isFetching || !extracted.playerName}
-                      className="w-full py-2.5 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all hover:opacity-90 disabled:opacity-50 mt-1"
-                      style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                    >
+                    <Button size="lg" className="mt-1 w-full" onClick={lookupFromExtracted} disabled={isFetching || !extracted.playerName}>
                       {isFetching
-                        ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Looking up…</>
-                        : <><Search className="size-4" /> {extracted.certNumber ? 'Look Up by Cert' : 'Search by Name'}</>}
-                    </button>
+                        ? <><Spinner /> Looking up…</>
+                        : <><Search /> {extracted.certNumber ? 'Look Up by Cert' : 'Search by Name'}</>}
+                    </Button>
                   </div>
                 )}
               </div>
@@ -514,7 +489,7 @@ function ResultsPanel({
       {isFetching && (
         <div className="rounded-lg border p-12 flex items-center justify-center" style={{ borderColor: 'var(--border)' }}>
           <div className="text-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <Spinner className="mx-auto mb-3 size-8 text-ink3" />
             <p className="text-sm text-muted-foreground">Pulling data…</p>
           </div>
         </div>
@@ -526,24 +501,24 @@ function ResultsPanel({
         <div className="space-y-4">
           {/* Cert fallback notice */}
           {result.source === 'search' && result.certFallback && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+            <div className="rounded-lg border border-rule bg-panel px-4 py-2 text-xs text-hold">
               PSA cert confirmed — showing market comps by card (no cert-specific sale history)
             </div>
           )}
 
           {/* PSA debug — temporary */}
           {result.source === 'cert' && !result.psaVerified && result.psaError && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-400">
+            <div className="rounded-lg border border-rule bg-panel px-4 py-2 text-xs text-hold">
               PSA: {result.psaError}
             </div>
           )}
 
           {/* Cert mismatch — PSA's cert maps to a different card than what was on the slab */}
           {result.source === 'cert' && result.mismatch && (
-            <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 flex items-start gap-3">
-              <AlertTriangle className="size-5 flex-shrink-0 mt-0.5" style={{ color: 'rgb(239,68,68)' }} />
+            <div className="flex items-start gap-3 rounded-lg border border-pass/40 bg-panel p-4">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-pass" />
               <div className="flex-1 text-sm">
-                <p className="font-bold mb-1" style={{ color: 'rgb(239,68,68)' }}>
+                <p className="mb-1 font-bold text-pass">
                   Cert number doesn&apos;t match this card
                 </p>
                 <p style={{ color: 'var(--text-secondary)' }} className="mb-2">

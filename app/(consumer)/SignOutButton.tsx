@@ -33,10 +33,9 @@ export default function SignOutButton() {
           // fresh anonymous distinct_id instead of inheriting this session's.
           try { posthog.reset(); } catch { /* swallow */ }
         }}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors hover:bg-[var(--terminal-surface)]"
-        style={{ color: 'var(--text-secondary)' }}
+        className="focus-ring flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-subtle hover:text-ink"
       >
-        <LogOut className="w-3 h-3" />
+        <LogOut className="size-3" />
         Sign Out
       </button>
     </form>

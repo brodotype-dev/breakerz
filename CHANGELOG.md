@@ -5,7 +5,877 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Supabase `Database` types wired in; 50 `as unknown as` casts and 32 hand-written row types deleted
+## 2026-12-03 (latest) — Fix: "Ask vs value" showed its own opposite
+
+Found by pointing local dev at prod and running one real analysis — the first
+time this branch's surfaces had been seen with actual numbers in them.
+
+The verdict panel showed `ASK VS VALUE  -13%` directly above a narrative
+reading "at $1,900 you're paying about 13% **over** the $1,678 market-adjusted
+value." Same fact, opposite signs, eight lines apart.
+
+`computeSignal` ([lib/engine.ts](lib/engine.ts)) defines
+`valuePct = ((evMid - askPrice) / evMid) * 100` — VALUE minus ask, over value
+— so it goes negative exactly when you are overpaying. Every other consumer of
+that number reads it correctly: `aboveBelow` in the same component, the prompt
+builder in [lib/analysis.ts](lib/analysis.ts) (`valuePct >= 0 ? 'below' :
+'above'`), and the admin table, whose column is honestly headed "Value %".
+Only the figure in [AnalysisResultPanel](components/breakiq/AnalysisResultPanel.tsx)
+put that sign under an "Ask vs value" label, where +13% has to mean "the ask is
+13% over."
+
+Fixed by negating for display (`askVsValuePct`), not by relabelling: "ask vs
+value" is how you say it out loud, and the narrative already uses "over."
+Rounding now happens before the sign is chosen, so a -0.4% delta renders "0%"
+rather than "+0%". One display site; the engine, the prompt and the admin table
+are untouched.
+
+**Pre-existing, not from this branch** — `git log origin/main...HEAD --
+lib/analysis.ts` is empty and the diff of that block carries only className
+changes. It has been live the whole time. It is also the exact class of defect
+an empty staging database hides: the layout was always right, and the number
+only becomes wrong once there is a real number in it.
+
+---
+
+## 2026-12-03 — Colour: the four fixes that needed no taste call
+
+Out of a holistic palette review. The question that started it was whether the
+logo's dark grey sits badly against the app's blue. **It does not** —
+`#414A54` is hsl(212, 13%, 29%) and `--accent-key` `#33628c` is hsl(208, 47%,
+37%). Four degrees of hue apart; the mark is a desaturated accent-key, which
+is about as harmonious as two colours get.
+
+The real cause is a theme migration. `#414A54` was built against the DARK
+palette — `og-card.svg` is the proof, and it is conclusive: `#101215`,
+`#1a1e23`, `#8b9099` and `#e6e8ea` in it are all exact dark-theme tokens, with
+`#414A54` slotted among them, where it sits in the structural band between
+`--rule-strong` and `--ink3`. Then #252 made light the default and the mark
+did not follow. On light there is nothing else at 29% lightness except the
+signal colours, so it reads as a floating mid-tone with no relatives. Dull,
+not clashing.
+
+### 1 · The icon never theme-swapped
+
+A component bug, not a palette one, and the most visible instance of the
+complaint. In `Logo.tsx` the wordmark went through `themesFor()` — rendering
+both assets and letting `.logo-on-light` / `.logo-on-dark` show the right one
+— while the icon was a single `<Image>` with no swap. All nine call sites used
+the default, so `#414A54` rendered on every background: 8.63:1 on light,
+**2.08:1 on dark**, where the tile all but vanishes and leaves a floating
+white B. `app/admin/layout.tsx` sets `data-theme="dark"`, so that was every
+admin page.
+
+The icon now uses the same swap the wordmark already had, with a new
+`icon-on-dark.svg` built from the dark palette's own values (`#e6e8ea` tile,
+`#101215` mark) — the exact inverse of the light-surface mark, matching how
+`wordmark.svg` already behaves on dark. **The brand value is unchanged**; only
+the surface it is used on. Verified in a nested `data-theme="dark"` scope
+inside a light document, which is the harder case and the one admin uses.
+
+`iconTheme` now defaults to undefined rather than `"brand"`, so "not passed"
+is distinguishable from "passed brand"; an explicit value still wins.
+
+### 2 · `--ink3` failed AA at the sizes the spec assigns it
+
+The handoff gives `ink3` to labels and row metadata — Roboto Mono at 10px and
+11px. That is normal-size text, so the bar is 4.5, and it was at **3.07:1**
+light / **3.19** dark, across roughly 430 surfaces (371 via the
+`--text-tertiary` alias, plus the `.t-label` and `.t-meta` roles).
+
+Light `#8b9099` → `#6e747c` (4.52 / 4.72). Dark `#5f656d` → `#777e87` (4.57 /
+**4.38**). Both hold hue 214 and the quiet read. The pair moves together
+because `--ink2` and `--ink3` deliberately trade values between themes — the
+light `--ink2` IS the old dark `--ink3` — so changing one alone would break
+the mirror.
+
+Stated plainly: dark `--ink3` on `--panel` is **4.38, still a shade under
+4.5**. Lifting it further starts reading as `--ink2` rather than as metadata.
+That is the honest ceiling without restructuring the grey ramp.
+
+### 3 · `--text-disabled` was holding live content
+
+`#b3b7bd` is **1.93:1**, below even the 3.0 floor for non-text UI. The value
+is defensible for a genuinely inactive control, which WCAG exempts — but not
+one of the **35 consumer call sites was one**. They were em-dash placeholders,
+`·` and `/` separators, the word "or", fine print, "(optional)", "No pricing
+yet", and a `/waitlist` link — an interactive element at 1.93:1.
+
+All 35 moved to `--ink3`, including the `.t-label-dim` type role, which is a
+section-label style and never was a disabled state. `--text-disabled` keeps
+its value for controls that really are disabled; admin's ~30 sites are
+unreviewed.
+
+### 4 · Three different blacks in one lockup
+
+`wordmark-light.svg` was `#231f20` — hsl(**345**, 6%, 13%), a *warm*
+near-black — beside `--ink` `#16181c`, hsl(220, 12%, 10%), a *cool* one. So
+the brand name read slightly brown and, at 15.63:1 against body copy's 17.04,
+slightly **weaker than the paragraph beneath it**. Now `#16181c`: 17.04, and
+the wordmark matches the ink it sits next to.
+
+### Scope note: dark is an admin-only theme today
+
+Worth stating, because the fixes above do not all land where they look like
+they land. `data-theme="dark"` is set in exactly ONE place —
+`app/admin/layout.tsx` — and there is no theme toggle and no
+`prefers-color-scheme` wiring anywhere in the consumer tree. **The consumer
+app renders light-only.**
+
+So fix 1 and the dark half of fix 2 are admin fixes in practice; the light
+half of fix 2, plus fixes 3 and 4, are the consumer-facing ones. The dark
+values stay in regardless (Brody, 2026-12-03) — the handoff ships full light
+AND dark token tables, so a consumer dark theme is designed, just not wired,
+and leaving the dark palette broken in the meantime only moves the work later.
+
+This is also why `og-card.svg` below matters more than it first appears: every
+social preview is composed of dark tokens for a theme no consumer can reach.
+
+### Deliberately not done
+
+The review surfaced four more things, all taste calls rather than defects:
+desaturating `--buy`/`--hold`/`--pass` (baseball `#7b1e2b` and `--pass`
+`#9c2f22` are 14° of hue and 3 points of saturation apart, so sport identity
+and verdict now share a colour space — but moving them changes the feel of
+every verdict in the app); giving `--crown` its own hue, since it is byte-identical
+to `--hold` in light; muting dark `--purple` `#c4b5fd`, which at 95%
+saturation is the loudest pixel in the dark app; and whether `og-card.svg`
+becomes a light card, since every social preview currently advertises a theme
+the app does not render.
+
+Also left: `icon-dark.svg`, `icon-light.svg` and `icon-green.svg` have zero
+call sites and are built on `#0F172A` (Tailwind slate-900, the generation
+`lib/sport-style.ts` records abandoning). Not deleted — that is a brand asset
+call, not a code one.
+
+Explicitly checked and sound, so as not to churn them: warm surfaces against
+cool ink is correct and intended (warm paper, cool ink, what the handoff
+specifies); `--accent-key` is well quarantined at 57 call sites; dark is a
+real theme rather than an inverted light one; the light signal family's
+internal spacing is tighter than the spec's own.
+
+Files: `components/Logo.tsx`, `public/brand/icon-on-dark.svg` (new),
+`public/brand/wordmark-light.svg`, `app/globals.css`, plus 14 non-admin files
+for the `--text-disabled` move.
+
+Verified in the browser in both themes at 1440px, including the admin shell's
+nested dark scope.
+
+---
+
+## 2026-12-03 — UI: the terminal vocabulary, retired
+
+The last and largest legacy family. Six pure aliases — `--terminal-bg`,
+`-surface`, `-surface-hover`, `-surface-active`, `-border`, `-border-hover` —
+with **268 call sites in the non-admin tree** against 360 in admin. More than
+the gradient, glow and accent passes put together.
+
+They are named for a design the product left behind. The handoff's references
+are Stripe, Koyfin and Copilot Money; nothing in it is a terminal. Every
+consumer surface was describing itself in the vocabulary of the thing it had
+stopped being, and `--terminal-border` — 144 consumer uses, the single
+most-reached-for name in the app — is just `--rule`, the hairline the
+de-boxing pass was built around.
+
+The non-admin tree now uses `--bg`, `--panel`, `--subtle`, `--sel`, `--rule`
+and `--rule-strong` directly. Pure substitution: 208 lines changed across 27
+files, 208 insertions against 208 deletions, not a line moved. The 360 admin
+sites keep the aliases working; the block is relabelled **ADMIN ONLY**.
+
+### Four more classes with no users
+
+`.terminal-surface` and `.terminal-surface-hover` — a card primitive and its
+hover state, zero users, because the card the app actually renders is
+`<ElevatedCard>`. `.terminal-surface-hover` also carried `transition: all`,
+the thing the button pass went round removing by hand from 44 buttons.
+
+`.terminal-scrollbar` — four `::-webkit-scrollbar` rules, zero users.
+
+`.terminal-shimmer` and its `@keyframes` — a 1000px moving gradient for
+loading states, zero users; skeletons are `<BreakPageSkeleton>` and
+`<Spinner>`. It was also the last gradient left in the consumer stylesheet.
+
+All four deleted. `.terminal-label` lost its last four users (see below) and
+its selector went with them; `.terminal-label-muted` stays, marked ADMIN ONLY
+for its 18 sites.
+
+### Something the type pass missed
+
+Those four `.terminal-label` users were all in `AnalysisResultPanel.tsx` — a
+file the type sweep edited two commits ago. That sweep searched for inline
+`fontSize`, so it never saw a role applied as a *class* under its old alias.
+Converted to `t-label`, which finishes that file properly.
+
+### Where this leaves the branch
+
+The consumer tree now has no legacy token families left: `--gradient-*`,
+`--glow-*`, `--accent-*` and `--terminal-*` are all admin-only, each block
+labelled with what remains and why. That is the mechanical work done. What is
+left is design calls — the three hero `h1` sizes, the `/waitlist` purple — and
+admin, which has never had a design pass.
+
+Files: `app/globals.css` plus 27 non-admin files.
+
+Verified in the browser in both themes at 1440px: all six palette tokens
+resolve, zero elements compute a border width with a transparent border
+colour, and every surface renders as it did before.
+
+---
+
+## 2026-12-03 — UI: the accent aliases, and five tokens nobody used
+
+Same shape as the hero pass, one layer over. `--accent-blue` is
+`var(--accent-key)` — a pure alias carrying nothing of its own — and it had
+**39 uses across 17 non-admin files**, more than any other legacy name in the
+app.
+
+**This pass is a provable no-op on screen.** An alias and its target compute
+to the same colour, and `--accent-blue` is still defined for admin, so nothing
+moves. The value is entirely in what the names let happen next: a surface
+built on `--accent-blue` follows `--accent-key` only for as long as the alias
+survives, and the name reads like a colour you may pick rather than a pointer
+at the one key colour. That is why it kept landing in new consumer code —
+including, three passes ago, in the dot grids the hero pass has just removed.
+
+The non-admin tree now uses `--accent-key`, `--buy` and `--hold` directly.
+`--accent-orange` had exactly one consumer use, in `PlayerTable`, sitting
+beside `rgba(168,144,96,…)` literals of the same hue — it is `--hold` now, and
+the row says so. 67 admin call sites remain and are out of scope, same call as
+the gradients; the block is relabelled **ADMIN ONLY** and names them.
+
+### Five tokens with zero users
+
+`--accent-red` (an alias of `--pass`), `--accent-blue-dim`,
+`--accent-blue-bright`, `--accent-red-dim`, `--accent-purple-dim`. Not "rarely
+used" — `var(--token)` appears zero times for each across all 292 source files.
+Deleted.
+
+Worth noting what they would have done if anyone had reached for one: all four
+`-dim`/`-bright` values were single literals in a block that does not switch
+per theme, so a dark-theme surface would have shown a light-theme colour.
+`design-assets/DESIGN_SYSTEM_EXPORT.md` still documents the four under their
+pre-muting Tailwind brights (`#2563eb`, `#60a5fa`, `#991b1b`) — that file is a
+stale export, not a source, and is now the only place these names exist.
+
+### Left alone, deliberately
+
+`--accent-purple` (`#8d86b8`) is not an alias — it is its own value, and the
+only purple in the system. Purple is not in the handoff's palette at all. Both
+its uses are on `/waitlist`, and the "Early Adopter Pricing" pill pairs this
+muted purple with `rgba(139,92,246,…)` — the pre-muting Tailwind violet — in
+its own background and border. Half-migrated, and picking the replacement is a
+design call rather than a mechanical one, so it is flagged in the token block
+instead of changed.
+
+Files: `app/globals.css` plus 18 non-admin files, all pure substitution
+(40 insertions, 40 deletions, no line moved).
+
+Verified in the browser in both themes at 1440px: the five deleted tokens
+resolve to nothing, `--accent-key` still switches `#33628c` → `#7fa8c9`, and
+every surface that used the alias renders unchanged.
+
+---
+
+## 2026-12-03 — UI: the hero pass, and the tokens that lie about themselves
+
+Started from a wrong premise of mine, so the correction first: `--gradient-hero`
+is `var(--bg)`. The colour pass flattened every `--gradient-*` to a solid and
+every `--glow-*` to `none`, and kept the names. So "the card-lookup hero is a
+gradient" was false — it had been a flat colour for weeks.
+
+**What was actually there** is what sat on top of the heroes. Six consumer
+surfaces share one shape — `relative overflow-hidden border-b`, a background,
+an absolutely-positioned decoration layer, then `relative` content — and five
+of the six carried a 40px dot grid at 5% opacity. `/chase` did not, which is
+the proof the layer was removable without anything collapsing.
+
+The break page carried more: a white dot grid *and* a 320px blurred radial
+colour blob at 25% opacity in the top-right. "No shadows anywhere in the
+system" and "glow shadows: remove entirely" are the handoff's own words, and a
+blurred colour blob is a glow whether it is spelled `box-shadow` or a `<div>`.
+
+**The sport gradient stays.** It is Brody's documented call (2026-09-27,
+`lib/sport-style.ts`) and it is a single hue stepping to a deeper shade of
+itself, not the cross-hue ramp it replaced. The hue identifies the sport; the
+glow on top only decorated it. Removed the glow, kept the gradient. `primary`
+became an unused binding and went with it.
+
+Also removed: the gradient-clipped `<h1>` on `/analysis` — ink fading into the
+accent, the one heading in the app that was not a flat colour, now
+`t-page-title`; `--glow-blue` on the Slab Analysis icon tile (a no-op that read
+as a glow switched off); and the `blue-500 -> purple-500` logo square on
+`/offline`, in the Tailwind brights the 2026-09-27 muting replaced, now a flat
+tile with a `WifiOff` mark.
+
+### The names are the mechanism
+
+Flattening the values and keeping the names is what let this come back.
+`var(--gradient-blue)` and `boxShadow: 'var(--glow-blue)'` kept getting written
+into *new* consumer surfaces by people who read the name and believed it — a
+token called `--glow-blue` reads as a glow that is switched off, not as a rule
+that glows are gone.
+
+The whole non-admin tree is now clean of both families: `/waitlist` (7 refs),
+`/auth/signin`, `/auth/signup` and the six heroes all use `--accent-key`,
+`--buy`, `--hold` and `--bg` directly. The token block is relabelled **legacy
+aliases, ADMIN ONLY**, naming the ~30 admin call sites that still depend on them
+and saying the ten tokens should go when admin gets a design pass.
+
+**Not verified visually: the break-page hero.** Dev points at staging
+(`isqxqsznbozlipjvttha`), which has no active products, so `/break/[slug]` 404s
+locally. The change there is the deletion of two decoration divs and one unused
+binding, leaving the markup structurally identical to `/chase`'s hero, which
+does render — but that is reasoning, not a screenshot. Worth a look on the
+preview deploy.
+
+Files: `app/globals.css`, `app/(consumer)/break/[slug]/page.tsx`,
+`app/(consumer)/card-lookup/page.tsx`,
+`app/(consumer)/analysis/AnalysisClient.tsx`,
+`app/(consumer)/my-breaks/page.tsx`, `app/(consumer)/player/[id]/page.tsx`,
+`app/(consumer)/chase/page.tsx`, `app/offline/page.tsx`, `app/waitlist/page.tsx`,
+`app/auth/signin/SigninForm.tsx`, `app/auth/signup/SignupForm.tsx`.
+
+Verified in the browser in both themes at 1440px, every surface above except
+the break page.
+
+---
+
+## 2026-12-03 — UI: the type roles adopted, and the fonts that never loaded
+
+The type pass (2026-12-03, "a type scale and token-backed utilities") defined
+19 `.t-*` roles in `globals.css`. **Seven of them had zero users.** The same
+shape as the `space-y-section` bug the spacing pass found, and as the button
+and badge passes before it: the vocabulary was written, nothing adopted it.
+
+Four consumer files still set type inline — `AnalysisResultPanel`,
+`ActiveProductsBrowser`, `ConsumerNav` and Home — 43 `fontSize` declarations
+between them. The triple `fontSize: 10, letterSpacing: '0.14em',
+color: 'var(--ink3)'` appeared **nine times**: `.t-label`, written out by
+hand, nine times, including once as a `const EYEBROW` in Home that the type
+pass had already flagged and left.
+
+Converted 22 sites to the roles that existed for them: `t-label` ×9,
+`t-page-title` ×2, `t-subhead`, `t-card-sub`, `t-verdict`, `t-figure-hero`
+×2, `t-figure-sub` ×2, `t-nav` ×2, `t-button`, `t-tab`.
+
+**Two normalizations worth knowing about.** Home's `h1` was
+`clamp(24px, 4vw, 30px)`; it is now `t-page-title`, 22px stepping to 27px at
+`lg` — the one page-title size, not a per-page curve. Its subhead was 15px
+and is now `t-subhead` at 14px. Both shrink slightly. Not adopted: Home's
+22px route-card `h2`, because no role fits it (`t-page-title` scales to 27,
+`t-card-title` is 16) — a role is for a thing, and forcing either would be
+worse than the inline value.
+
+`t-button-lg` deleted. It was 15px/600, which is `<Button size="cta">`'s
+tier, and that component writes the value out on purpose so cva's size
+variants can beat it without losing a specificity fight to a global class.
+Nothing could reach the role; a role nothing can reach drifts.
+
+### The fonts were never loading
+
+Verifying the sweep in a browser — the only reason the spacing pass caught
+its 0px gap — turned up something larger. `.t-label` computed to
+`ui-sans-serif`. So did every `font-mono` utility, `.t-meta`, `.t-mark` and
+every `.t-figure*`. So did `<body>`.
+
+`globals.css` declares, under `:root, [data-theme]`:
+
+```css
+--font-sans: var(--font-public-sans), -apple-system, …;
+--font-mono: var(--font-roboto-mono), 'SF Mono', Monaco, monospace;
+```
+
+and `layout.tsx` put `publicSans.variable` / `robotoMono.variable` on
+`<body>`. A custom property containing an unresolvable `var()` is substituted
+**once, at the element that declares it**, and computes to the
+guaranteed-invalid value. `--font-roboto-mono` did not exist at `:root`, so
+`--font-mono` was invalid there — and *that* is what inherited, empty, all
+the way down, even onto elements where `--font-roboto-mono` was perfectly
+available. `--font-sans` failed the same way, so `body { font-family:
+var(--font-sans) }` was an invalid declaration and the page fell through to
+Tailwind's `ui-sans-serif`.
+
+Neither webfont had been rendering. The handoff's "numbers carry the
+interface — mono, tabular" was not happening on any screen.
+
+Fix is one line: the font variables move to `<html>`, where `:root` can see
+them. Verified after: `--font-mono` resolves to `'Roboto Mono', …` at the
+document element, `<body>` computes to `"Public Sans"`, and `.t-label`
+computes to `"Roboto Mono"`.
+
+Files: `app/globals.css`, `app/layout.tsx`, `app/(consumer)/page.tsx`,
+`app/(consumer)/ConsumerNav.tsx`, `app/(consumer)/ActiveProductsBrowser.tsx`,
+`components/breakiq/AnalysisResultPanel.tsx`.
+
+Verified in the browser in both themes at 375px and 1440px.
+
+---
+
+## 2026-12-03 — UI: the spacing ladder, named
+
+The previous passes all found the same shape of problem — the handoff's
+tokens were migrated and its components were not. Spacing is the exception.
+There was almost nothing inline to migrate (one `padding` in 48 consumer
+files, against 1,877 inline colour styles before the de-boxing pass), so the
+mechanism was already right. The problem was **two ladders**.
+
+**What the inventory said.** The handoff's spacing is not on a 4px grid:
+15px row padding, a 26px section gap, a 16–22px sub-section gap, 22px and
+34px on the verdict band, a 196px rail, a 72px tab bar. Tailwind's numeric
+scale cannot express the odd ones, so that ladder survived in the code only
+as **nine arbitrary-value escapes in three files** — `py-[22px]`,
+`px-[34px]`, `lg:pl-[196px]`, `pb-[72px]`. Everywhere else the 4px grid
+approximated it:
+
+- **Seven** distinct `space-y` values across 44 uses, for what the handoff
+  defines as two roles. `space-y-5` (20px) and `space-y-6` (24px) were both
+  standing in for one 26px section gap.
+- `py-2` (8px) and `py-2.5` (10px) split one row role nearly 50/50 — 48 uses
+  against 45.
+- `px-2 sm:px-4 py-2.5` written out 21 times in one table.
+
+**The ladder is now a vocabulary.** Eight `--spacing-*` tokens in a plain
+`@theme` give `py-row`, `gap-section`, `px-field`, `pl-rail` and the rest.
+A plain `@theme`, not `@theme inline`: `inline` keeps a utility as a var()
+reference instead of copying the value, which is load-bearing for colours
+because `[data-theme]` has to switch them, but it also suppresses the `:root`
+custom property so nothing else can read the token. Spacing never switches.
+
+**One divergence, named rather than hidden.** `--spacing-row` is the spec'd
+15px, but the two data tables use `--spacing-row-dense` (10px). The handoff
+specifies 15px for a five-row valuations summary; `PlayerTable` renders a
+full product roster, where 15px costs about a third of the rows on screen.
+`CELL` in [PlayerTable](components/breakiq/PlayerTable.tsx) is now the single
+definition of that rhythm instead of 21 copies. Flip the token to make the
+tables match spec.
+
+**`space-y-section` compiled to nothing.** Tailwind's `space-y-*` family
+takes its numeric scale or an arbitrary value — a theme key yields no rule at
+all. It passed `tsc`, passed `eslint`, passed `next build`, and every section
+stack in the app rendered at a **0px** gap. Nothing short of reading the
+computed margin in a browser would have caught it. Replaced with real
+`@utility` rules, `stack-section` and `stack-sub`, whose selector mirrors
+what `space-y-*` generates.
+
+**Also folded in:**
+
+- Four hand-rolled page spinners (`w-8 h-8 border-2`/`border-4` plus an
+  inline `--accent-blue`) replaced by the shared `Spinner`, which the
+  toggle pass added and these four never adopted.
+- `ChaseCardsPanel`'s `borderLeft: '3px solid rgba(141,134,184,0.5)'` — the
+  last border over 1px, and a raw rgba the badge pass missed because it is a
+  border rather than a badge. Removed: the block is already identified by its
+  purple mono label, so the stripe was decoration.
+- The card-lookup hero's `rounded-2xl` (16px), the one radius above the
+  handoff's 12px ceiling for a stroked block.
+
+**Counts after:** 0 arbitrary spacing escapes, 0 `space-y-5`/`space-y-6`,
+0 hand-rolled spinners, 0 inline borders over 1px, 17 stacks on the two named
+rhythms. `tsc` clean, `eslint` 0 errors / 18 warnings (unchanged from main),
+build passes, verified in the browser in both themes at 525px and 1440px.
+
+**Found, not fixed:** the verdict band in `AnalysisResultPanel` still sets
+`fontSize: 10 / 25 / 29` and `letterSpacing` inline, though the type pass
+created `.t-section-label`, `.t-verdict-word` and `.t-hero-figure` for
+exactly those. That is a typography leftover, not a spacing one. Separately,
+the card-lookup hero still uses `var(--gradient-hero)`, and the handoff's
+Avoid list rules out gradient fills on cards.
+
+---
+
+## 2026-12-03 — UI: badges stop shouting
+
+Third and last of the three primitives. `button.tsx` is what you press,
+`toggle.tsx` is what you choose, **[badge.tsx](components/ui/badge.tsx)** is
+what the page tells you.
+
+**What the inventory said.** 42 hand-rolled filled badges across the consumer
+tree. Almost every one was the same construction: a 10–20%-alpha wash of a
+signal hue behind 9–10px text of that same hue. At that size it reads as a
+smear of colour you skim past, not as a fact — and it spends the strongest
+ink in the palette on `RC`, `Test` and `Pending`.
+
+The handoff is explicit about this and we had it backwards:
+
+> Signal color is *desaturated* and used as small text marks — never as filled
+> chips or badges.
+
+**Tone colours the text and the hairline, never a fill.** Seven tones
+(`neutral` `buy` `hold` `pass` `key` `crown` `purple`), three variants:
+
+- `outline` (default) — a labelled fact in a hairline box: `RC`, `★ Icon`,
+  `P-7`, a risk flag, a hype tag. Neutral unless the thing genuinely has an
+  identity colour.
+- `mark` — no box, just tinted mono text. The handoff's "verdict inline mark".
+- `solid` — kept for the one case a fill is right: a label on a photo or a
+  coloured hero, where a hairline disappears.
+
+**[SignalMark](components/breakiq/ds/SignalMark.tsx)** renders BUY/WATCH/PASS
+inline as `buy` / `hold` / `pass`. The verdict *word* on an analysis result
+stays 25px/700 — the handoff gives the inline form its own type role precisely
+so a passing mention does not get the weight of the headline. Three call sites
+were each rendering a filled green or red pill for it.
+
+**The theme bug under all of it.** `--signal-buy-bg`, `--signal-watch-bg`,
+`--signal-pass-bg` and their `-border` twins were single rgba literals defined
+once and never switched per theme — and they disagreed about which theme they
+came from: `buy` held the **light**-mode green (`26, 128, 67`), `pass` the
+**dark**-mode red (`194, 112, 95`). Every badge using them was wrong in one
+theme or the other. Tone classes use `color-mix` off the live token, so both
+themes are correct by construction; verified in the browser that a `pass` badge
+resolves to `#9c2f22` light and `#c2705f` dark.
+
+**Raw Tailwind literals cleared.** These tracked neither theme and came from
+four unrelated scales:
+
+| where | was |
+|---|---|
+| `confidenceTier` in [lib/engine.ts](lib/engine.ts) | `rgba(34,197,94)` / `rgba(148,163,184)` / `rgba(245,158,11)` / `rgba(239,68,68)` — green-500, slate-400, amber-500, red-500, each behind an `fg` var of a *different* hue. Now returns a `tone`. |
+| `prospectTierStyle` | `rgb(245, 158, 11)` behind an 18% wash of a different amber |
+| `HYPE_TAG_META` | `#f97316`, `#94a3b8` |
+| `LIFECYCLE_LABELS` | `#94a3b8` for dormant |
+| `OddsTooltip` | `amber-200/800/900` + `bg-white` + `dark:bg-zinc-900` — a second theme system inside one element |
+| card-lookup status notices | `amber-500/10`, `red-500/10`, `rgb(239,68,68)` |
+| `BreakerComparison` | `bg-[var(--topps-red)] text-white` for an `RC` chip |
+
+**Also folded in:**
+
+- `--badge-icon` / `-bullish` / `-bearish` / `-hv` / `-injury` / `-trade` /
+  `-legal` pointed one-to-one at palette tokens and only made the real colour
+  harder to find. [SocialBadges](components/breakiq/SocialBadges.tsx) reads the
+  palette directly now.
+- ChaseCardsPanel's HIT state was a solid 85%-alpha red bar in white text
+  across the top of a card, over a third tinted wash on the card itself. The
+  hit is one fact about one card.
+- The HV advisory and risk-flag cards on an analysis result were tinted panels
+  with saturated borders; they are panels with hairlines and a tinted icon.
+- The three `.signal-*-badge` CSS classes are gone with the badges they styled.
+  The `.signal-*` **text** classes stay — a signal as coloured text is the
+  thing the handoff actually asks for.
+
+**Counts after:** 43 `<Badge>`, 3 `<SignalMark>`, and **0 raw Tailwind colour
+literals left in the consumer tree**. `tsc` clean, `eslint` 0 errors / 18
+warnings (unchanged from main), production build passes.
+
+**Deleted:** `components/breakiq/SignalBadge.tsx`. It had zero importers —
+`BreakerComparison` defined its own local copy, which `SignalMark` replaced —
+so it was a third, unused way to render a verdict. Confirmed before removal.
+
+---
+
+## 2026-12-03 — UI: the chips and toggles, and the rest of the focus ring
+
+The button pass covered the things you press. This covers the things you
+**choose** — filter chips, segmented controls, tab strips, team pickers,
+onboarding option cards, icon toggles, picker rows — and finishes the
+accessibility defect that pass only half-closed.
+
+**What the inventory said.** 56 hand-rolled controls across the consumer tree:
+
+| | |
+|---|---|
+| with a `focus-visible` affordance | **0** |
+| with `aria-pressed` | **1** (ChaseHeartButton) |
+| tab groups with `role="tab"` / `aria-selected` | **0** |
+| distinct selection border widths | **3** (1px, 1.5px, 2px) |
+
+Selection was almost always an inline `backgroundColor: 'var(--accent-blue)'`
+with `color: 'white'`, or `'rgba(127,168,201,0.15)'` — the same blue the CTA
+pass took off the buttons, hard-coded in a `style` attribute where no `:hover`,
+`:focus-visible` or `:active` can reach it. A screen reader heard a tab strip as
+a row of unrelated buttons; a keyboard user saw nothing at all.
+
+**[components/ui/toggle.tsx](components/ui/toggle.tsx)** — the companion to
+`button.tsx`. One cva with three variants (`chip` / `card` / `segment`), four
+sizes, and `segmentedTrack` for the recessed rail a segment group sits in. Two
+decisions worth stating:
+
+1. **Selection is styled off the ARIA attribute, not a prop.** `aria-pressed:`,
+   `aria-selected:` and `aria-checked:` drive every selected style. There is no
+   `selected` class to set on its own, so a control *cannot* look chosen without
+   saying so — the attribute is load-bearing rather than decorative. `state`
+   picks which attribute a call site uses (`pressed` for standalone/multi-select,
+   `selected` inside a `role="tablist"`, `checked` inside a `role="radiogroup"`).
+2. **Selection is `--sel`, not an accent.** The palette already had a token for
+   exactly this and nothing used it. Selection is not signal: the handoff
+   reserves colour for identity and desaturated marks, and puts filled accent
+   chips and "rounded pill chips for status" on its Avoid list. A chosen filter
+   now reads as a quiet fill plus a stronger hairline.
+
+One radius (6px) retires the last `rounded-full` chips; one border width (1px)
+retires the 1.5px and 2px selection borders.
+
+**`.focus-ring` in [app/globals.css](app/globals.css)** — the same ring, for
+everything focusable that is not a `<Button>` or a `<ToggleChip>`: nav rows,
+inline links, the file-picker label. 17 sites. Drawn as a box-shadow so it
+follows the border radius, on `:focus-visible` so a mouse click never draws it.
+
+**Four more shared pieces**, each replacing three or more copies:
+
+- **[RemovableToken](components/breakiq/ds/RemovableToken.tsx)** — the chosen-player pill with its ×. The three copies' remove button was filled `rgba(255,255,255,0.08)`, a dark-theme assumption that rendered as *nothing* on the light theme, leaving the × with no hit area. One of the three had no `aria-label`.
+- **[PickerOption](components/breakiq/ds/PickerOption.tsx)** — the search-result row. Hover was `hover:opacity-80`, which fades the text too and reads as the row going away rather than becoming active.
+- **[Spinner](components/breakiq/ds/Spinner.tsx)** — five copies, three of them hard-coded `border-white` and so invisible the moment a button stopped being blue.
+- **[SegmentedControl](components/breakiq/ds/SegmentedControl.tsx)** / **[CounterInput](components/breakiq/ds/CounterInput.tsx)** rewritten on the primitives. CounterInput's steppers were bare `−`/`+` glyphs in accent blue with `hover:scale-125` — the last `hover:scale` in the tree, standing in for an affordance the controls didn't have (no border, no hit area beyond the glyph, no name). They are real icon buttons with a 28px target now.
+
+**Fixes found while migrating, not sought:**
+
+- `/break/[slug]`'s hero back control was a `<button>` nested inside a `<Link>` — interactive content inside an anchor, two overlapping hit targets, a focus ring on neither.
+- `my-breaks`' CSV **Choose File** was a `<label>` around a `display:none` input: the keyboard lands on the input, which is hidden, so the control was unreachable. `sr-only` + `focus-within` fixes both halves.
+- The outcome readback on a completed break was a filled 15%-alpha green/amber/red chip; it is a report, so it is now a desaturated text mark. The outcome *picker* keeps colour on the icon only — picking an outcome is a selection, not a verdict being handed back to you.
+- `OddsTooltip` used raw `amber-400`/`amber-600` Tailwind names, which track neither theme; now the palette's own `hold`.
+- `InstallPrompt`'s thumbnail was a blue-to-purple gradient square standing for nothing (gradient fills on thumbnails are on the Avoid list).
+- `BetaBanner`'s "Private Beta" was a filled accent pill; it labels the build, so it is a section label.
+
+**Counts after:** 18 `<ToggleChip>`, 50 `<Button>`, 17 `.focus-ring` — and **0
+`<button>` elements in the consumer tree without a focus affordance**, down from
+81. No schema, no API, no engine changes; `tsc` clean, `eslint` 0 errors / 18
+warnings (unchanged from main), production build passes.
+
+---
+
+## 2026-12-03 — UI: one button, and a focus ring that exists
+
+Third and last pass of the UI remediation. A count of the consumer tree
+found the actual defect, which was not the one the plan named:
+
+| | count |
+|---|---|
+| hand-rolled `<button>` elements | 81 |
+| **carrying `focus-visible:`** | **0** |
+| `transition-all` | 44 |
+| `hover:opacity-*` | 37 |
+| `hover:scale-*` | 6 |
+
+The only four `focus-visible` sites in the whole tree were added by the two
+preceding passes. **Before this work nothing in the consumer app had a
+keyboard focus affordance at all** — the 29 `focus:ring` hits are on inputs,
+and `focus:` fires on mouse click too, so it is not the same thing. A fade or
+a grow was standing in for a state the markup could not express, which is the
+same root cause the first pass found in the inline `style` objects.
+
+`components/ui/button.tsx` already existed and was imported **zero** times.
+
+**The component.** Reworked from stock shadcn to the handoff: `rounded-md`
+(6px, now that `--radius` is 0.5rem), 13px/600 per "Primary button 600 13px",
+new `cta` (full-width, 15px — the spec's mobile tier) and `destructive-ghost`
+variants, and every variant repointed onto palette utilities. One live bug
+fixed on the way: `[a]:hover:bg-primary/80` only matched anchors, so an actual
+`<button variant="default">` had no hover state whatsoever. `active:translate-y-px`
+stays — a 1px press is a press; `hover:scale` is not.
+
+**The token behind "blue primary buttons everywhere".** `--primary` was the
+last raw Tailwind literal in the alias layer (`#3b82f6`), so it alone stayed
+frozen across both themes while every other alias followed the palette. It
+now points at `--btn-bg`, the handoff's high-contrast neutral. `--destructive`
+`#dc2626` -> `var(--pass)`, `--ring` -> `var(--accent-key)`, `--sidebar-primary`
+likewise. Notably `ConsumerNav`'s "+ Log" CTA was *already* `var(--btn-bg)` —
+the neutral was the established pattern in exactly one place, and everything
+else had drifted blue.
+
+**Migrated: every primary CTA** across `/subscribe`, `/my-breaks`,
+`/onboarding`, `/profile`, `/card-lookup`, `PricingFeedback` and
+`AnalysisResultPanel` — 25 elements, each with its paired Cancel/Back so a
+row never renders half-migrated. `/subscribe` is the clearest case: both plan
+CTAs were filled blue, which cannot be right under "one filled element per
+screen, at most" — Pro is filled, Hobby is `outline`.
+
+Two of them were `<Link>` elements painted to look like buttons. They use
+`buttonVariants()` rather than `<Button>`, so they stay anchors and keep
+right-click, middle-click and open-in-new-tab.
+
+**`LargeCTAButton` now delegates** to the shared Button instead of being a
+second implementation with its own fills, sizes, focus behaviour and press
+animation. Its props are unchanged, so its two call sites did not move. Its
+`success` variant maps to the neutral default: a filled green CTA was signal
+colour used as decoration, and buy/hold/pass are reserved for verdicts.
+
+Also swept while in here: the remaining solid-blue icon tiles moved to the
+inset pattern (`--sel` fill + 1px rule + tinted glyph) that the de-boxing pass
+established, and three more decorative `h-1` accent bars are gone — the same
+form removed from ProductCard.
+
+**Left alone deliberately:** the 56 remaining `<button>` elements are filter
+chips, segmented controls, icon toggles, nav items and inline links, not CTAs.
+Forcing them through a cva component with `h-9 px-3` defaults would churn
+layout for no gain; they need their own treatment. One icon tile in
+`/card-lookup` keeps its dark fill because it holds a white logo asset.
+
+**Known, out of scope:** the de-boxing sweep caught hex literals but not
+Tailwind colour *names* — `focus:ring-blue-500`, `border-amber-500/30` and
+`text-amber-400` are still in the consumer tree.
+
+Verified: `tsc --noEmit` clean, `next build --webpack` clean, the focus ring
+confirmed on a real Tab press (`:focus-visible` true, 3px `--accent-key`/40 —
+programmatic `.focus()` does not trigger it, so this had to be tested with an
+actual keypress), and `/subscribe`, `/my-breaks` and `/onboarding` rendered.
+A Button specimen covering every variant and size was checked in a
+scratch `/ui-preview` route, since deleted.
+
+---
+
+## 2026-12-03 — UI: the de-boxing pass
+
+Second half of the UI remediation (the type scale below is the first). Where
+that pass fixed *what text looks like*, this one removes the forms the
+2026-09-15 handoff lists under **Avoid** — the ones that read as decoration
+standing in for hierarchy.
+
+**Tokens first, so the whole app inherits it.**
+- `--radius` 0.625rem -> 0.5rem. Through the `calc()` chain in `@theme` that
+  makes `md` = 6px, `lg` = 8px, `xl` = 12px, so every size the handoff names
+  ("6px buttons and nav items, 8-9px callouts, 12px rounded-stroke blocks") is
+  now a named step rather than a near-miss.
+- `--shadow-sm` / `-md` / `-elevated` -> `none` in both themes. "No shadows
+  anywhere in the system." `--shadow-pop` and `--shadow-drawer` are kept on
+  purpose: a popover and a slide-over sit *above* the page and have to read
+  that way; a card sitting in the flow does not.
+- `--glow-*` were already `none` and the `--gradient-*` were already flattened
+  to solid colours by an earlier migration, so the live glows were five
+  hardcoded `0 0 Npx rgba(...)` literals that bypassed the tokens entirely.
+  All five are gone (`subscribe`, `chase`, `StepHeader`, `LargeCTAButton`,
+  and two admin surfaces).
+
+**Components.**
+- `ProductCard` — dropped the full-width sport gradient bar, the drop shadow,
+  the filled lifecycle pills and the pulsing LIVE dot, and the two bordered
+  signal chips. Sport identity is now a 7px dot beside the name (colour
+  identifies; it does not decorate), lifecycle is a lowercase mono text mark
+  in the same `buy`/`hold` vocabulary the verdicts use, and the activity/hype
+  signals are one meta line below the footer rule. The chips were literally
+  card-on-card: a bordered, filled box inside a bordered card.
+- `LargeCTAButton` — removed the glow, `hover:scale-[1.02]` /
+  `active:scale-[0.98]`, and the 2px secondary border. Growing on hover is not
+  an affordance, it is motion standing in for one; a brightness shift plus a
+  real `focus-visible` ring says the same thing without moving the layout.
+  Fill colours are deliberately untouched — recolouring primary to the
+  handoff's high-contrast neutral belongs with the button-consolidation pass,
+  or the two changes become unreviewable together.
+- `ElevatedCard` — `border-2` -> `border`, `rounded-xl` -> `rounded-lg`.
+- `PlayerDetailDrawer` — the four grade headers were a four-colour ramp
+  (tertiary / red / blue / green). They are one `.t-label` now. Red on PSA 8
+  read as "bad grade", which it is not.
+- `PlayerTable` — `est` and the confidence tier moved from `.t-mark` (the 12px
+  *verdict* role) to `.t-meta` (11px row metadata), which is what they are.
+  At 12px mono they were widening the EV column enough to wrap the player-name
+  cell on narrow viewports.
+- `ChaseCardsPanel` — removed the 2px gradient hairline across the panel head.
+
+**My Breaks stats row** went from five bordered, filled, centred boxes to one
+panel of hairline-divided cells with the figure/label roles applied —
+"tabular data is ruled rows, not a grid of boxes". The hairlines are `gap-px`
+over a rule-coloured backdrop rather than per-cell `border-l`, because that
+keeps drawing correctly however the responsive grid wraps.
+
+**Borders and colour.** Every `border-2` on a consumer surface is 1px
+("borders are always 1px; `border: 2px` appears nowhere") — six dashed empty
+states and four large inputs. Every saturated Tailwind literal left in the
+consumer tree is a palette token: `#ef4444` -> `var(--pass)`, `#a855f7` ->
+`var(--purple)`, `#eab308` / `#f59e0b` -> `var(--hold)`. Two of those were
+semantic bugs, not just colour drift — PreReleaseLayout's "Live now" was
+rendered in the palette's *pass* red, and `PricingFeedback` was reading a
+`--accent-red` variable that does not exist, falling through to its literal.
+
+The saved-heart red is intentionally still red (now `var(--pass)`, the
+palette's only red) rather than recoloured to an accent: a red heart *is* the
+saved affordance, and this unifies two reds into one instead of inventing a
+third.
+
+**Deliberately left, to be decided rather than defaulted:**
+- The 2px *selection-state* borders in My Breaks and onboarding. Converting
+  them means redesigning the selection affordance, which is past de-boxing —
+  and the handoff itself uses a 2px bottom border for its active tab.
+- The `RC` / `P-N` prospect chips. They are filled, but they identify rather
+  than decorate, which is the line the handoff draws.
+
+Verified: `npx tsc --noEmit` clean, `next build --webpack` clean, and both
+themes checked in the scratch `/ui-preview` route.
+
+---
+
+## 2026-12-03 — UI: a type scale and token-backed utilities
+
+Brody's read of the consumer UI: the UX is right and the palette is right, but
+the design "feels vibe-coded." The cause turned out to be specific rather than
+a matter of taste — **the 2026-09-15 handoff's tokens were migrated and its
+components were not.** `app/globals.css` already honoured the direction at the
+variable layer (`--glow-*: none`, gradients flattened, palette re-pointed); the
+component layer still rendered the form the handoff explicitly rejects. New
+paint on old bones.
+
+Two measurements located it:
+
+1. **The type scale had collapsed.** ~1,300 font-size utilities sat between 8px
+   and 14px (`text-xs` 508, `text-sm` 470, `text-[10px]` 189, `text-[11px]` 81,
+   `text-[9px]` 51) against ~100 above 16px. 326 were arbitrary `text-[Npx]`
+   one-offs, and 7 different hand-tuned `letterSpacing` literals decorated
+   near-identical labels. The handoff's rule — "every figure is mono, tabular,
+   and larger than the label above it" — is unreachable inside a 5px band.
+2. **1,877 inline `style={{}}` objects**, 1,331 of them setting `color`. The
+   style attribute cannot express `:hover`, `:focus-visible`, `:active` or
+   `:disabled`, so nearly every coloured element in the app was *structurally*
+   incapable of an interaction state. That is why `hover:scale-[1.02]` and
+   `transition-all` became the substitute affordance — they were the only
+   hover reachable from a class.
+
+**Part 1 — the palette becomes utilities.** 17 tokens added to `@theme inline`,
+giving `text-ink`, `bg-panel`, `border-rule`, `hover:bg-subtle`,
+`focus-visible:ring-accent-key/40`. `inline` is load-bearing: it keeps each
+generated rule a `var()` reference instead of copying today's value, so
+`[data-theme="dark"]` still switches. Dropping it would silently freeze the app
+light. Verified by compiling `globals.css` and reading the emitted rules, not
+assumed.
+
+**Part 2 — type roles, not t-shirt sizes.** 17 classes transcribed from the
+handoff's own Typography table (`.t-page-title`, `.t-label`, `.t-row-title`,
+`.t-figure-hero` / `-row` / `-sub`, `.t-verdict`, `.t-mark`). Each carries size
++ weight + line-height + tracking together, because the missing thing was the
+pairing, not the size. Three are marked in-file as **derived** rather than
+transcribed (`.t-figure-row`, `.t-figure-sub`, `.t-label-dim`) — a data grid
+needs a figure tier between the spec's 24px stat figure and its 11px metadata.
+`.terminal-label` / `-muted` are re-pointed at the spec geometry rather than
+left as a parallel system, so their 24 uses (admin included) move from
+12px/0.08em to 10px/0.14em.
+
+**Migrated:** `ProductCard`, `PlayerTable`, `TeamSlotsTable`. Arbitrary
+`text-[Npx]` 16 -> 0; inline styles 73 -> 14; JS `onMouseEnter`/`onMouseLeave`
+handlers mutating `element.style.backgroundColor` 4 -> 0 (now
+`odd:bg-panel even:bg-canvas hover:bg-subtle`); `focus-visible` states 0 -> 7.
+The most visible change is the signal treatment — CardHedger confidence and the
+estimate flag were filled coloured pills and are now quiet lowercase mono marks
+in their signal colour, per "signal colour is used as small text marks, never
+as filled chips or badges."
+
+**One correction mid-flight.** The first pass mapped team names and word-chips
+to `.t-meta`, which is monospace; "Baltimore Orioles" and "Release Premium"
+rendered in Roboto Mono and read as a bug. `.t-meta` is the spec's *row
+metadata* role — numerals and timestamps. Those moved to `.t-card-sub` (sans);
+`t-meta` now appears only on the year, case costs, `model $X`, `P(0) N%` and
+the observed-asks line.
+
+**Two defects fixed in passing.** `text-${col.align}` in `PlayerTable` is
+invisible to Tailwind's scanner — an interpolated class name is never
+generated, and it only rendered because `text-right` / `text-left` happen to
+appear elsewhere in the tree. And `TeamSlotsTable`'s expandable team row was a
+`<div onClick>` with no `tabIndex` or `role`, so keyboard users could not
+expand a team at all; it is now a real control with `aria-expanded` and
+Enter/Space.
+
+**Deliberately still pending**, flagged in a comment atop `ProductCard`: the
+drop shadow, the sport gradient bar, the filled status pills and the pulsing
+LIVE dot. The handoff rejects all four ("no shadows anywhere", "gradient fills
+on cards", "rounded pill chips for status") but they are structural rather than
+typographic, and belong to the de-boxing pass that is not yet approved. Also
+unmigrated: `app/(consumer)/page.tsx` reimplements the type roles locally (an
+`EYEBROW` const plus inline `fontSize`) and should fold into the shared classes;
+`--primary` is still `#3b82f6` while `--btn-bg` sits unused, so shadcn `Button`
+still renders Tailwind blue.
+
+Engine, pricing and data layers untouched. `tsc --noEmit` clean; ESLint clean
+apart from one pre-existing warning.
+
+---
+
+## 2026-12-03 — Supabase `Database` types wired in; 50 `as unknown as` casts and 32 hand-written row types deleted
 
 `lib/supabase.ts` called `createClient(...)` with no `Database` generic, which is what made the whole `as any` / `as unknown as` class possible: with no schema, supabase-js infers an embedded relation's cardinality **from the select string alone**, and a select string carries no cardinality — so `product:products(name)` was always inferred as `{ name: any }[]` while PostgREST returns a **single object** for a many-to-one embed. The previous entry's 23 `any` fixes could only relabel that mismatch (hand-written row types, cast at the query boundary through `unknown` because the inferred array type does not overlap the real object type). This removes the cause.
 

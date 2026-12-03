@@ -20,8 +20,6 @@ import { supabaseAdmin } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
-const EYEBROW: React.CSSProperties = { fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' };
-
 type IconType = React.ComponentType<{ className?: string; strokeWidth?: number; style?: React.CSSProperties }>;
 
 function JobCard({
@@ -50,7 +48,7 @@ function JobCard({
         >
           <Icon className="w-5 h-5" strokeWidth={1.75} style={{ color: iconColor }} />
         </span>
-        <span className="font-mono uppercase" style={EYEBROW}>{step} · {when}</span>
+        <span className="t-label">{step} · {when}</span>
       </div>
 
       <h2 className="mt-6" style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--ink)' }}>
@@ -65,7 +63,7 @@ function JobCard({
       <div className="mt-auto pt-7">
         <Link
           href={href}
-          className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-5 rounded-md transition-opacity hover:opacity-90"
+          className="focus-ring inline-flex w-full items-center justify-center gap-1.5 rounded-md px-5 transition-opacity hover:opacity-90 sm:w-auto"
           style={{
             height: 42,
             fontSize: 14,
@@ -135,16 +133,13 @@ export default async function HomePage() {
     ) : null;
 
   return (
-    <div className="px-5 sm:px-8 lg:px-[34px] py-7 lg:py-[34px] max-w-[1100px]">
+    <div className="px-5 sm:px-8 lg:px-field py-7 lg:py-field max-w-[1100px]">
       <header>
-        <div className="font-mono uppercase" style={EYEBROW}>{dateLabel}</div>
-        <h1
-          className="mt-2"
-          style={{ fontSize: 'clamp(24px, 4vw, 30px)', fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.025em', color: 'var(--ink)' }}
-        >
+        <div className="t-label">{dateLabel}</div>
+        <h1 className="t-page-title mt-2">
           {firstName ? `Start here, ${firstName}` : 'Start here'}
         </h1>
-        <p className="mt-2" style={{ fontSize: 15, lineHeight: 1.55, color: 'var(--ink2)', maxWidth: '62ch' }}>
+        <p className="t-subhead mt-2" style={{ maxWidth: '62ch' }}>
           BreakIQ does two jobs: tell you what a spot is worth before you buy, and remember what
           happened after.
         </p>

@@ -130,32 +130,23 @@ export type ConfidenceTier = 'strong' | 'solid' | 'stale' | 'cold';
 export interface ConfidenceTierInfo {
   tier: ConfidenceTier;
   label: string;
-  // CSS variables match the rest of the design system. Strong + Solid lean
-  // green/neutral so they fade into the row; Stale/Cold are the actionable
-  // signals collectors should notice.
-  bg: string;
-  fg: string;
-  border: string;
+  /**
+   * Which palette tone the <Badge> renders in. This used to be three CSS
+   * strings per tier (`bg`, `fg`, `border`) carrying raw Tailwind rgba
+   * literals — green-500, slate-400, amber-500, red-500 — none of which
+   * tracked either theme, two of which disagreed with the `fg` var sitting
+   * beside them. Strong and Solid stay quiet so they fade into the row;
+   * Stale and Cold are the ones worth noticing.
+   */
+  tone: 'buy' | 'neutral' | 'hold' | 'pass';
 }
 
 export function confidenceTier(confidence: number | null | undefined): ConfidenceTierInfo | null {
   if (confidence == null) return null;
-  if (confidence >= 0.7) return {
-    tier: 'strong', label: 'Strong',
-    bg: 'rgba(34,197,94,0.10)', fg: 'var(--signal-buy)', border: 'rgba(34,197,94,0.30)',
-  };
-  if (confidence >= 0.5) return {
-    tier: 'solid', label: 'Solid',
-    bg: 'rgba(148,163,184,0.10)', fg: 'var(--text-secondary)', border: 'rgba(148,163,184,0.30)',
-  };
-  if (confidence >= 0.2) return {
-    tier: 'stale', label: 'Stale',
-    bg: 'rgba(245,158,11,0.10)', fg: 'var(--accent-orange)', border: 'rgba(245,158,11,0.30)',
-  };
-  return {
-    tier: 'cold', label: 'Cold',
-    bg: 'rgba(239,68,68,0.10)', fg: 'var(--signal-pass)', border: 'rgba(239,68,68,0.30)',
-  };
+  if (confidence >= 0.7) return { tier: 'strong', label: 'Strong', tone: 'buy' };
+  if (confidence >= 0.5) return { tier: 'solid', label: 'Solid', tone: 'neutral' };
+  if (confidence >= 0.2) return { tier: 'stale', label: 'Stale', tone: 'hold' };
+  return { tier: 'cold', label: 'Cold', tone: 'pass' };
 }
 
 export function computeTeamSlotPricing(

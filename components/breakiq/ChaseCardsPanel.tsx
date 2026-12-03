@@ -1,6 +1,7 @@
 'use client';
 
 import type { ChaseCard } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 interface Props {
   chaseCards: ChaseCard[];
@@ -14,50 +15,27 @@ function ChaseCardTile({ card }: { card: ChaseCard }) {
 
   return (
     <div
-      className="relative flex flex-col gap-1.5 p-3 rounded-xl transition-all"
-      style={{
-        border: card.is_hit
-          ? '1px solid rgba(194,112,95,0.5)'
-          : isChaseCard
-          ? '1px solid rgba(141,134,184,0.35)'
-          : '1px solid rgba(127,168,201,0.35)',
-        backgroundColor: card.is_hit
-          ? 'rgba(194,112,95,0.07)'
-          : isChaseCard
-          ? 'rgba(141,134,184,0.06)'
-          : 'rgba(127,168,201,0.06)',
-      }}
+      className={`relative flex flex-col gap-1.5 rounded-lg border bg-panel p-3 ${
+        card.is_hit ? 'border-pass/50' : 'border-rule'
+      }`}
     >
-      {/* HIT overlay banner */}
+      {/* Was a solid 85%-alpha red bar across the top of the card with white
+          text. The hit is one fact about one card, not the loudest thing on
+          the board. */}
       {card.is_hit && (
-        <div
-          className="absolute inset-x-0 top-0 flex items-center justify-center py-0.5 rounded-t-xl text-[9px] font-black uppercase tracking-widest"
-          style={{ backgroundColor: 'rgba(194,112,95,0.85)', color: 'white' }}
-        >
-          HIT — Self-Reported
+        <div className="flex items-center justify-center border-b border-rule pb-1.5">
+          <Badge variant="mark" tone="pass" size="xs">hit — self-reported</Badge>
         </div>
       )}
 
-      <div className={card.is_hit ? 'pt-4' : ''}>
+      <div>
         {/* Type badge */}
         <div className="flex items-center justify-between gap-1 mb-1">
-          <span
-            className="text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded"
-            style={
-              isChaseCard
-                ? { backgroundColor: 'rgba(141,134,184,0.15)', color: '#a855f7' }
-                : { backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }
-            }
-          >
+          <Badge tone={isChaseCard ? 'purple' : 'key'} size="xs">
             {isChaseCard ? 'Chase Card' : 'Chase Player'}
-          </span>
+          </Badge>
           {isRookie && (
-            <span
-              className="text-[8px] font-bold px-1.5 py-0.5 rounded"
-              style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}
-            >
-              RC
-            </span>
+            <Badge tone="key" size="xs">RC</Badge>
           )}
         </div>
 
@@ -85,12 +63,7 @@ function ChaseCardTile({ card }: { card: ChaseCard }) {
               </span>
             )}
             {card.odds_display && (
-              <span
-                className="text-[9px] font-mono px-1.5 py-0.5 rounded"
-                style={{ backgroundColor: 'var(--terminal-surface-hover)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
-              >
-                {card.odds_display}
-              </span>
+              <Badge size="xs" className="font-mono normal-case">{card.odds_display}</Badge>
             )}
           </div>
         )}
@@ -105,12 +78,11 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
       <div
         className="rounded-xl px-4 py-3 flex items-center gap-3"
         style={{
-          border: '1px solid var(--terminal-border)',
-          backgroundColor: 'var(--terminal-surface)',
-          borderLeft: '3px solid rgba(141,134,184,0.5)',
+          border: '1px solid var(--rule)',
+          backgroundColor: 'var(--panel)',
         }}
       >
-        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#a855f7' }}>
+        <span className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--purple)' }}>
           Chase Board
         </span>
         <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -125,13 +97,9 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
   return (
     <div
       className="rounded-xl overflow-hidden"
-      style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+      style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
     >
       {/* Header */}
-      <div
-        className="h-0.5"
-        style={{ background: 'linear-gradient(90deg, #a855f7 0%, #3b82f6 100%)' }}
-      />
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
@@ -141,20 +109,10 @@ export default function ChaseCardsPanel({ chaseCards }: Props) {
             >
               Chase Board
             </span>
-            <span
-              className="text-[9px] font-mono px-1.5 py-0.5 rounded"
-              style={{ backgroundColor: 'var(--terminal-surface-hover)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
-            >
-              {chaseCards.length}
-            </span>
+            <Badge size="xs" className="font-mono">{chaseCards.length}</Badge>
           </div>
           {hitCount > 0 && (
-            <span
-              className="text-[9px] font-bold uppercase px-2 py-0.5 rounded"
-              style={{ backgroundColor: 'rgba(194,112,95,0.15)', color: '#ef4444' }}
-            >
-              {hitCount} HIT
-            </span>
+            <Badge tone="pass" size="xs">{hitCount} HIT</Badge>
           )}
         </div>
         <p className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>

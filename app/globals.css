@@ -38,10 +38,91 @@
   --color-signal-watch-bg: var(--signal-watch-bg);
   --color-signal-pass: var(--signal-pass);
   --color-signal-pass-bg: var(--signal-pass-bg);
+
+  /* Handoff palette → Tailwind utilities: text-ink, bg-panel, border-rule,
+     hover:bg-sel, focus-visible:ring-accent-key, and so on.
+
+     WHY THIS BLOCK EXISTS: before it, these tokens were reachable only as
+     `style={{ color: 'var(--ink)' }}`. The style attribute cannot express
+     :hover, :focus-visible, :active or :disabled, so ~1,900 inline-styled
+     elements were structurally incapable of an interaction state — which is
+     why `hover:scale` + `transition-all` became the substitute affordance.
+     As utilities they take every Tailwind variant.
+
+     `inline` is load-bearing: it keeps the generated rule as a var()
+     reference rather than copying today's value, so [data-theme="dark"]
+     still switches. Dropping `inline` would freeze every utility light. */
+  --color-canvas: var(--bg);
+  --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
+  --color-sel: var(--sel);
+  --color-rule: var(--rule);
+  --color-rule-faint: var(--rule-faint);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-accent-key: var(--accent-key);
+  --color-buy: var(--buy);
+  --color-hold: var(--hold);
+  --color-pass: var(--pass);
+  --color-crown: var(--crown);
+  --color-purple: var(--purple);
+  --color-btn: var(--btn-bg);
+  --color-btn-fg: var(--btn-fg);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Handoff spacing ladder → p-row, gap-section, px-field, pl-rail, and so on.
+
+   WHY THIS BLOCK EXISTS: the handoff's spacing is not on a 4px grid. It
+   specifies 15px row padding, a 26px section gap, a 16-22px sub-section gap,
+   22px/34px on the verdict band, a 196px rail and a 72px tab bar. Tailwind's
+   numeric scale cannot express the odd ones, so the ladder survived in the
+   code only as nine arbitrary-value escapes in three files (py-[22px],
+   px-[34px], lg:pl-[196px], pb-[72px]) while every other surface
+   approximated it on the 4px grid — space-y-5 (20px) and space-y-6 (24px)
+   both standing in for one 26px section gap, py-2 (8px) and py-2.5 (10px)
+   splitting one row role nearly 50/50.
+
+   A plain @theme, not `@theme inline`: `inline` keeps a generated utility as
+   a var() reference instead of copying the value, which is load-bearing for
+   colours because [data-theme] has to switch them. It also suppresses the
+   :root custom property, so nothing outside a generated utility can read the
+   token. Spacing never switches, and the stack utilities below need to read
+   it, so it belongs in a normal @theme. */
+@theme {
+  --spacing-row: 15px;
+  --spacing-row-dense: 10px;
+  --spacing-sub: 18px;
+  --spacing-section: 26px;
+  --spacing-band: 22px;
+  --spacing-field: 34px;
+  --spacing-rail: 196px;
+  --spacing-tabbar: 72px;
+}
+
+/* The two stack rhythms.
+
+   Not `space-y-section`: Tailwind's space-y-* family only takes its numeric
+   scale or an arbitrary value, so a theme key compiles to nothing at all.
+   It type-checked, linted and built clean, and every section stack in the
+   app rendered at a 0px gap — caught only by reading the computed margin in
+   a browser. These are real utilities, so they cannot fail that way, and the
+   selector mirrors what space-y-* generates. */
+@utility stack-section {
+  :where(& > :not(:last-child)) {
+    margin-bottom: var(--spacing-section);
+  }
+}
+
+@utility stack-sub {
+  :where(& > :not(:last-child)) {
+    margin-bottom: var(--spacing-sub);
+  }
 }
 
 /* ── shadcn semantic tokens — mapped to terminal design system ── */
@@ -50,7 +131,10 @@
   --font-size: 16px;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --radius: 0.625rem;
+  /* 0.5rem, not 0.625: the handoff's radius scale is 6px buttons / 8-9px
+     callouts / 12px rounded-stroke blocks. Through the calc chain in @theme
+     that makes md=6, lg=8, xl=12 — each spec'd size is a named step. */
+  --radius: 0.5rem;
 
   /* Surface */
   --background: var(--bg);
@@ -60,9 +144,14 @@
   --popover: var(--panel);
   --popover-foreground: var(--ink);
 
-  /* Primary — accent-blue so buttons are visible */
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
+  /* Primary — the handoff's high-contrast neutral, not a blue.
+     "The primary button is high-contrast neutral. One filled element per
+     screen, at most." and, under Avoid, "blue primary buttons everywhere".
+     This was the last raw Tailwind literal in the alias layer: every other
+     alias already pointed at the palette, so --primary alone stayed frozen
+     across both themes while the rest of the app switched. */
+  --primary: var(--btn-bg);
+  --primary-foreground: var(--btn-fg);
 
   /* Secondary / muted */
   --secondary: var(--subtle);
@@ -72,21 +161,22 @@
   --accent: var(--sel);
   --accent-foreground: var(--ink);
 
-  /* Destructive */
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
+  /* Destructive — the palette's own red. #dc2626 is on the handoff's
+     explicit Avoid list ("saturated red/green/amber for verdicts"). */
+  --destructive: var(--pass);
+  --destructive-foreground: var(--btn-fg);
 
   /* Borders / inputs */
   --border: var(--rule);
   --input: var(--rule-strong);
   --input-background: var(--panel);
-  --ring: #3b82f6;
+  --ring: var(--accent-key);
 
   /* Sidebar */
   --sidebar: var(--panel);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: var(--btn-bg);
+  --sidebar-primary-foreground: var(--btn-fg);
   --sidebar-accent: var(--sel);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--rule);
@@ -150,7 +240,13 @@
   --rule-strong: #cfccc5;
   --ink: #16181c;
   --ink2: #5f656d;
-  --ink3: #8b9099;
+  /* #8b9099 until 2026-12-03: 3.07:1 on --bg, 3.21:1 on --panel. The
+     handoff assigns ink3 to labels and row metadata — Roboto Mono at 10px
+     and 11px — which is normal-size text, so the bar is 4.5 and it was
+     failing on roughly 430 surfaces (371 via the --text-tertiary alias,
+     plus the .t-label and .t-meta roles). #6e747c holds the hue (214) and
+     the quiet read; it just stops being unreadable. 4.52 / 4.72. */
+  --ink3: #6e747c;
   --accent-key: #33628c;
   --buy: #1a8043;
   --hold: #8a6a1f;
@@ -163,10 +259,16 @@
   /* Pre-release / chase accent text and disabled text — were hardcoded
      pale literals tuned for dark surfaces, invisible on white. */
   --purple: #5b4f9a;
+  /* 1.93:1 — correct ONLY for a genuinely inactive control, which WCAG
+     exempts. As of 2026-12-03 no consumer surface uses it: all 35 sites
+     were live content (em-dash placeholders, "·" and "/" separators, the
+     word "or", fine print, "(optional)", "No pricing yet", and a /waitlist
+     link, which at this contrast was an interactive element nobody could
+     read). Those moved to --ink3. Admin's ~30 sites are unreviewed. */
   --text-disabled: #b3b7bd;
-  --shadow-sm: 0 1px 2px rgba(22, 24, 28, 0.04);
-  --shadow-md: 0 1px 3px rgba(22, 24, 28, 0.06), 0 4px 12px rgba(22, 24, 28, 0.05);
-  --shadow-elevated: 0 1px 2px rgba(22, 24, 28, 0.04), 0 6px 20px rgba(22, 24, 28, 0.06);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-elevated: none;
   --shadow-pop: 0 2px 6px rgba(22, 24, 28, 0.08), 0 8px 24px rgba(22, 24, 28, 0.10);
   --shadow-drawer: -8px 0 32px rgba(22, 24, 28, 0.10);
 }
@@ -181,7 +283,13 @@
   --rule-strong: #2e343c;
   --ink: #e6e8ea;
   --ink2: #8b9099;
-  --ink3: #5f656d;
+  /* #5f656d until 2026-12-03 — 3.19 / 3.06, the same failure as light.
+     Moves with its light-theme twin: --ink2 and --ink3 deliberately trade
+     values between the themes, so changing one alone breaks the mirror.
+     4.57 on --bg; 4.38 on --panel, which is still a shade under 4.5 —
+     lifting it further starts reading as --ink2 rather than as metadata,
+     so this is the honest ceiling without restructuring the grey ramp. */
+  --ink3: #777e87;
   --accent-key: #7fa8c9;
   --buy: #4fae72;
   --hold: #a89060;
@@ -197,9 +305,9 @@
   --btn-legacy-bg: #3f6d94;
   --purple: #c4b5fd;
   --text-disabled: #474c53;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-elevated: none;
   --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-drawer: -8px 0 32px rgba(0, 0, 0, 0.4);
 }
@@ -207,6 +315,18 @@
 :root,
 [data-theme] {
   /* Background layers — re-pointed */
+  /* Terminal aliases — ADMIN ONLY. Do not reach for these in new code.
+     ──────────────────────────────────────────────────────────────────
+     Six pure aliases, nothing of their own, and until this pass the single
+     largest legacy family in the app: 268 call sites in the non-admin tree
+     against 360 in admin. They are named for a design the product left
+     behind — the handoff's references are Stripe, Koyfin and Copilot Money,
+     and nothing in it is a terminal — so every consumer surface was being
+     described in the vocabulary of the thing it had stopped being.
+
+     The non-admin tree now uses --bg, --panel, --subtle, --sel, --rule and
+     --rule-strong directly. The 360 admin sites keep these working; they
+     should go when admin gets a design pass. */
   --terminal-bg: var(--bg);
   --terminal-surface: var(--panel);
   --terminal-surface-hover: var(--subtle);
@@ -214,16 +334,36 @@
   --terminal-border: var(--rule);
   --terminal-border-hover: var(--rule-strong);
 
-  /* Accent colors */
+  /* Accent aliases — ADMIN ONLY. Do not reach for these in new code.
+     ──────────────────────────────────────────────────────────────────
+     These three resolve to the palette's real tokens and carry nothing of
+     their own. The name is the whole problem: --accent-blue reads like a
+     colour you may pick, so it kept getting written into new consumer
+     surfaces, and a surface built on it does not follow --accent-key when
+     the key colour moves. As of this pass the non-admin tree uses
+     --accent-key, --buy and --hold directly; 67 admin call sites remain,
+     and these three should go when admin gets a design pass.
+
+     Deleted with that pass, having had zero users anywhere in the app:
+     --accent-red (an alias of --pass), plus --accent-blue-dim,
+     --accent-blue-bright, --accent-red-dim and --accent-purple-dim, which
+     were literal values nothing referenced. Note they were single values
+     in a block that does not switch per theme — had anyone used them, they
+     would have been a light-theme colour showing through on dark.
+     design-assets/DESIGN_SYSTEM_EXPORT.md still documents the four under
+     their pre-muting Tailwind brights (#2563eb, #60a5fa, #991b1b); that
+     file is a stale export, not a source. */
   --accent-blue: var(--accent-key);
-  --accent-blue-dim: #5d87a6;
-  --accent-blue-bright: #9dbfd8;
-  --accent-red: var(--pass);
-  --accent-red-dim: #8f5346;
   --accent-green: var(--buy);
   --accent-orange: var(--hold);
+
+  /* Not an alias — its own value, and the only purple in the system. Used
+     twice, both on /waitlist (the "Early Adopter Pricing" pill and the Pro
+     plan label). Purple is not in the handoff's palette at all, and the
+     pill pairs this muted purple with rgba(139,92,246,…) — the pre-muting
+     Tailwind violet — in its own background and border. Half-migrated;
+     left alone because picking the replacement is a design call. */
   --accent-purple: #8d86b8;
-  --accent-purple-dim: #6f6899;
 
   /* Sport colors — MIRROR of lib/sport-style.ts (the source of truth; TS
      callers need literal hex to append alpha suffixes). Keep in sync.
@@ -238,10 +378,21 @@
   --sport-default-primary: #33506b;
   --sport-default-secondary: #24394d;
 
-  /* Gradients */
-  /* Flattened — the handoff removes gradient fills entirely. Names kept so
-     the ~25 files referencing them keep working; each now resolves to a
-     solid color. */
+  /* Legacy aliases — ADMIN ONLY. Do not reach for these in new code.
+     ──────────────────────────────────────────────────────────────────
+     These are not gradients and not glows. The colour pass flattened the
+     values and kept the names so ~25 admin files would keep compiling, and
+     the names then did what misleading names do: `var(--gradient-blue)` and
+     `boxShadow: 'var(--glow-blue)'` kept getting written into NEW consumer
+     surfaces by people who read the name and believed it. A token called
+     --glow-blue that evaluates to `none` reads as a glow that is switched
+     off, not as a rule that glows are gone.
+
+     As of the hero pass the whole non-admin tree is clean of both families:
+     use --accent-key, --buy, --hold, --pass and --bg directly. What is left
+     is 30-odd admin call sites, which have not been through a design pass
+     and are not in scope for one yet. When they are, these six and the four
+     --glow-* below should go with them. */
   --gradient-blue: var(--btn-legacy-bg);
   --gradient-orange: var(--hold);
   --gradient-green: var(--buy);
@@ -249,9 +400,7 @@
   --gradient-hero: var(--bg);
   --gradient-card: transparent;
 
-  /* Glow effects */
-  /* Neutralized — "glow shadows: remove entirely" (handoff). Names kept so
-     the ~18 files referencing them keep working; each is now a no-op. */
+  /* Legacy aliases — ADMIN ONLY. See the note above; each is a no-op. */
   --glow-blue: none;
   --glow-orange: none;
   --glow-green: none;
@@ -324,85 +473,131 @@ html {
   overflow-x: clip;
 }
 
+/* ── Type roles ───────────────────────────────────────────────────
+   Transcribed from the "Typography" table in
+   docs/design/2026-09-15-ux-rethink-handoff/README.md.
+
+   ROLES, NOT T-SHIRT SIZES. Each class carries size + weight +
+   line-height + tracking together, because the pairing is what was
+   missing — not the size. Before this block the app had ~1,300 font-size
+   utilities packed into the 8–14px band, 326 of them arbitrary
+   `text-[Npx]` one-offs, and 7 different hand-tuned letterSpacing
+   literals on near-identical labels. There was no scale to be off.
+
+   The handoff's rule "every figure is mono, tabular, and larger than the
+   label above it" is the thing these encode: .t-label is 10px, so every
+   .t-figure* role above it is larger by construction.
+
+   .t-figure-row / .t-figure-sub / .t-label-dim are not in the spec table.
+   They are the table-cell tier, derived from the spec's row sizes (row
+   title 14px, row metadata 11px) because a data grid needs a figure role
+   between "stat figure" at 24px and metadata at 11px. Marked so the next
+   reader knows which lines are transcription and which are extension. */
+
+/* Page level */
+.t-page-title {
+  font-size: 22px; font-weight: 600; line-height: 1.2;
+  letter-spacing: -0.022em; color: var(--ink);
+}
+@media (min-width: 1024px) { .t-page-title { font-size: 27px; } }
+
+.t-subhead { font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--ink2); }
+.t-body    { font-size: 14px; font-weight: 400; line-height: 1.55; }
+
+/* Labels — mono, uppercase, widely tracked. Section labels and table
+   headers share one geometry; -dim is the same geometry a shade back. */
+.t-label {
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 400; line-height: 1;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink3);
+}
+/* Was var(--text-disabled) — 1.93:1, below even the 3.0 floor for non-text
+   UI. That value is defensible for a genuinely inactive control, where WCAG
+   exempts it, but this is a section-label style: it is live content, and so
+   are the separators and fine print elsewhere on --text-disabled. Raising
+   the token instead does not work — nothing legible still reads as
+   disabled — so the fix is to stop using it for things that are not. */
+.t-label-dim,
+.terminal-label-muted { /* -muted is ADMIN ONLY: 18 call sites, no consumer use */
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 400; line-height: 1;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink3);
+}
+
+/* Rows and cards. The card pair is the handoff's Home "route row" spec:
+   "title 600 16px + sub 400 13px ink2". */
+.t-card-title { font-size: 16px; font-weight: 600; line-height: 1.3;  color: var(--ink); }
+.t-card-sub   { font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink2); }
+.t-row-title { font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--ink); }
+.t-meta      { font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--ink3); }
+
+/* Figures — the interface's load-bearing element, so always mono and
+   tabular. Colour is deliberately NOT set: these sit in buy/hold/pass
+   and ink contexts alike. */
+.t-figure-hero,
+.t-figure,
+.t-figure-row,
+.t-figure-sub {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.t-figure-hero { font-size: 29px; font-weight: 500; line-height: 1; }
+.t-figure      { font-size: 24px; font-weight: 500; line-height: 1; }
+.t-figure-row  { font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.t-figure-sub  { font-size: 12px; font-weight: 400; line-height: 1.2; letter-spacing: -0.01em; }
+
+/* Marks and controls */
+.t-verdict { font-size: 21px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; }
+@media (min-width: 1024px) { .t-verdict { font-size: 25px; } }
+
+.t-mark   { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: lowercase; }
+/* .t-button is for a hand-rolled CTA — a nav link styled as a button, say.
+   There is no .t-button-lg beside it: the 15px/600 tier belongs to
+   <Button size="cta">, which writes the value out so cva's size variants can
+   override it without losing a specificity fight to a global class. A role
+   nothing can reach is a role that drifts. */
+.t-button { font-size: 13px; font-weight: 600; }
+.t-nav    { font-size: 13px; font-weight: 600; }
+.t-tab    { font-size: 11px; font-weight: 600; }
+
 /* ── Utility classes ──────────────────────────────────────────── */
 
-.terminal-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-tertiary);
-  font-weight: 500;
+/* The one focus affordance, for everything focusable that is not a <Button> or
+   a <ToggleChip> — nav rows, inline links, table row controls. Visually it is
+   the same ring those two draw via `focus-visible:ring-3 ring-ring/40`, so a
+   keyboard user sees one consistent treatment regardless of which control they
+   land on. `:focus-visible`, not `:focus`: a mouse click should not draw it.
+   Drawn as a box-shadow rather than an outline so it follows the border radius.
+   Before this existed, the consumer tree had 81 buttons and 0 focus rings. */
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent);
+  position: relative;
+  z-index: 10;
 }
 
-.terminal-label-muted {
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-disabled);
-  font-weight: 500;
-}
-
-.terminal-surface {
-  background-color: var(--terminal-surface);
-  border: 1px solid var(--terminal-border);
-}
-
-.terminal-surface-hover {
-  background-color: var(--terminal-surface);
-  border: 1px solid var(--terminal-border);
-  transition: all var(--transition-base);
-}
-.terminal-surface-hover:hover {
-  background-color: var(--terminal-surface-hover);
-  border-color: var(--terminal-border-hover);
-}
-
-.terminal-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
-.terminal-scrollbar::-webkit-scrollbar-track { background: var(--terminal-surface); }
-.terminal-scrollbar::-webkit-scrollbar-thumb { background: var(--terminal-border-hover); border-radius: 9999px; }
-.terminal-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+/* .terminal-surface, .terminal-surface-hover and .terminal-scrollbar stood
+   here. Zero users, anywhere — the card primitive the app actually uses is
+   <ElevatedCard>, and .terminal-surface-hover additionally carried the
+   `transition: all` the button pass went round removing by hand. */
 
 .signal-buy   { color: var(--signal-buy); }
 .signal-watch { color: var(--signal-watch); }
 .signal-pass  { color: var(--signal-pass); }
 
-.signal-buy-badge {
-  background: var(--signal-buy-bg);
-  color: var(--signal-buy);
-  border: 1px solid var(--signal-buy-border);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-.signal-watch-badge {
-  background: var(--signal-watch-bg);
-  color: var(--signal-watch);
-  border: 1px solid var(--signal-watch-border);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-.signal-pass-badge {
-  background: var(--signal-pass-bg);
-  color: var(--signal-pass);
-  border: 1px solid var(--signal-pass-border);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
+/* The three .signal-*-badge classes that stood here are gone with the filled
+   badges they styled — see components/ui/badge.tsx. The .signal-* text classes
+   below them stay: a signal as coloured text is exactly what the handoff asks
+   for. */
 
-@keyframes shimmer {
-  0%   { background-position: -1000px 0; }
-  100% { background-position: 1000px 0; }
-}
-
-.terminal-shimmer {
-  animation: shimmer 2s infinite linear;
-  background: linear-gradient(
-    90deg,
-    var(--terminal-surface) 0%,
-    var(--terminal-surface-hover) 50%,
-    var(--terminal-surface) 100%
-  );
-  background-size: 1000px 100%;
-}
+/* .terminal-shimmer and its @keyframes stood here: a 1000px moving gradient
+   for loading states, with zero users. Skeletons are <BreakPageSkeleton> and
+   <Spinner>. It was also the last gradient in the consumer stylesheet. */
 
 
 /* ── Consumer shell height correction ────────────────────────────

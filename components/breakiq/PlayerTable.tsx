@@ -1,6 +1,14 @@
 'use client';
 
 import { formatCurrency, computeEffectiveScore, confidenceTier } from '@/lib/engine';
+
+/** Palette tone → text colour, for the confidence mark on each row. */
+const TONE_TEXT = {
+  buy: 'text-buy',
+  neutral: 'text-ink3',
+  hold: 'text-hold',
+  pass: 'text-pass',
+} as const;
 import { IconPlayerBadge, BullishBadge, BearishBadge, HighVolatilityBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import ChaseHeartButton, { ChaseSetProvider } from '@/components/breakiq/ChaseHeartButton';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
@@ -48,6 +56,16 @@ function pickSlot(row: PlayerWithPricing, fmt: BreakFormat): number {
 
 // Tailwind classes used to hide a column below a breakpoint. Kept consistent
 // between <th> and <td> so the table stays well-formed when columns drop.
+/**
+ * One definition of the cell rhythm, instead of `${CELL}` repeated
+ * across 20 cells. `py-row-dense` (10px) rather than the handoff's `py-row`
+ * (15px): the handoff specifies 15px for its 5-row valuations summary, while
+ * this table renders a full product roster — hundreds of rows — where 15px
+ * costs about a third of the rows on screen. Named so the divergence is a
+ * decision a reviewer can see and reverse, not a leftover magic number.
+ */
+const CELL = 'px-2 sm:px-4 py-row-dense';
+
 const HIDE_BELOW_SM = 'hidden sm:table-cell';
 const HIDE_BELOW_MD = 'hidden md:table-cell';
 
@@ -57,6 +75,15 @@ type ColumnDef = {
   align: 'left' | 'center' | 'right';
   hide?: string;
   tip?: string;
+};
+
+// Explicit map, not `text-${col.align}`: Tailwind scans source for literal
+// class names, so an interpolated one is never generated. The old form only
+// rendered because text-left/-center/-right happen to appear elsewhere.
+const ALIGN: Record<ColumnDef['align'], string> = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
 };
 
 const BASE_COLUMNS: ColumnDef[] = [
@@ -115,10 +142,7 @@ export default function PlayerTable({
   const columns = buildColumns(showPyp);
   if (players.length === 0) {
     return (
-      <div
-        className="rounded-lg border p-12 text-center"
-        style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)', color: 'var(--text-secondary)' }}
-      >
+      <div className="t-body rounded-lg border border-rule bg-panel p-12 text-center text-ink2">
         No players found for this product.
       </div>
     );
@@ -126,20 +150,20 @@ export default function PlayerTable({
 
   return (
     <ChaseSetProvider playerIds={players.map(p => p.player.id).filter(Boolean) as string[]}>
-    <div className="rounded-lg overflow-hidden border" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+    <div className="rounded-lg overflow-hidden border border-rule bg-panel">
       {players.some(p => p.player?.prospect_rank != null && p.player.prospect_rank <= 100) && (
-        <div className="px-3 py-1.5 border-b" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div className="px-3 py-1.5 border-b border-rule">
           <ProspectRankKey />
         </div>
       )}
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+            <tr className="border-b border-rule bg-panel">
               {columns.map(col => (
                 <th
                   key={col.key}
-                  className={`px-2 sm:px-4 py-2.5 terminal-label whitespace-nowrap text-${col.align} ${col.hide ?? ''}`}
+                  className={`${CELL} t-label whitespace-nowrap ${ALIGN[col.align]} ${col.hide ?? ''}`}
                 >
                   {col.label}
                   {col.tip && <InfoTip text={col.tip} placement="bottom" />}
@@ -161,38 +185,30 @@ export default function PlayerTable({
               return (
                 <tr
                   key={row.id}
-                  className="border-b last:border-0 transition-colors"
-                  style={{
-                    borderColor: 'var(--terminal-border)',
-                    backgroundColor: i % 2 === 0 ? 'var(--terminal-surface)' : 'var(--terminal-bg)',
-                    opacity: fetching ? 0.4 : 1,
-                  }}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--terminal-surface-hover)')}
-                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = i % 2 === 0 ? 'var(--terminal-surface)' : 'var(--terminal-bg)')}
+                  className={`border-b border-rule last:border-0 transition-colors odd:bg-panel even:bg-canvas hover:bg-subtle ${fetching ? 'opacity-40' : ''}`}
                 >
                   {/* Rank */}
-                  <td className={`px-2 sm:px-4 py-2.5 font-mono text-xs ${HIDE_BELOW_SM}`} style={{ color: 'var(--text-tertiary)' }}>{i + 1}</td>
+                  <td className={`${CELL} t-figure-sub text-ink3 ${HIDE_BELOW_SM}`}>{i + 1}</td>
 
                   {/* Player — always visible. Includes the team name on mobile
                       since the dedicated Team column is hidden below md. */}
-                  <td className="px-2 sm:px-4 py-2.5">
+                  <td className={`${CELL}`}>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {row.player?.id && <ChaseHeartButton playerId={row.player.id} />}
                       {onPlayerClick ? (
                         <button
                           onClick={() => onPlayerClick(row.id)}
-                          className="font-semibold whitespace-nowrap text-left transition-colors hover:underline"
-                          style={{ color: 'var(--accent-blue)' }}
+                          className="t-row-title whitespace-nowrap text-left text-accent-key rounded-sm outline-none transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-accent-key/40"
                         >
                           {row.player.name}
                         </button>
                       ) : (
-                        <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--text-primary)' }}>{row.player.name}</span>
+                        <span className="t-row-title whitespace-nowrap">{row.player.name}</span>
                       )}
                       {row.player.is_rookie && (
                         <span
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0"
-                          style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}
+                          className="t-label shrink-0 rounded px-1.5 py-1 text-accent-key"
+                          style={{ backgroundColor: 'rgba(127,168,201,0.15)' }}
                         >
                           RC
                         </span>
@@ -211,40 +227,40 @@ export default function PlayerTable({
                       ))}
                     </div>
                     {/* Team line shown only on mobile (where the team column is hidden) */}
-                    <div className="md:hidden mt-0.5 text-[11px] truncate" style={{ color: 'var(--text-tertiary)' }}>
+                    <div className="md:hidden mt-0.5 t-card-sub truncate">
                       {row.player.team}
                     </div>
                   </td>
 
                   {/* Team */}
-                  <td className={`px-2 sm:px-4 py-2.5 text-xs whitespace-nowrap ${HIDE_BELOW_MD}`} style={{ color: 'var(--text-secondary)' }}>{row.player.team}</td>
+                  <td className={`${CELL} t-card-sub whitespace-nowrap ${HIDE_BELOW_MD}`}>{row.player.team}</td>
 
                   {/* Sets */}
-                  <td className={`px-2 sm:px-4 py-2.5 text-center font-mono text-xs ${HIDE_BELOW_MD}`} style={{ color: 'var(--text-secondary)' }}>{row.total_sets}</td>
+                  <td className={`${CELL} text-center t-figure-sub text-ink2 ${HIDE_BELOW_MD}`}>{row.total_sets}</td>
 
                   {unpriced ? (
                     <>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_MD}`}>
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_MD}`}>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_SM}`}>
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_MD}`}>
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_MD}`}>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                      <td className={`${CELL} text-right`}>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
                       {showPyp && (
-                        <td className="px-2 sm:px-4 py-2.5 text-right">
-                          <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                        <td className={`${CELL} text-right`}>
+                          <span className="t-figure-sub text-[var(--ink3)]">—</span>
                         </td>
                       )}
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_SM}`}>
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right`}>
                         <PricingFeedback
                           surface="player_row"
                           entityType="player_product"
@@ -255,51 +271,41 @@ export default function PlayerTable({
                     </>
                   ) : (
                     <>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right font-mono text-xs ${HIDE_BELOW_MD}`} style={{ color: 'var(--text-tertiary)' }}>{formatCurrency(row.evLow)}</td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right ${HIDE_BELOW_SM}`}>
+                      <td className={`${CELL} text-right t-figure-sub text-ink3 ${HIDE_BELOW_MD}`}>{formatCurrency(row.evLow)}</td>
+                      <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
                         <div className="flex items-center justify-end gap-1.5">
-                          <span className="font-mono text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{formatCurrency(row.evMid)}</span>
+                          <span className="t-figure-row text-ink">{formatCurrency(row.evMid)}</span>
                           {isEstimated && (
                             <span
-                              className="text-[9px] font-medium px-1 py-0.5 rounded border whitespace-nowrap"
+                              className="t-meta whitespace-nowrap text-hold"
                               title={`Estimated via ${row.pricingSource}`}
-                              style={{
-                                backgroundColor: 'rgba(168,144,96,0.1)',
-                                color: 'var(--accent-orange)',
-                                borderColor: 'rgba(168,144,96,0.3)',
-                              }}
                             >
                               est
                             </span>
                           )}
                           {confInfo && (
                             <span
-                              className="text-[9px] font-medium px-1 py-0.5 rounded border whitespace-nowrap"
+                              className={`t-meta whitespace-nowrap ${TONE_TEXT[confInfo.tone]}`}
                               title={`CardHedger confidence: ${(row.confidence! * 100).toFixed(0)}%`}
-                              style={{
-                                backgroundColor: confInfo.bg,
-                                color: confInfo.fg,
-                                borderColor: confInfo.border,
-                              }}
                             >
-                              {confInfo.label}
+                              {confInfo.label.toLowerCase()}
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className={`px-2 sm:px-4 py-2.5 text-right font-mono text-xs ${HIDE_BELOW_MD}`} style={{ color: 'var(--text-tertiary)' }}>{formatCurrency(row.evHigh)}</td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right t-figure-sub text-ink3 ${HIDE_BELOW_MD}`}>{formatCurrency(row.evHigh)}</td>
+                      <td className={`${CELL} text-right`}>
                         {(() => {
                           const modelSlot = pickSlot(row, viewFormat);
                           const rowMarkup = playerMarkups?.get(row.id) ?? marketMarkup;
                           const marketSlot = modelSlot * rowMarkup;
                           return (
                             <div className="flex flex-col items-end leading-tight">
-                              <span className="font-mono text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                              <span className="t-figure-row text-ink">
                                 {formatCurrency(marketSlot)}
                               </span>
                               {showMarketMarkup && modelSlot > 0 && (
-                                <span className="font-mono text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                                <span className="t-meta whitespace-nowrap">
                                   model {formatCurrency(modelSlot)}
                                 </span>
                               )}
@@ -311,8 +317,8 @@ export default function PlayerTable({
                         const pyp = pypByPlayerProductId?.get(row.id);
                         if (!pyp) {
                           return (
-                            <td className="px-2 sm:px-4 py-2.5 text-right">
-                              <span className="font-mono text-xs" style={{ color: 'var(--text-disabled)' }}>—</span>
+                            <td className={`${CELL} text-right`}>
+                              <span className="t-figure-sub text-[var(--ink3)]">—</span>
                             </td>
                           );
                         }
@@ -323,22 +329,18 @@ export default function PlayerTable({
                         const chipColor = p0pct >= 50
                           ? { bg: 'rgba(194,112,95,0.12)', fg: 'var(--signal-pass)',  border: 'rgba(194,112,95,0.35)' }
                           : p0pct >= 25
-                          ? { bg: 'rgba(168,144,96,0.12)', fg: 'var(--accent-orange)', border: 'rgba(168,144,96,0.35)' }
+                          ? { bg: 'rgba(168,144,96,0.12)', fg: 'var(--hold)', border: 'rgba(168,144,96,0.35)' }
                           : { bg: 'rgba(26, 128, 67, 0.10)',  fg: 'var(--signal-buy)',   border: 'rgba(26, 128, 67, 0.30)' };
                         return (
-                          <td className="px-2 sm:px-4 py-2.5 text-right">
+                          <td className={`${CELL} text-right`}>
                             <div className="flex flex-col items-end leading-tight gap-0.5">
-                              <span className="font-mono text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                              <span className="t-figure-row text-ink">
                                 {formatCurrency(pyp.pypMarket)}
                               </span>
                               <span
-                                className="text-[9px] font-medium px-1 py-0.5 rounded border whitespace-nowrap"
+                                className="t-meta whitespace-nowrap"
                                 title={`Expected hits across the configured break: ${pyp.expectedHits.toFixed(2)}. Poisson P(zero) = ${p0pct.toFixed(1)}%. ${isLottery ? 'Lottery-shaped slot — buyers often pay above fair value for the upside.' : 'Near-certainty hit.'}`}
-                                style={{
-                                  backgroundColor: chipColor.bg,
-                                  color: chipColor.fg,
-                                  borderColor: chipColor.border,
-                                }}
+                                style={{ color: chipColor.fg }}
                               >
                                 P(0) {p0pct.toFixed(0)}%
                               </span>
@@ -346,8 +348,8 @@ export default function PlayerTable({
                           </td>
                         );
                       })()}
-                      <td className={`px-2 sm:px-4 py-2.5 text-right font-mono text-xs ${HIDE_BELOW_SM}`} style={{ color: 'var(--signal-buy)' }}>{formatCurrency(row.maxPay)}</td>
-                      <td className="px-2 sm:px-4 py-2.5 text-right">
+                      <td className={`${CELL} text-right t-figure-sub text-buy ${HIDE_BELOW_SM}`}>{formatCurrency(row.maxPay)}</td>
+                      <td className={`${CELL} text-right`}>
                         <PricingFeedback
                           surface="player_row"
                           entityType="player_product"

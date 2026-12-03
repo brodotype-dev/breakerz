@@ -370,7 +370,7 @@ export default function ProductsTableView({
                     )}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={p.isActive ? 'default' : 'outline'}>
+                    <Badge tone={p.isActive ? 'buy' : 'neutral'}>
                       {p.isActive ? 'Active' : 'Draft'}
                     </Badge>
                   </TableCell>

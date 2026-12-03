@@ -11,6 +11,9 @@ import type {
   Product,
   Sport,
 } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 interface Props {
   product: Product & { sport: Sport };
@@ -51,15 +54,21 @@ const FILTER_OPTIONS: Array<{ value: FilterKey; label: string }> = [
   { value: 'risk', label: 'Risk flag' },
 ];
 
+// `#f97316` (orange-500) and `#94a3b8` (slate-400) were raw Tailwind literals
+// that tracked neither theme, and the washes behind them came from a third
+// hue again. Tone now carries all of it.
 const HYPE_TAG_META: Record<
   HypeObsRow['payload']['tag'],
-  { label: string; symbol: string; color: string; bg: string }
+  { label: string; symbol: string; tone: 'hold' | 'neutral' | 'buy' }
 > = {
-  release_premium: { label: 'Release premium', symbol: '▲', color: '#f97316', bg: 'rgba(168,144,96,0.14)' },
-  cooled:          { label: 'Cooled',          symbol: '▼', color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' },
-  overhyped:       { label: 'Overhyped',       symbol: '⚠', color: '#eab308', bg: 'rgba(168,144,96,0.14)' },
-  underhyped:      { label: 'Underhyped',      symbol: '★', color: 'var(--buy)', bg: 'var(--signal-buy-bg)' },
+  release_premium: { label: 'Release premium', symbol: '▲', tone: 'hold' },
+  cooled:          { label: 'Cooled',          symbol: '▼', tone: 'neutral' },
+  overhyped:       { label: 'Overhyped',       symbol: '⚠', tone: 'hold' },
+  underhyped:      { label: 'Underhyped',      symbol: '★', tone: 'buy' },
 };
+
+/** Palette tone → text colour, for the places a Badge is the wrong shape. */
+const TONE_TEXT = { buy: 'text-buy', hold: 'text-hold', neutral: 'text-ink3' } as const;
 
 const PULSING_RISK_TYPES = new Set(['injury', 'suspension']);
 
@@ -283,7 +292,7 @@ export default function PreReleaseLayout({
           className="rounded-xl border px-4 py-3 flex items-center flex-wrap gap-x-5 gap-y-2"
           style={{
             borderColor: sportPrimary + '40',
-            backgroundColor: 'var(--terminal-surface)',
+            backgroundColor: 'var(--panel)',
             backgroundImage: `linear-gradient(90deg, ${sportPrimary}10 0%, transparent 60%)`,
           }}
         >
@@ -291,9 +300,9 @@ export default function PreReleaseLayout({
             <div className="flex items-center gap-2">
               <span
                 className="inline-block w-2 h-2 rounded-full animate-pulse"
-                style={{ backgroundColor: '#ef4444' }}
+                style={{ backgroundColor: 'var(--buy)' }}
               />
-              <span className="text-sm font-bold" style={{ color: '#ef4444' }}>Live now</span>
+              <span className="text-sm font-bold" style={{ color: 'var(--buy)' }}>Live now</span>
             </div>
           ) : (
             <div className="flex items-baseline gap-1.5">
@@ -336,13 +345,10 @@ export default function PreReleaseLayout({
 
           {/* Asking-price chip — sits at the right when present */}
           {productAsk[0] && (
-            <span
-              className="ml-auto font-mono text-xs px-2 py-0.5 rounded"
-              style={{
-                backgroundColor: 'rgba(141,134,184,0.14)',
-                color: 'var(--purple)',
-                border: '1px solid rgba(141,134,184,0.35)',
-              }}
+            <Badge
+              tone="purple"
+              size="default"
+              className="ml-auto font-mono normal-case"
               title={productAsk[0].source_narrative ?? ''}
             >
               Streams asking{' '}
@@ -350,7 +356,7 @@ export default function PreReleaseLayout({
                 ? formatPrice(productAsk[0].payload.price_low)
                 : `${formatPrice(productAsk[0].payload.price_low)}–${formatPrice(productAsk[0].payload.price_high)}`}
               {productAsk.length > 1 && ` · ${productAsk.length} obs`}
-            </span>
+            </Badge>
           )}
         </div>
       )}
@@ -365,23 +371,20 @@ export default function PreReleaseLayout({
       {watchList.length > 0 && (
         <div
           className="rounded-xl border overflow-hidden"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
-          <div className="px-5 py-3 border-b" style={{ borderColor: 'var(--terminal-border)' }}>
+          <div className="px-5 py-3 border-b" style={{ borderColor: 'var(--rule)' }}>
             <h3 className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>
               Watching · top of the checklist by 90-day raw avg
             </h3>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-px" style={{ backgroundColor: 'var(--terminal-border)' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-px" style={{ backgroundColor: 'var(--rule)' }}>
             {watchList.map(({ p, snap }, i) => (
-              <div key={p.id} className="px-4 py-3 flex flex-col gap-1" style={{ backgroundColor: 'var(--terminal-surface)' }}>
+              <div key={p.id} className="px-4 py-3 flex flex-col gap-1" style={{ backgroundColor: 'var(--panel)' }}>
                 <div className="flex items-center gap-2">
-                  <span
-                    className="text-[10px] font-mono font-bold w-5 h-5 rounded inline-flex items-center justify-center"
-                    style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: '#a855f7' }}
-                  >
+                  <Badge tone="purple" size="sm" className="size-5 p-0 font-mono">
                     ▲{i + 1}
-                  </span>
+                  </Badge>
                   <span className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
                     {p.player?.name}
                   </span>
@@ -407,7 +410,7 @@ export default function PreReleaseLayout({
       {players.length > 0 && (
         <div
           className="rounded-xl border overflow-hidden"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           {/* Header: title + description (with inline group-by-team toggle as
               a secondary affordance, not a competing button) */}
@@ -428,68 +431,54 @@ export default function PreReleaseLayout({
             </div>
             <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
               90-day comps from each player&apos;s existing cards. Rookies show data-light.{' '}
-              <button
+              <Button
+                variant="link"
+                size="xs"
+                aria-pressed={groupByTeam}
+                className="px-0 text-[11px] text-ink2 underline"
                 onClick={() => setGroupByTeam(g => !g)}
-                className="underline-offset-2 transition-colors"
-                style={{
-                  color: groupByTeam ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                  textDecoration: 'underline',
-                }}
               >
                 {groupByTeam ? 'Ungroup' : 'Group by team'}
-              </button>
+              </Button>
             </p>
           </div>
 
           {/* Single-row toolbar: filters left, sort right */}
           <div className="px-4 sm:px-5 pb-3 flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-1">
-              {FILTER_OPTIONS.map(opt => {
-                const active = filter === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => setFilter(opt.value)}
-                    className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors"
-                    style={{
-                      backgroundColor: active ? 'rgba(127,168,201,0.15)' : 'transparent',
-                      borderColor: active ? 'var(--accent-blue)' : 'var(--terminal-border)',
-                      color: active ? 'var(--accent-blue)' : 'var(--text-secondary)',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+            <div role="radiogroup" aria-label="Filter roster" className="flex items-center gap-1">
+              {FILTER_OPTIONS.map(opt => (
+                <ToggleChip
+                  key={opt.value}
+                  size="xs"
+                  state="checked"
+                  selected={filter === opt.value}
+                  onClick={() => setFilter(opt.value)}
+                >
+                  {opt.label}
+                </ToggleChip>
+              ))}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] uppercase tracking-wider mr-1" style={{ color: 'var(--text-tertiary)' }}>Sort</span>
-              <div
-                className="flex items-center rounded-full border overflow-hidden"
-                style={{ borderColor: 'var(--terminal-border)' }}
-              >
-                {SORT_OPTIONS.map(opt => {
-                  const active = sort === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      onClick={() => setSort(opt.value)}
-                      className="text-[11px] font-medium px-2.5 py-1 transition-colors"
-                      style={{
-                        backgroundColor: active ? 'rgba(127,168,201,0.15)' : 'transparent',
-                        color: active ? 'var(--accent-blue)' : 'var(--text-secondary)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+              <div role="radiogroup" aria-label="Sort roster" className={segmentedTrack}>
+                {SORT_OPTIONS.map(opt => (
+                  <ToggleChip
+                    key={opt.value}
+                    variant="segment"
+                    size="xs"
+                    state="checked"
+                    selected={sort === opt.value}
+                    onClick={() => setSort(opt.value)}
+                  >
+                    {opt.label}
+                  </ToggleChip>
+                ))}
               </div>
             </div>
           </div>
 
           <div className="hidden md:grid grid-cols-[1fr_80px_80px_80px_70px_60px] gap-3 px-5 py-2 border-b text-[10px] uppercase tracking-wider font-bold"
-            style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-tertiary)', backgroundColor: 'var(--terminal-surface-hover)' }}>
+            style={{ borderColor: 'var(--rule)', color: 'var(--text-tertiary)', backgroundColor: 'var(--subtle)' }}>
             <span>Player</span>
             <span className="text-right">Raw avg</span>
             <span className="text-right">PSA 9</span>
@@ -500,16 +489,16 @@ export default function PreReleaseLayout({
 
           {/* Rows: either flat (sorted) or grouped by team */}
           {grouped ? (
-            <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="divide-y" style={{ borderColor: 'var(--rule)' }}>
               {grouped.map(([team, list]) => (
                 <div key={team}>
                   <div
                     className="px-5 py-1.5 text-[10px] font-bold uppercase tracking-widest sticky top-0 z-[1]"
-                    style={{ backgroundColor: 'var(--terminal-surface-hover)', color: 'var(--text-secondary)' }}
+                    style={{ backgroundColor: 'var(--subtle)', color: 'var(--text-secondary)' }}
                   >
                     {team} · {list.length}
                   </div>
-                  <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+                  <div className="divide-y" style={{ borderColor: 'var(--rule)' }}>
                     {list.map(p => (
                       <PlayerRow
                         key={p.id}
@@ -525,7 +514,7 @@ export default function PreReleaseLayout({
               ))}
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="divide-y" style={{ borderColor: 'var(--rule)' }}>
               {visiblePlayers.map(p => (
                 <PlayerRow
                   key={p.id}
@@ -550,7 +539,7 @@ export default function PreReleaseLayout({
       {players.length === 0 && chaseCards.length === 0 && (
         <div
           className="rounded-xl border border-dashed p-10 text-center"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <p className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
             Checklist not loaded yet
@@ -569,16 +558,12 @@ function ProductHypeBanner({ obs, count }: { obs: HypeObsRow; count: number }) {
   const meta = HYPE_TAG_META[obs.payload.tag];
   return (
     <div
-      className="rounded-xl border px-4 py-3 flex items-start gap-3"
-      style={{
-        borderColor: meta.color + '55',
-        backgroundColor: meta.bg,
-      }}
+      className="flex items-start gap-3 rounded-lg border border-rule bg-panel px-4 py-3"
       title={obs.source_narrative ?? ''}
     >
-      <span className="text-lg" style={{ color: meta.color }}>{meta.symbol}</span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold" style={{ color: meta.color }}>
+      <span className={`text-lg ${TONE_TEXT[meta.tone]}`} aria-hidden>{meta.symbol}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-ink">
           {meta.label} tag active
           {count > 1 && (
             <span className="text-xs font-normal ml-1.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -600,14 +585,10 @@ function ProductHypeBanner({ obs, count }: { obs: HypeObsRow; count: number }) {
 function HypeChip({ obs }: { obs: HypeObsRow }) {
   const meta = HYPE_TAG_META[obs.payload.tag];
   return (
-    <span
-      title={obs.source_narrative ?? meta.label}
-      className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide"
-      style={{ backgroundColor: meta.bg, color: meta.color }}
-    >
-      <span>{meta.symbol}</span>
+    <Badge tone={meta.tone} size="xs" title={obs.source_narrative ?? meta.label}>
+      <span aria-hidden>{meta.symbol}</span>
       <span>{meta.label}</span>
-    </span>
+    </Badge>
   );
 }
 
@@ -633,45 +614,34 @@ function PlayerRow({
   return (
     <div
       className="px-4 sm:px-5 py-2.5 flex flex-col gap-1 md:grid md:grid-cols-[1fr_80px_80px_80px_70px_60px] md:gap-3 md:items-center"
-      style={{ borderColor: 'var(--terminal-border)' }}
+      style={{ borderColor: 'var(--rule)' }}
     >
       {/* Row 1 — player name + chips */}
       <div className="flex items-center gap-2 min-w-0 flex-wrap">
         {p.player?.id && <ChaseHeartButton playerId={p.player.id} />}
         {rank && (
-          <span
-            className="text-[10px] font-mono font-bold w-5 h-5 rounded inline-flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(141,134,184,0.15)', color: '#a855f7' }}
-          >
+          <Badge tone="purple" size="sm" className="size-5 p-0 font-mono">
             ▲{rank}
-          </span>
+          </Badge>
         )}
         <span className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
           {p.player?.name}
         </span>
         {isRookie && (
-          <span
-            className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0"
-            style={{ backgroundColor: 'var(--signal-buy-bg)', color: 'var(--buy)' }}
-          >
-            RC
-          </span>
+          <Badge tone="key" size="xs">RC</Badge>
         )}
         {flags.map((f, i) => {
           const pulse = PULSING_RISK_TYPES.has(f.flagType);
           return (
-            <span
+            <Badge
               key={i}
+              tone="pass"
+              size="sm"
               title={f.note}
-              className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0 ${pulse ? 'animate-pulse' : ''}`}
-              style={{
-                backgroundColor: 'rgba(194,112,95,0.18)',
-                color: 'var(--pass)',
-                border: '1px solid rgba(194,112,95,0.45)',
-              }}
+              className={pulse ? 'animate-pulse' : undefined}
             >
               {f.flagType}
-            </span>
+            </Badge>
           );
         })}
         {hype.slice(0, 2).map((h, i) => <HypeChip key={i} obs={h} />)}
@@ -680,25 +650,25 @@ function PlayerRow({
       {/* Row 2 (mobile only) — team + raw avg in a compact strip */}
       <div className="flex items-center justify-between gap-3 md:hidden text-[11px] font-mono" style={{ color: 'var(--text-tertiary)' }}>
         <span className="truncate">{p.player?.team || '—'}</span>
-        <span className="shrink-0" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--text-disabled)' }}>
+        <span className="shrink-0" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--ink3)' }}>
           Raw {rawText}
         </span>
       </div>
 
       {/* md+ columns — hidden by `md:hidden` siblings above */}
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-primary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-primary)' : 'var(--ink3)' }}>
         {rawText}
       </span>
 
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa9_avg_90d != null ? 'var(--text-primary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa9_avg_90d != null ? 'var(--text-primary)' : 'var(--ink3)' }}>
         {snap?.psa9_avg_90d != null ? formatPrice(snap.psa9_avg_90d) : '—'}
       </span>
 
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa10_avg_90d != null ? 'var(--text-primary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa10_avg_90d != null ? 'var(--text-primary)' : 'var(--ink3)' }}>
         {snap?.psa10_avg_90d != null ? formatPrice(snap.psa10_avg_90d) : '—'}
       </span>
 
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--ink3)' }}>
         {snap?.has_history && snap.raw_sales_90d != null ? snap.raw_sales_90d.toLocaleString() : '—'}
       </span>
 

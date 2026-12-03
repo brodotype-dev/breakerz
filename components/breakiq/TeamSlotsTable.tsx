@@ -124,7 +124,7 @@ export default function TeamSlotsTable({
 
   if (teams.length === 0) {
     return (
-      <div className="rounded-lg border p-12 text-center" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)', color: 'var(--text-t-secondary)' }}>
+      <div className="t-body rounded-lg border border-rule bg-panel p-12 text-center text-ink2">
         No team data available. Fetch pricing first.
       </div>
     );
@@ -141,20 +141,19 @@ export default function TeamSlotsTable({
   const hasProspects = teams.some(t => t.players.some(p => p.player?.prospect_rank != null && p.player.prospect_rank <= 100));
 
   return (
-    <div className="rounded-lg overflow-hidden border" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+    <div className="rounded-lg overflow-hidden border border-rule bg-panel">
       {hasProspects && (
-        <div className="px-4 py-1.5 border-b" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div className="px-4 py-1.5 border-b border-rule">
           <ProspectRankKey />
         </div>
       )}
       <div className="overflow-x-auto">
         {/* Header */}
         <div
-          className={`grid ${COL} gap-3 px-4 py-2.5 border-b`}
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          className={`grid ${COL} gap-3 px-4 py-row-dense border-b border-rule bg-panel`}
         >
           {['#', 'Team', 'Players', 'RC', 'Model Value', 'Market Price', `${trendDays}d`, '/Case', 'Max Pay', ''].map((h, hi) => (
-            <div key={hi} className="terminal-label">{h}</div>
+            <div key={hi} className="t-label">{h}</div>
           ))}
         </div>
 
@@ -195,24 +194,31 @@ export default function TeamSlotsTable({
               <div key={row.team}>
                 {/* Team row */}
                 <div
-                  className={`grid ${COL} gap-3 px-4 py-2.5 border-b cursor-pointer transition-colors`}
-                  style={{ borderColor: 'var(--terminal-border)' }}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isOpen}
+                  aria-label={`${row.team} — ${isOpen ? 'collapse' : 'expand'} player breakdown`}
+                  className={`grid ${COL} gap-3 px-4 py-row-dense border-b border-rule cursor-pointer outline-none transition-colors hover:bg-subtle focus-visible:ring-3 focus-visible:ring-accent-key/40`}
                   onClick={() => toggle(row.team)}
-                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--terminal-surface-hover)')}
-                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = '')}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggle(row.team);
+                    }
+                  }}
                 >
                   {/* Rank */}
                   <div className="flex items-center">
-                    <span className="font-mono text-xs" style={{ color: 'var(--text-t-tertiary)' }}>{i + 1}</span>
+                    <span className="t-figure-sub text-ink3">{i + 1}</span>
                   </div>
 
                   {/* Team */}
                   <div className="flex items-center gap-1.5 min-w-0">
                     {isOpen
-                      ? <ChevronDown className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-t-tertiary)' }} />
-                      : <ChevronRight className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-t-tertiary)' }} />
+                      ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-ink3" />
+                      : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-ink3" />
                     }
-                    <span className="text-sm font-medium truncate" style={{ color: 'var(--text-t-primary)' }}>{row.team}</span>
+                    <span className="t-row-title truncate">{row.team}</span>
                     <div className="flex items-center gap-0.5 shrink-0">
                       {hasIcon    && <IconPlayerBadge />}
                       {hasBullish && <BullishBadge />}
@@ -224,13 +230,16 @@ export default function TeamSlotsTable({
 
                   {/* Players */}
                   <div className="flex items-center">
-                    <span className="font-mono text-sm" style={{ color: 'var(--text-t-primary)' }}>{row.playerCount}</span>
+                    <span className="t-figure-row text-ink">{row.playerCount}</span>
                   </div>
 
                   {/* RC count */}
                   <div className="flex items-center">
                     {row.rookieCount > 0 && (
-                      <span className="text-[10px] font-bold px-1 py-0.5 rounded" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>
+                      <span
+                        className="t-label rounded px-1 py-1 text-accent-key"
+                        style={{ backgroundColor: 'rgba(127,168,201,0.15)' }}
+                      >
                         {row.rookieCount}
                       </span>
                     )}
@@ -238,14 +247,14 @@ export default function TeamSlotsTable({
 
                   {/* Model value — pure engine EV, before breaker markup */}
                   <div className="flex items-center">
-                    <span className="font-mono text-sm" style={{ color: 'var(--text-t-secondary)' }}>
+                    <span className="t-figure-sub text-ink2">
                       {formatCurrency(modelSlotCost)}
                     </span>
                   </div>
 
                   {/* Market price — what a breaker should be charging */}
                   <div className="flex items-center">
-                    <span className="font-mono text-sm font-semibold" style={{ color: 'var(--text-t-primary)' }}>
+                    <span className="t-figure-row text-ink">
                       {formatCurrency(slotCost)}
                     </span>
                   </div>
@@ -253,11 +262,11 @@ export default function TeamSlotsTable({
                   {/* Trend — card value now vs the snapshot N days back */}
                   <div className="flex items-center">
                     {trend == null ? (
-                      <span className="font-mono text-xs" style={{ color: 'var(--text-t-tertiary)' }}>—</span>
+                      <span className="t-figure-sub text-ink3">—</span>
                     ) : (
                       <span
-                        className="font-mono text-xs inline-flex items-center gap-0.5"
-                        style={{ color: Math.abs(trend) < 1 ? 'var(--text-t-tertiary)' : trend > 0 ? 'var(--buy)' : 'var(--pass)' }}
+                        className="t-figure-sub inline-flex items-center gap-0.5"
+                        style={{ color: Math.abs(trend) < 1 ? 'var(--ink3)' : trend > 0 ? 'var(--buy)' : 'var(--pass)' }}
                         title={`Summed card value for this team vs ${trendDays} days ago`}
                       >
                         {Math.abs(trend) < 1 ? '–' : trend > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -268,14 +277,14 @@ export default function TeamSlotsTable({
 
                   {/* /Case */}
                   <div className="flex items-center">
-                    <span className="font-mono text-xs" style={{ color: 'var(--text-t-secondary)' }}>
+                    <span className="t-figure-sub text-ink2">
                       {formatCurrency(perCase)}
                     </span>
                   </div>
 
                   {/* Max pay */}
                   <div className="flex items-center">
-                    <span className="font-mono text-sm" style={{ color: 'var(--buy)' }}>
+                    <span className="t-figure-sub text-buy">
                       {formatCurrency(row.maxPay)}
                     </span>
                   </div>
@@ -297,13 +306,12 @@ export default function TeamSlotsTable({
                     so it visually nests under the team cell. */}
                 {ranked && (
                   <div
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 border-b text-[11px] font-mono"
-                    style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-t-tertiary)' }}
+                    className="t-meta flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 border-b border-rule bg-canvas"
                     onClick={e => e.stopPropagation()}
                   >
-                    <span style={{ color: 'var(--text-t-secondary)' }}>
+                    <span className="text-ink2">
                       Breakers asked{' '}
-                      <span style={{ color: 'var(--text-t-primary)' }}>
+                      <span className="text-ink">
                         {ranked.min === ranked.max
                           ? formatCurrency(ranked.min)
                           : `${formatCurrency(ranked.min)}–${formatCurrency(ranked.max)}`}
@@ -313,7 +321,7 @@ export default function TeamSlotsTable({
                     <span>
                       {ranked.count} {ranked.count === 1 ? 'obs' : 'obs'}
                       {(ranked.listings + ranked.estimates + ranked.sales) > 0 && (
-                        <span style={{ color: 'var(--text-t-tertiary)' }}>
+                        <span className="text-ink3">
                           {' '}({[
                             ranked.listings > 0 ? `${ranked.listings} listing${ranked.listings === 1 ? '' : 's'}` : null,
                             ranked.estimates > 0 ? `${ranked.estimates} estimate${ranked.estimates === 1 ? '' : 's'}` : null,
@@ -327,7 +335,7 @@ export default function TeamSlotsTable({
                     {ranked.compLabels.length > 0 && ranked.compLabels.some(l => l.includes('+')) && (
                       <>
                         <span>·</span>
-                        <span style={{ color: 'var(--text-t-tertiary)' }}>{ranked.compLabels.join(' / ')}</span>
+                        <span className="text-ink3">{ranked.compLabels.join(' / ')}</span>
                       </>
                     )}
                   </div>
@@ -341,13 +349,16 @@ export default function TeamSlotsTable({
                     <div
                       key={p.id}
                       className={`grid ${COL} gap-3 px-4 py-2 border-b`}
-                      style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)' }}
+                      style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)' }}
                     >
                       <div />
                       <div className="flex items-center gap-1.5 pl-5 min-w-0">
-                        <span className="text-xs truncate" style={{ color: 'var(--text-t-secondary)' }}>{p.player.name}</span>
+                        <span className="t-card-sub truncate">{p.player.name}</span>
                         {p.player.is_rookie && (
-                          <span className="text-[9px] font-bold px-1 py-0.5 rounded" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
+                          <span
+                            className="t-label rounded px-1 py-1 text-accent-key"
+                            style={{ backgroundColor: 'rgba(127,168,201,0.15)' }}
+                          >RC</span>
                         )}
                         <ProspectRankChip
                           rank={p.player.prospect_rank}
@@ -366,12 +377,12 @@ export default function TeamSlotsTable({
                       <div />
                       {/* Model value / market price for this player */}
                       <div className="flex items-center">
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-t-tertiary)' }}>
+                        <span className="t-figure-sub text-ink3">
                           {formatCurrency(viewFormat === 'hobby' ? p.hobbySlotCost : viewFormat === 'bd' ? p.bdSlotCost : p.jumboSlotCost)}
                         </span>
                       </div>
                       <div className="flex items-center">
-                        <span className="font-mono text-xs" style={{ color: 'var(--text-t-secondary)' }}>
+                        <span className="t-figure-sub text-ink2">
                           {formatCurrency((viewFormat === 'hobby' ? p.hobbySlotCost : viewFormat === 'bd' ? p.bdSlotCost : p.jumboSlotCost) * rowMarkup)}
                         </span>
                       </div>

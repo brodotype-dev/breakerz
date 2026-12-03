@@ -134,9 +134,9 @@ export default function SigninForm({ initialError = null }: { initialError?: str
           <OAuthButtons getRedirectTo={buildRedirectTo} />
 
           <div className="flex items-center gap-3">
-            <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
-            <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>or</span>
-            <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
+            <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
+            <span className="text-xs" style={{ color: 'var(--ink3)' }}>or</span>
+            <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
           </div>
 
           <div className="space-y-3">
@@ -148,8 +148,8 @@ export default function SigninForm({ initialError = null }: { initialError?: str
               onKeyDown={e => { if (e.key === 'Enter') sendMagicLink(); }}
               className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
               style={{
-                borderColor: 'var(--terminal-border)',
-                backgroundColor: 'var(--terminal-bg)',
+                borderColor: 'var(--rule)',
+                backgroundColor: 'var(--bg)',
                 color: 'var(--text-primary)',
               }}
             />
@@ -160,7 +160,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
               onClick={sendMagicLink}
               disabled={emailLoading || !email}
               className="w-full px-4 py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{ background: 'var(--gradient-blue)' }}
+              style={{ background: 'var(--accent-key)' }}
             >
               {emailLoading ? 'Sending link…' : 'Email me a sign-in link'}
             </button>
@@ -183,8 +183,8 @@ export default function SigninForm({ initialError = null }: { initialError?: str
                   onKeyDown={e => { if (e.key === 'Enter') signInWithPassword(); }}
                   className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
                   style={{
-                    borderColor: 'var(--terminal-border)',
-                    backgroundColor: 'var(--terminal-bg)',
+                    borderColor: 'var(--rule)',
+                    backgroundColor: 'var(--bg)',
                     color: 'var(--text-primary)',
                   }}
                 />
@@ -195,7 +195,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
                   onClick={signInWithPassword}
                   disabled={pwLoading || !email || !password}
                   className="w-full px-4 py-3 rounded-lg text-sm font-bold transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-                  style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)', border: '1px solid var(--terminal-border)' }}
+                  style={{ backgroundColor: 'var(--panel)', color: 'var(--text-primary)', border: '1px solid var(--rule)' }}
                 >
                   {pwLoading ? 'Signing in…' : 'Sign in with password'}
                 </button>
@@ -205,9 +205,9 @@ export default function SigninForm({ initialError = null }: { initialError?: str
         </>
       )}
 
-      <p className="text-xs text-center" style={{ color: 'var(--text-disabled)' }}>
+      <p className="text-xs text-center" style={{ color: 'var(--ink3)' }}>
         Don&apos;t have an account?{' '}
-        <Link href="/waitlist" style={{ color: 'var(--accent-blue)' }}>
+        <Link href="/waitlist" style={{ color: 'var(--accent-key)' }}>
           Join the waitlist →
         </Link>
       </p>

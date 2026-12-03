@@ -145,8 +145,8 @@ export default function GlobalBreakIQBetsDebrief() {
           <button
             onClick={handleParse}
             disabled={!narrative.trim()}
-            className="px-5 py-2.5 rounded-lg text-white text-sm font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{ background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)', boxShadow: '0 0 20px rgba(141,134,184,0.3)' }}
+            className="t-button px-5 py-2.5 rounded-md text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--gradient-purple)' }}
           >
             Parse with Claude →
           </button>

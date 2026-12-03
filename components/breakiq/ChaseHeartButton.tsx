@@ -149,8 +149,8 @@ export default function ChaseHeartButton({ playerId, size = 'sm', className, onT
         aria-label={filled ? 'Remove from chase list' : 'Add to chase list'}
         aria-pressed={filled}
         title={filled ? 'On your chase list — tap to remove' : 'Tap to add to your chase list'}
-        className={`shrink-0 inline-flex items-center justify-center rounded-md p-1 transition-colors hover:bg-[var(--terminal-surface-hover)] ${className ?? ''}`}
-        style={{ color: filled ? '#ef4444' : 'var(--text-disabled)', opacity: pending ? 0.6 : 1 }}
+        className={`focus-ring inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 transition-colors hover:bg-subtle ${filled ? 'text-pass' : 'text-ink3 hover:text-ink2'} ${className ?? ''}`}
+        style={{ opacity: pending ? 0.6 : 1 }}
       >
         <Heart className={dim} fill={filled ? 'currentColor' : 'none'} strokeWidth={2} />
       </button>
@@ -160,7 +160,7 @@ export default function ChaseHeartButton({ playerId, size = 'sm', className, onT
           href="/chase"
           className="absolute left-full top-0 ml-2 z-30 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[10px] font-semibold shadow-lg flex items-center gap-1"
           style={{
-            backgroundColor: 'var(--terminal-surface)',
+            backgroundColor: 'var(--panel)',
             color: 'var(--text-primary)',
             border: '1px solid rgba(127,168,201,0.4)',
             boxShadow: 'var(--shadow-pop)',

@@ -101,8 +101,8 @@ export default async function BreakIQBetsPage() {
         <div className="relative">
           <div className="flex items-start gap-4 mb-5">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--gradient-purple)', boxShadow: '0 0 20px rgba(141,134,184,0.3)' }}
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+              style={{ background: 'var(--gradient-purple)' }}
             >
               <Sparkles className="w-5 h-5 text-white" />
             </div>

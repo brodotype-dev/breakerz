@@ -5,13 +5,16 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
-import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, X, Search, Check, Pencil, Trash2 } from 'lucide-react';
-import { formatCurrency, signalLabel } from '@/lib/engine';
+import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, Search, Check, Pencil, Trash2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/engine';
 import type { Signal, Platform, BreakOutcome, BreakStatus, BreakFormat } from '@/lib/types';
 import type { AnalysisResult } from '@/lib/analysis';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
-import { InfoTip } from '@/components/breakiq/ds';
+import { InfoTip, RemovableToken, PickerOption, SignalMark, Spinner } from '@/components/breakiq/ds';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
+import { Badge } from '@/components/ui/badge';
 
 const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -105,17 +108,15 @@ const PLATFORMS: { value: Platform; label: string }[] = [
   { value: 'other', label: 'Other / Private' },
 ];
 
-const OUTCOME_OPTIONS: { value: BreakOutcome; label: string; icon: typeof Trophy; color: string }[] = [
-  { value: 'win', label: 'Win', icon: Trophy, color: 'var(--signal-buy)' },
-  { value: 'mediocre', label: 'Mediocre', icon: Meh, color: 'var(--signal-watch)' },
-  { value: 'bust', label: 'Bust', icon: ThumbsDown, color: 'var(--signal-pass)' },
+// `tone` colours the icon only. The chip's own selected state is the neutral
+// --sel fill every other chip uses: an outcome you picked is a selection, not a
+// verdict being reported back to you, and the old treatment filled the chip
+// with 20%-alpha green/amber/red behind a 2px border of the same hue.
+const OUTCOME_OPTIONS: { value: BreakOutcome; label: string; icon: typeof Trophy; tone: string }[] = [
+  { value: 'win', label: 'Win', icon: Trophy, tone: 'text-buy' },
+  { value: 'mediocre', label: 'Mediocre', icon: Meh, tone: 'text-hold' },
+  { value: 'bust', label: 'Bust', icon: ThumbsDown, tone: 'text-pass' },
 ];
-
-const signalColors: Record<Signal, string> = {
-  BUY: 'var(--signal-buy)',
-  WATCH: 'var(--signal-watch)',
-  PASS: 'var(--signal-pass)',
-};
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   fanatics_live: 'Fanatics Live',
@@ -265,24 +266,23 @@ export default function MyBreaksPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
-        <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }} />
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg)' }}>
+        <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero header */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}>
-              <ClipboardList className="w-5 h-5 text-white" />
+            <div className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}>
+              <ClipboardList className="w-5 h-5" style={{ color: 'var(--accent-key)' }} />
             </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>My Breaks</h1>
@@ -291,40 +291,29 @@ export default function MyBreaksPage() {
           </div>
           {view === 'list' && (
             <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setView('new')}
-                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
-                style={{ background: 'var(--gradient-blue)' }}
-              >
+              <Button onClick={() => setView('new')}>
                 <Plus className="w-4 h-4" /> New Break
-              </button>
-              <button
-                onClick={() => setView('log')}
-                className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-80"
-                style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-              >
+              </Button>
+              <Button variant="outline" onClick={() => setView('log')}>
                 <Clock className="w-4 h-4" /> Log Previous
-              </button>
+              </Button>
               {breaks.length > 0 && (
-                <button
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={() => exportBreaksCSV(breaks)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-80"
-                  style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
                   title="Export CSV"
+                  aria-label="Export CSV"
                 >
-                  <Download className="w-4 h-4" />
-                </button>
+                  <Download />
+                </Button>
               )}
             </div>
           )}
           {view !== 'list' && (
-            <button
-              onClick={() => setView('list')}
-              className="flex items-center gap-1.5 text-sm font-medium self-start"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <ArrowLeft className="w-4 h-4" /> Back
-            </button>
+            <Button variant="ghost" size="sm" className="self-start" onClick={() => setView('list')}>
+              <ArrowLeft /> Back
+            </Button>
           )}
         </div>
       </div>
@@ -411,114 +400,112 @@ function BreakList({
 
   if (breaks.length === 0) {
     return (
-      <div className="rounded-xl border-2 border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
+      <div className="rounded-lg border border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--rule)' }}>
         <ClipboardList className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
         <p className="text-lg font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>No breaks logged yet</p>
         <p className="text-sm mb-6 max-w-md mx-auto" style={{ color: 'var(--text-secondary)' }}>
           Track your breaks to see how your spending compares to actual results over time.
         </p>
         <div className="flex flex-col sm:flex-row gap-2 justify-center">
-          <Link
-            href="/analysis"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-            style={{ background: 'var(--accent-blue)', color: 'white', boxShadow: '0 2px 8px rgba(127,168,201,0.25)' }}
-          >
+          <Link href="/analysis" className={buttonVariants({ size: 'lg' })}>
             <Sparkles className="w-4 h-4" />
             Research a break
           </Link>
-          <button
-            onClick={onStartLog}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors hover:bg-[var(--terminal-surface-hover)]"
-            style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)', border: '1px solid var(--terminal-border)' }}
-          >
+          <Button variant="outline" size="lg" onClick={onStartLog}>
             <ClipboardList className="w-4 h-4" />
             Log a previous break
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Stats row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-4">
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <p className="text-xl sm:text-2xl font-bold font-mono" style={{ color: 'var(--text-primary)' }}>{stats.totalBreaks}</p>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Breaks</p>
+    <div className="stack-section">
+      {/* Stats row — one panel of hairline-divided cells, not five boxes.
+          "Tabular data is ruled rows, not a grid of boxes." The gap-px over
+          a rule-coloured backdrop draws exact 1px hairlines between cells and
+          keeps drawing them however the grid wraps, which a per-cell border-l
+          cannot do. */}
+      <div className="overflow-hidden rounded-lg border border-rule">
+        <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:grid-cols-5">
+        <div className="bg-panel p-3 sm:p-4">
+          <p className="t-figure text-ink">{stats.totalBreaks}</p>
+          <p className="t-label mt-1.5">Breaks</p>
         </div>
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <p className="text-xl sm:text-2xl font-bold font-mono" style={{ color: 'var(--text-primary)' }}>{formatCurrency(stats.totalSpent)}</p>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Total Spent</p>
+        <div className="bg-panel p-3 sm:p-4">
+          <p className="t-figure text-ink">{formatCurrency(stats.totalSpent)}</p>
+          <p className="t-label mt-1.5">Total Spent</p>
         </div>
 
         {/* Avg vs Fair — descriptive. Over fair (positive) is red, under is green. */}
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+        <div className="bg-panel p-3 sm:p-4">
           {stats.avgVsFair == null ? (
-            <p className="text-xl sm:text-2xl font-bold font-mono" style={{ color: 'var(--text-disabled)' }}>—</p>
+            <p className="t-figure" style={{ color: 'var(--ink3)' }}>—</p>
           ) : (
             <p
-              className="text-xl sm:text-2xl font-bold font-mono"
-              style={{ color: stats.avgVsFair >= 0 ? 'var(--signal-pass)' : 'var(--signal-buy)' }}
+              className="t-figure"
+              style={{ color: stats.avgVsFair >= 0 ? 'var(--pass)' : 'var(--buy)' }}
             >
               {stats.avgVsFair >= 0 ? '+' : ''}{(stats.avgVsFair * 100).toFixed(0)}%
             </p>
           )}
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="t-label mt-1.5">
             {stats.avgVsFair == null ? 'Avg vs Fair' : stats.avgVsFair >= 0 ? 'Over Fair' : 'Under Fair'}
           </p>
-          <p className="text-[9px] sm:text-[10px] mt-0.5" style={{ color: 'var(--text-disabled)' }}>
+          <p className="t-meta mt-1" style={{ color: 'var(--ink3)' }}>
             {stats.avgVsFairSample === 0 ? 'no snapshots' : `across ${stats.avgVsFairSample} break${stats.avgVsFairSample === 1 ? '' : 's'}`}
           </p>
         </div>
 
         {/* Signal mix — what our model flagged at log time. */}
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+        <div className="bg-panel p-3 sm:p-4">
           {stats.signalSample === 0 ? (
-            <p className="text-base sm:text-lg font-bold font-mono" style={{ color: 'var(--text-disabled)' }}>—</p>
+            <p className="t-figure" style={{ color: 'var(--ink3)' }}>—</p>
           ) : (
-            <div className="flex items-center justify-center gap-1 sm:gap-1.5 text-sm sm:text-base font-bold font-mono whitespace-nowrap">
+            <div className="t-figure-row flex items-center gap-1.5 whitespace-nowrap">
               <span style={{ color: 'var(--signal-buy)' }}>{stats.signalMix.BUY}B</span>
-              <span style={{ color: 'var(--text-disabled)' }}>·</span>
+              <span style={{ color: 'var(--ink3)' }}>·</span>
               <span style={{ color: 'var(--signal-watch)' }}>{stats.signalMix.WATCH}W</span>
-              <span style={{ color: 'var(--text-disabled)' }}>·</span>
+              <span style={{ color: 'var(--ink3)' }}>·</span>
               <span style={{ color: 'var(--signal-pass)' }}>{stats.signalMix.PASS}P</span>
             </div>
           )}
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Signal Mix</p>
-          <p className="text-[9px] sm:text-[10px] mt-0.5" style={{ color: 'var(--text-disabled)' }}>
+          <p className="t-label mt-1.5">Signal Mix</p>
+          <p className="t-meta mt-1" style={{ color: 'var(--ink3)' }}>
             {stats.signalSample === 0 ? 'no snapshots' : `of ${stats.signalSample} rated`}
           </p>
         </div>
 
-        <div className="rounded-lg p-3 sm:p-4 text-center" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <div className="flex items-center justify-center gap-1 sm:gap-2 text-base sm:text-lg font-bold font-mono whitespace-nowrap">
+        <div className="bg-panel p-3 sm:p-4">
+          <div className="t-figure-row flex items-center gap-1.5 whitespace-nowrap">
             <span style={{ color: 'var(--signal-buy)' }}>{stats.wins}W</span>
-            <span style={{ color: 'var(--text-disabled)' }}>/</span>
+            <span style={{ color: 'var(--ink3)' }}>/</span>
             <span style={{ color: 'var(--signal-watch)' }}>{stats.mediocres}M</span>
-            <span style={{ color: 'var(--text-disabled)' }}>/</span>
+            <span style={{ color: 'var(--ink3)' }}>/</span>
             <span style={{ color: 'var(--signal-pass)' }}>{stats.busts}B</span>
           </div>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: 'var(--text-tertiary)' }}>Record</p>
+          <p className="t-label mt-1.5">Record</p>
+          </div>
         </div>
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         {/* Time — horizontally scrollable on mobile so all six options stay reachable */}
-        <div className="flex rounded-lg overflow-x-auto max-w-full" style={{ border: '1px solid var(--terminal-border)' }}>
+        <div role="tablist" aria-label="Time range" className={`${segmentedTrack} max-w-full overflow-x-auto`}>
           {TIME_OPTIONS.map(t => (
-            <button
+            <ToggleChip
               key={t.value}
+              variant="segment"
+              size="sm"
+              state="selected"
+              selected={timeFilter === t.value}
+              tabIndex={timeFilter === t.value ? 0 : -1}
               onClick={() => setTimeFilter(t.value)}
-              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap shrink-0"
-              style={{
-                backgroundColor: timeFilter === t.value ? 'var(--accent-blue)' : 'transparent',
-                color: timeFilter === t.value ? 'white' : 'var(--text-tertiary)',
-              }}
             >
               {t.label}
-            </button>
+            </ToggleChip>
           ))}
         </div>
 
@@ -527,7 +514,7 @@ function BreakList({
           value={platformFilter}
           onChange={e => setPlatformFilter(e.target.value as Platform | '')}
           className="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: platformFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: platformFilter ? 'var(--accent-blue)' : 'var(--text-tertiary)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: platformFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: platformFilter ? 'var(--accent-key)' : 'var(--text-tertiary)' }}
         >
           <option value="">All Platforms</option>
           {PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -538,7 +525,7 @@ function BreakList({
           value={outcomeFilter}
           onChange={e => setOutcomeFilter(e.target.value as BreakOutcome | '')}
           className="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: outcomeFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: outcomeFilter ? 'var(--accent-blue)' : 'var(--text-tertiary)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: outcomeFilter ? 'rgba(127,168,201,0.1)' : 'transparent', color: outcomeFilter ? 'var(--accent-key)' : 'var(--text-tertiary)' }}
         >
           <option value="">All Outcomes</option>
           <option value="win">Win</option>
@@ -547,13 +534,14 @@ function BreakList({
         </select>
 
         {hasFilters && (
-          <button
+          <Button
+            variant="link"
+            size="sm"
+            className="text-ink3"
             onClick={() => { setTimeFilter('all'); setPlatformFilter(''); setOutcomeFilter(''); }}
-            className="text-xs font-medium underline"
-            style={{ color: 'var(--text-tertiary)' }}
           >
             Clear
-          </button>
+          </Button>
         )}
       </div>
 
@@ -599,14 +587,16 @@ function AbandonedSection({ breaks, onRefresh }: { breaks: BreakRecord[]; onRefr
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-expanded={open}
+        className="t-label gap-1.5 px-1 text-ink3"
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
-        style={{ color: 'var(--text-tertiary)' }}
       >
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         Passed on ({breaks.length})
-      </button>
+      </Button>
       {open && (
         <div className="space-y-2 mt-3">
           {breaks.map(b => {
@@ -615,7 +605,7 @@ function AbandonedSection({ breaks, onRefresh }: { breaks: BreakRecord[]; onRefr
               <div
                 key={b.id}
                 className="rounded-lg p-3 flex items-center justify-between opacity-70"
-                style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+                style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
               >
                 <div>
                   <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
@@ -675,21 +665,16 @@ function CardActions({
     return (
       <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
         {err && <span className="text-[10px]" style={{ color: 'var(--signal-pass)' }}>{err}</span>}
-        <button
-          onClick={handleDelete}
-          disabled={deleting}
-          className="text-[11px] font-bold px-2 py-1 rounded disabled:opacity-40"
-          style={{ backgroundColor: 'var(--signal-pass)', color: 'white' }}
-        >
+        <Button variant="destructive" size="xs" onClick={handleDelete} disabled={deleting}>
           {deleting ? 'Deleting…' : 'Delete?'}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
           onClick={e => { e.stopPropagation(); setConfirming(false); }}
-          className="text-[11px] font-medium px-2 py-1 rounded"
-          style={{ color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     );
   }
@@ -697,23 +682,25 @@ function CardActions({
   return (
     <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
       {!hideEdit && (
-        <button
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={e => { e.stopPropagation(); onEdit(); }}
-          className="p-1.5 rounded transition-colors hover:bg-[var(--terminal-bg)]"
           title="Edit break"
           aria-label="Edit break"
         >
-          <Pencil className="w-3.5 h-3.5" style={{ color: 'var(--text-tertiary)' }} />
-        </button>
+          <Pencil />
+        </Button>
       )}
-      <button
+      <Button
+        variant="destructive-ghost"
+        size="icon-sm"
         onClick={e => { e.stopPropagation(); setConfirming(true); }}
-        className="p-1.5 rounded transition-colors hover:bg-[var(--terminal-bg)]"
         title="Delete break"
         aria-label="Delete break"
       >
-        <Trash2 className="w-3.5 h-3.5" style={{ color: 'var(--text-tertiary)' }} />
-      </button>
+        <Trash2 />
+      </Button>
     </div>
   );
 }
@@ -773,7 +760,7 @@ function BreakEditForm({
   }
 
   return (
-    <div className="px-4 pb-4 pt-3 border-t space-y-3" style={{ borderColor: 'var(--terminal-border)' }}>
+    <div className="px-4 pb-4 pt-3 border-t space-y-3" style={{ borderColor: 'var(--rule)' }}>
       <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>Edit break</p>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -784,7 +771,7 @@ function BreakEditForm({
             value={askPrice}
             onChange={e => setAskPrice(e.target.value)}
             className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-            style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+            style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
           />
         </div>
         <div>
@@ -793,7 +780,7 @@ function BreakEditForm({
             value={platform}
             onChange={e => setPlatform(e.target.value as Platform)}
             className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
-            style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+            style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
           >
             {PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
@@ -805,7 +792,7 @@ function BreakEditForm({
           onChange={e => setPlatformOther(e.target.value)}
           placeholder="Which platform?"
           className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
         />
       )}
 
@@ -813,24 +800,22 @@ function BreakEditForm({
         <>
           <div>
             <label className="block text-[11px] font-semibold mb-1" style={{ color: 'var(--text-tertiary)' }}>Outcome</label>
-            <div className="flex gap-2">
+            <div role="radiogroup" aria-label="Outcome" className="flex gap-2">
               {OUTCOME_OPTIONS.map(o => {
                 const Icon = o.icon;
                 const selected = outcome === o.value;
                 return (
-                  <button
+                  <ToggleChip
                     key={o.value}
+                    size="sm"
+                    state="checked"
+                    selected={selected}
+                    className="flex-1"
                     onClick={() => setOutcome(o.value)}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all"
-                    style={{
-                      backgroundColor: selected ? `${o.color}20` : 'var(--terminal-bg)',
-                      border: `2px solid ${selected ? o.color : 'var(--terminal-border)'}`,
-                      color: selected ? o.color : 'var(--text-tertiary)',
-                    }}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon className={o.tone} />
                     {o.label}
-                  </button>
+                  </ToggleChip>
                 );
               })}
             </div>
@@ -841,28 +826,19 @@ function BreakEditForm({
             placeholder="Notes (optional)"
             rows={2}
             className="w-full rounded-lg border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
-            style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+            style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
           />
         </>
       )}
 
       {err && <p className="text-sm" style={{ color: 'var(--signal-pass)' }}>{err}</p>}
       <div className="flex gap-2">
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:opacity-80"
-          style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
-        >
+        <Button variant="outline" size="lg" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex-1 py-2 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-          style={{ background: 'var(--gradient-blue)' }}
-        >
+        </Button>
+        <Button size="lg" className="flex-1" onClick={handleSave} disabled={saving}>
           {saving ? 'Saving…' : 'Save changes'}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -930,19 +906,15 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
   const platformLabel = PLATFORMS.find(p => p.value === brk.platform)?.label ?? brk.platform;
 
   return (
-    <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+    <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}>
       <div className="p-4 flex items-center justify-between cursor-pointer" onClick={() => !editing && setExpanded(!expanded)}>
         <div>
           <p className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <span>{brk.product?.name ?? 'Unknown Product'} — {(brk.teams ?? []).join(', ') || '—'}</span>
             {brk.is_test && (
-              <span
-                className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0"
-                style={{ backgroundColor: 'rgba(168,144,96,0.15)', color: 'var(--signal-watch)' }}
-                title="Test break — excluded from analytics"
-              >
+              <Badge tone="hold" size="xs" title="Test break — excluded from analytics">
                 Test
-              </span>
+              </Badge>
             )}
           </p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -951,13 +923,9 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           {brk.snapshot_signal && (
-            <span className="text-xs font-bold px-2 py-1 rounded" style={{ color: signalColors[brk.snapshot_signal], backgroundColor: `${signalColors[brk.snapshot_signal]}15` }}>
-              {brk.snapshot_signal && signalLabel(brk.snapshot_signal)}
-            </span>
+            <SignalMark signal={brk.snapshot_signal} />
           )}
-          <span className="text-xs font-semibold px-2 py-1 rounded hidden sm:inline" style={{ backgroundColor: 'rgba(168,144,96,0.15)', color: 'var(--signal-watch)' }}>
-            Pending
-          </span>
+          <Badge tone="hold" className="hidden sm:inline-flex">Pending</Badge>
           <CardActions brk={brk} onEdit={() => { setEditing(true); setExpanded(false); }} onRefresh={onComplete} />
           <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ color: 'var(--text-tertiary)' }} />
         </div>
@@ -971,9 +939,9 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
         />
       )}
       {!editing && expanded && (
-        <div className="px-4 pb-4 pt-2 border-t space-y-4" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div className="px-4 pb-4 pt-2 border-t space-y-4" style={{ borderColor: 'var(--rule)' }}>
           {brk.snapshot_analysis && (
-            <p className="text-sm italic pl-3 border-l-2" style={{ color: 'var(--text-secondary)', borderColor: 'var(--accent-blue)' }}>
+            <p className="text-sm italic pl-3 border-l-2" style={{ color: 'var(--text-secondary)', borderColor: 'var(--accent-key)' }}>
               {brk.snapshot_analysis}
             </p>
           )}
@@ -982,24 +950,22 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
             <p className="text-[11px] mb-2 leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
               Logged outcomes sharpen the model on your favorite formats.
             </p>
-            <div className="flex gap-2">
+            <div role="radiogroup" aria-label="How did it go?" className="flex gap-2">
               {OUTCOME_OPTIONS.map(o => {
                 const Icon = o.icon;
                 const selected = outcome === o.value;
                 return (
-                  <button
+                  <ToggleChip
                     key={o.value}
+                    size="lg"
+                    state="checked"
+                    selected={selected}
+                    className="flex-1"
                     onClick={() => setOutcome(o.value)}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all"
-                    style={{
-                      backgroundColor: selected ? `${o.color}20` : 'var(--terminal-bg)',
-                      border: `2px solid ${selected ? o.color : 'var(--terminal-border)'}`,
-                      color: selected ? o.color : 'var(--text-tertiary)',
-                    }}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className={o.tone} />
                     {o.label}
-                  </button>
+                  </ToggleChip>
                 );
               })}
             </div>
@@ -1010,7 +976,7 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
             placeholder="Notes (optional) — what did you pull? How do you feel about it?"
             rows={2}
             className="w-full rounded-lg border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
-            style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+            style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
           />
           {/* Analysis feedback */}
           {brk.snapshot_analysis && (
@@ -1026,18 +992,14 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
                 ] as const).map(o => {
                   const selected = analysisFeedback === o.value;
                   return (
-                    <button
+                    <ToggleChip
                       key={o.value}
+                      size="lg"
+                      selected={selected}
                       onClick={() => setAnalysisFeedback(selected ? null : o.value)}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all"
-                      style={{
-                        backgroundColor: selected ? 'rgba(127,168,201,0.15)' : 'var(--terminal-bg)',
-                        border: `1px solid ${selected ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-                        color: selected ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                      }}
                     >
-                      <span>{o.emoji}</span> {o.label}
-                    </button>
+                      <span aria-hidden>{o.emoji}</span> {o.label}
+                    </ToggleChip>
                   );
                 })}
               </div>
@@ -1054,22 +1016,17 @@ function PendingBreakCard({ brk, onComplete }: { brk: BreakRecord; onComplete: (
             </p>
           )}
           <div className="flex gap-3">
-            <button
-              onClick={handleDidntBuyIn}
-              disabled={saving}
-              className="px-4 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-80 disabled:opacity-40"
-              style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}
-            >
+            <Button variant="outline" size="lg" onClick={handleDidntBuyIn} disabled={saving}>
               Didn{"'"}t buy in
-            </button>
-            <button
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1"
               onClick={handleComplete}
               disabled={!outcome || saving}
-              className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'var(--gradient-blue)' }}
             >
               {saving ? 'Saving…' : 'Complete Break'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -1085,20 +1042,16 @@ function CompletedBreakCard({ brk, onRefresh }: { brk: BreakRecord; onRefresh: (
   const platformLabel = PLATFORMS.find(p => p.value === brk.platform)?.label ?? brk.platform;
 
   return (
-    <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+    <div className="rounded-lg overflow-hidden" style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}>
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
               <span>{brk.product?.name ?? 'Unknown Product'} — {(brk.teams ?? []).join(', ') || '—'}</span>
               {brk.is_test && (
-                <span
-                  className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded tracking-wide shrink-0"
-                  style={{ backgroundColor: 'rgba(168,144,96,0.15)', color: 'var(--signal-watch)' }}
-                  title="Test break — excluded from analytics"
-                >
+                <Badge tone="hold" size="xs" title="Test break — excluded from analytics">
                   Test
-                </span>
+                </Badge>
               )}
             </p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -1107,13 +1060,11 @@ function CompletedBreakCard({ brk, onRefresh }: { brk: BreakRecord; onRefresh: (
           </div>
           <div className="flex items-center gap-2">
             {brk.snapshot_signal && (
-              <span className="text-xs font-mono" style={{ color: signalColors[brk.snapshot_signal] }}>
-                {brk.snapshot_signal && signalLabel(brk.snapshot_signal)}
-              </span>
+              <SignalMark signal={brk.snapshot_signal} />
             )}
             {outcomeOpt && (
-              <span className="text-xs font-bold px-2 py-1 rounded" style={{ backgroundColor: `${outcomeOpt.color}15`, color: outcomeOpt.color }}>
-                {outcomeOpt.label}
+              <span className={`t-mark ${outcomeOpt.tone}`}>
+                {outcomeOpt.label.toLowerCase()}
               </span>
             )}
             <CardActions brk={brk} onEdit={() => setEditing(true)} onRefresh={onRefresh} />
@@ -1378,8 +1329,7 @@ function BreakForm({
   if (analysisResult) {
     return (
       <div className="max-w-xl mx-auto space-y-4">
-        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <div className="h-1" style={{ background: 'var(--gradient-blue)' }} />
+        <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}>
           <div className="p-6">
             <div className="flex items-center gap-2 mb-1">
               <Check className="w-5 h-5" style={{ color: 'var(--signal-buy)' }} />
@@ -1393,22 +1343,17 @@ function BreakForm({
 
         <AnalysisResultPanel result={analysisResult} productId={productId} />
 
-        <button
-          onClick={onSaved}
-          className="w-full px-4 py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-          style={{ background: 'var(--gradient-blue)', color: 'white' }}
-        >
+        <Button size="cta" onClick={onSaved}>
           Done — back to My Breaks
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
     <div className="max-w-xl mx-auto">
-      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-        <div className="h-1" style={{ background: mode === 'new' ? 'var(--gradient-blue)' : 'var(--gradient-green)' }} />
-        <div className="p-6 space-y-5">
+      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}>
+        <div className="p-6 stack-sub">
           <div>
             <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
               {mode === 'new' ? "I'm About to Break" : 'Log a Previous Break'}
@@ -1423,8 +1368,8 @@ function BreakForm({
           {/* CSV Import zone (log mode only) */}
           {mode === 'log' && (
             <div
-              className="border-2 border-dashed rounded-lg p-5 text-center"
-              style={{ borderColor: 'var(--terminal-border)' }}
+              className="border border-dashed rounded-lg p-5 text-center"
+              style={{ borderColor: 'var(--rule)' }}
               onDrop={e => {
                 e.preventDefault();
                 const file = e.dataTransfer.files?.[0];
@@ -1445,16 +1390,13 @@ function BreakForm({
               </p>
               <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
                 Drop a file here or click to browse.{' '}
-                <button onClick={() => downloadImportTemplate()} className="underline" style={{ color: 'var(--accent-blue)' }}>
+                <Button variant="link" size="xs" className="px-0 text-[11px]" onClick={() => downloadImportTemplate()}>
                   Download template
-                </button>
+                </Button>
               </p>
-              <label
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-all hover:opacity-80"
-                style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-              >
-                <Upload className="w-4 h-4" /> Choose File
-                <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImport} disabled={importing} />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-rule-strong bg-panel px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-subtle focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_40%,transparent)]">
+                <Upload className="size-4" /> Choose File
+                <input ref={fileInputRef} type="file" accept=".csv" className="sr-only" onChange={handleImport} disabled={importing} />
               </label>
               {importError && <p className="text-xs mt-2" style={{ color: 'var(--signal-pass)' }}>{importError}</p>}
               {importSuccess && <p className="text-xs mt-2" style={{ color: 'var(--signal-buy)' }}>{importSuccess}</p>}
@@ -1464,9 +1406,9 @@ function BreakForm({
           <div className="relative flex items-center gap-3" style={{ color: 'var(--text-tertiary)' }}>
             {mode === 'log' && (
               <>
-                <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
+                <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
                 <span className="text-xs font-medium">or log one break</span>
-                <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
+                <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
               </>
             )}
           </div>
@@ -1478,7 +1420,7 @@ function BreakForm({
               value={productId}
               onChange={e => setProductId(e.target.value)}
               className="w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+              style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
             >
               <option value="">Select product…</option>
               {products.map(p => <option key={p.id} value={p.id}>{p.year} {p.name}</option>)}
@@ -1501,8 +1443,8 @@ function BreakForm({
                       key={key}
                       className="rounded-lg border p-2"
                       style={{
-                        borderColor: 'var(--terminal-border)',
-                        backgroundColor: 'var(--terminal-bg)',
+                        borderColor: 'var(--rule)',
+                        backgroundColor: 'var(--bg)',
                         opacity: disabled ? 0.4 : 1,
                       }}
                     >
@@ -1520,7 +1462,7 @@ function BreakForm({
                         disabled={disabled}
                         onChange={e => setCases(prev => ({ ...prev, [key]: Math.max(0, Math.min(50, parseInt(e.target.value) || 0)) }))}
                         className="w-full rounded border px-2 py-1 text-sm font-mono text-center focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-40"
-                        style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)' }}
+                        style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)', color: 'var(--text-primary)' }}
                       />
                     </div>
                   );
@@ -1563,25 +1505,13 @@ function BreakForm({
                     const p = allPlayers.find(x => x.id === id);
                     if (!p) return null;
                     return (
-                      <span
+                      <RemovableToken
                         key={id}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-semibold border"
-                        style={{
-                          backgroundColor: 'rgba(127,168,201,0.12)',
-                          color: 'var(--text-primary)',
-                          borderColor: 'rgba(127,168,201,0.4)',
-                        }}
-                      >
-                        {p.name}
-                        <span className="opacity-60 text-[10px] font-normal">{p.team}</span>
-                        <button
-                          onClick={() => removePlayer(id)}
-                          className="w-4 h-4 inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-                          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
+                        label={p.name}
+                        meta={p.team}
+                        removeLabel={`Remove ${p.name}`}
+                        onRemove={() => removePlayer(id)}
+                      />
                     );
                   })}
                 </div>
@@ -1594,27 +1524,19 @@ function BreakForm({
                   value={playerSearch}
                   onChange={e => setPlayerSearch(e.target.value)}
                   className="w-full rounded-lg border pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                  style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
                 />
               </div>
               {playerSearch.trim().length > 0 && filteredPlayers.length > 0 && (
-                <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
+                <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--rule)' }}>
                   {filteredPlayers.map(p => (
-                    <button
+                    <PickerOption
                       key={p.id}
-                      onClick={() => addPlayer(p.id)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-sm hover:opacity-80 transition-opacity border-b last:border-b-0"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="w-3 h-3 opacity-60" />
-                        <span>{p.name}</span>
-                        {p.is_rookie && (
-                          <span className="text-[9px] px-1 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>
-                        )}
-                      </span>
-                      <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.team}</span>
-                    </button>
+                      name={p.name}
+                      meta={p.team}
+                      badge={p.is_rookie ? <span className="t-mark text-accent-key">rc</span> : null}
+                      onSelect={() => addPlayer(p.id)}
+                    />
                   ))}
                 </div>
               )}
@@ -1634,7 +1556,7 @@ function BreakForm({
                 value={askPrice}
                 onChange={e => setAskPrice(e.target.value)}
                 className="w-full rounded-lg border pl-7 pr-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
             </div>
           </div>
@@ -1646,7 +1568,7 @@ function BreakForm({
               value={platform}
               onChange={e => setPlatform(e.target.value as Platform)}
               className="w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+              style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
             >
               <option value="">Select platform…</option>
               {PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -1658,7 +1580,7 @@ function BreakForm({
                 value={platformOther}
                 onChange={e => setPlatformOther(e.target.value)}
                 className="w-full mt-2 rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
             )}
           </div>
@@ -1668,24 +1590,22 @@ function BreakForm({
             <>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-tertiary)' }}>How did it go?</label>
-                <div className="flex gap-2">
+                <div role="radiogroup" aria-label="How did it go?" className="flex gap-2">
                   {OUTCOME_OPTIONS.map(o => {
                     const Icon = o.icon;
                     const selected = outcome === o.value;
                     return (
-                      <button
+                      <ToggleChip
                         key={o.value}
+                        size="lg"
+                        state="checked"
+                        selected={selected}
+                        className="flex-1"
                         onClick={() => setOutcome(o.value)}
-                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-bold transition-all"
-                        style={{
-                          backgroundColor: selected ? `${o.color}20` : 'var(--terminal-bg)',
-                          border: `2px solid ${selected ? o.color : 'var(--terminal-border)'}`,
-                          color: selected ? o.color : 'var(--text-tertiary)',
-                        }}
                       >
-                        <Icon className="w-4 h-4" />
+                        <Icon className={o.tone} />
                         {o.label}
-                      </button>
+                      </ToggleChip>
                     );
                   })}
                 </div>
@@ -1696,7 +1616,7 @@ function BreakForm({
                 placeholder="Notes (optional) — what did you pull?"
                 rows={2}
                 className="w-full rounded-lg border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
             </>
           )}
@@ -1706,8 +1626,8 @@ function BreakForm({
           <label
             className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 cursor-pointer select-none"
             style={{
-              borderColor: isTest ? 'var(--signal-watch)' : 'var(--terminal-border)',
-              backgroundColor: 'var(--terminal-bg)',
+              borderColor: isTest ? 'var(--signal-watch)' : 'var(--rule)',
+              backgroundColor: 'var(--bg)',
             }}
           >
             <div className="min-w-0">
@@ -1731,25 +1651,21 @@ function BreakForm({
           )}
 
           <div className="flex gap-3">
-            <button
-              onClick={onCancel}
-              className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all"
-              style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-            >
+            <Button variant="outline" size="lg" className="flex-1" onClick={onCancel}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1"
               onClick={handleSubmit}
               disabled={!canSubmit}
-              className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2"
-              style={{ background: 'var(--gradient-blue)' }}
             >
               {submitting ? 'Saving…' : (
                 mode === 'new'
                   ? <><Sparkles className="w-4 h-4" /> Analyze & Save</>
                   : 'Save Break'
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

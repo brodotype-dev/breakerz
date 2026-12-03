@@ -36,7 +36,7 @@ function AuthBounceBanner() {
       <p style={{ color: 'var(--text-secondary)' }}>{message}</p>
       <p className="mt-2" style={{ color: 'var(--text-secondary)' }}>
         Already invited?{' '}
-        <Link href="/auth/signin" style={{ color: 'var(--accent-blue)' }}>
+        <Link href="/auth/signin" style={{ color: 'var(--accent-key)' }}>
           Sign in with your approved email →
         </Link>
       </p>
@@ -88,7 +88,7 @@ export default function WaitlistPage() {
 
   if (state === 'success' || state === 'already') {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--bg)' }}>
         <div className="w-full max-w-sm text-center space-y-4">
           <div
             className="inline-flex items-center justify-center w-14 h-14 rounded-full mb-2"
@@ -110,11 +110,11 @@ export default function WaitlistPage() {
                 href={DISCORD_INVITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-colors hover:bg-[var(--terminal-surface-hover)]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-colors hover:bg-[var(--subtle)]"
                 style={{
-                  border: '1px solid var(--terminal-border)',
+                  border: '1px solid var(--rule)',
                   color: 'var(--text-primary)',
-                  backgroundColor: 'var(--terminal-surface)',
+                  backgroundColor: 'var(--panel)',
                 }}
               >
                 <DiscordIcon className="text-[#5865F2]" size={16} />
@@ -133,15 +133,8 @@ export default function WaitlistPage() {
   return (
     <div
       className="min-h-screen relative overflow-hidden"
-      style={{ backgroundColor: 'var(--terminal-bg)', background: 'var(--gradient-hero)' }}
+      style={{ backgroundColor: 'var(--bg)' }}
     >
-      {/* Background effects */}
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)',
-          backgroundSize: '40px 40px',
-        }} />
-
       {/* Hero: two-column layout (vertically centered) */}
       <div className="relative min-h-screen flex items-center px-6 pt-16 pb-12 max-w-6xl mx-auto">
         <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
@@ -154,7 +147,7 @@ export default function WaitlistPage() {
                 <Logo variant="lockup" height={40} width={200} className="h-10 w-auto" priority />
                 <span
                   className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full"
-                  style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)', border: '1px solid rgba(127,168,201,0.3)' }}
+                  style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-key)', border: '1px solid rgba(127,168,201,0.3)' }}
                 >
                   Private Beta
                 </span>
@@ -173,19 +166,19 @@ export default function WaitlistPage() {
               {([
                 {
                   icon: Zap,
-                  gradient: 'var(--gradient-blue)',
+                  gradient: 'var(--accent-key)',
                   title: 'BreakIQ Insights',
                   body: 'Research any break before you buy in. Our take + comps + risk flags — you make the call.',
                 },
                 {
                   icon: TrendingUp,
-                  gradient: 'var(--gradient-green)',
+                  gradient: 'var(--buy)',
                   title: 'Live Slot Pricing',
                   body: 'Odds-weighted EV per player, adjusted for buzz and market signals.',
                 },
                 {
                   icon: 'slab',
-                  gradient: 'var(--gradient-orange)',
+                  gradient: 'var(--hold)',
                   title: 'Slab Analysis',
                   body: 'Upload a cert image and get instant market value and comp sales for graded cards.',
                 },
@@ -217,9 +210,9 @@ export default function WaitlistPage() {
           <div>
             <div
               className="rounded-xl overflow-hidden"
-              style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+              style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
             >
-              <div className="h-1" style={{ background: 'var(--gradient-blue)' }} />
+              <div className="h-1" style={{ background: 'var(--accent-key)' }} />
               <div className="p-8 space-y-6">
                 <Suspense fallback={null}>
                   <AuthBounceBanner />
@@ -244,7 +237,7 @@ export default function WaitlistPage() {
                       autoComplete="name"
                       placeholder="Your name"
                       className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
 
@@ -259,7 +252,7 @@ export default function WaitlistPage() {
                       required
                       placeholder="you@example.com"
                       className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
 
@@ -272,7 +265,7 @@ export default function WaitlistPage() {
                       rows={2}
                       placeholder="e.g. Bowman Draft, Prizm Basketball, running breaks on YouTube..."
                       className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
-                      style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      style={{ borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
 
@@ -284,7 +277,7 @@ export default function WaitlistPage() {
                     type="submit"
                     disabled={state === 'loading'}
                     className="w-full rounded-lg px-4 py-2.5 text-sm font-bold text-white flex items-center justify-center gap-2 transition-all disabled:opacity-50 hover:opacity-90"
-                    style={{ background: 'var(--gradient-blue)' }}
+                    style={{ background: 'var(--accent-key)' }}
                   >
                     {state === 'loading' ? 'Submitting…' : (
                       <>Request access <ChevronRight className="w-4 h-4" /></>
@@ -294,22 +287,22 @@ export default function WaitlistPage() {
               </div>
             </div>
 
-            <p className="text-center text-xs mt-4" style={{ color: 'var(--text-disabled)' }}>
+            <p className="text-center text-xs mt-4" style={{ color: 'var(--ink3)' }}>
               Already have an account?{' '}
-              <Link href="/auth/signin" style={{ color: 'var(--accent-blue)' }}>
+              <Link href="/auth/signin" style={{ color: 'var(--accent-key)' }}>
                 Sign in →
               </Link>
             </p>
 
-            <p className="text-center text-[11px] mt-4 px-4" style={{ color: 'var(--text-disabled)' }}>
+            <p className="text-center text-[11px] mt-4 px-4" style={{ color: 'var(--ink3)' }}>
               By requesting access you agree to our{' '}
               <Link href="/terms" style={{ color: 'var(--text-secondary)' }}>Terms</Link>
               {' '}and{' '}
               <Link href="/privacy" style={{ color: 'var(--text-secondary)' }}>Privacy Policy</Link>.
             </p>
 
-            <p className="text-center text-xs mt-3" style={{ color: 'var(--text-disabled)' }}>
-              <Link href="/admin/login" style={{ color: 'var(--text-disabled)' }}>
+            <p className="text-center text-xs mt-3" style={{ color: 'var(--ink3)' }}>
+              <Link href="/admin/login" style={{ color: 'var(--ink3)' }}>
                 Admin login
               </Link>
             </p>
@@ -344,7 +337,7 @@ export default function WaitlistPage() {
             {/* Free trial */}
             <div
               className="rounded-xl border p-6"
-              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+              style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
             >
               <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
                 Free trial
@@ -365,16 +358,16 @@ export default function WaitlistPage() {
             <div
               className="relative rounded-xl border p-6"
               style={{
-                borderColor: 'var(--accent-blue)',
-                backgroundColor: 'var(--terminal-surface)',
-                boxShadow: '0 0 0 1px var(--accent-blue), 0 8px 32px -8px rgba(127,168,201,0.3)',
+                borderColor: 'var(--accent-key)',
+                backgroundColor: 'var(--panel)',
+                boxShadow: '0 0 0 1px var(--accent-key), 0 8px 32px -8px rgba(127,168,201,0.3)',
               }}
             >
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest"
-                style={{ background: 'var(--gradient-blue)', color: 'white' }}>
+                style={{ background: 'var(--accent-key)', color: 'white' }}>
                 Most Popular
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-blue)' }}>
+              <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-key)' }}>
                 Hobby
               </div>
               <div className="flex items-baseline gap-1 mb-4">
@@ -392,7 +385,7 @@ export default function WaitlistPage() {
             {/* Pro */}
             <div
               className="rounded-xl border p-6"
-              style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+              style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
             >
               <div className="text-[10px] font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-purple)' }}>
                 Pro

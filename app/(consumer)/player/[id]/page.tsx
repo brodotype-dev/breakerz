@@ -7,6 +7,8 @@ import { ArrowLeft, ExternalLink, AlertCircle, MessageSquare, TrendingUp, Trendi
 import ChaseHeartButton from '@/components/breakiq/ChaseHeartButton';
 import { IconPlayerBadge, BullishBadge, BearishBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import { computeEffectiveScore, formatCurrency } from '@/lib/engine';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
+import { Badge } from '@/components/ui/badge';
 
 type Lifecycle = 'pre_release' | 'live' | 'dormant';
 
@@ -92,10 +94,13 @@ type ProfileResponse = {
   };
 };
 
-const LIFECYCLE_LABELS: Record<Lifecycle, { text: string; bg: string; fg: string }> = {
-  live: { text: 'LIVE', bg: 'var(--signal-buy-bg)', fg: 'var(--buy)' },
-  pre_release: { text: 'PRE-RELEASE', bg: 'rgba(141,134,184,0.14)', fg: '#a855f7' },
-  dormant: { text: 'DORMANT', bg: 'rgba(148,163,184,0.14)', fg: '#94a3b8' },
+// Lifecycle is an identity, so it keeps a colour — but on the text and the
+// hairline, not as a wash. `#94a3b8` for dormant was a raw slate literal that
+// tracked neither theme.
+const LIFECYCLE_LABELS: Record<Lifecycle, { text: string; tone: 'buy' | 'purple' | 'neutral' }> = {
+  live: { text: 'LIVE', tone: 'buy' },
+  pre_release: { text: 'PRE-RELEASE', tone: 'purple' },
+  dormant: { text: 'DORMANT', tone: 'neutral' },
 };
 
 function formatDate(iso: string): string {
@@ -139,8 +144,8 @@ export default function PlayerProfilePage() {
   if (error || !data) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm" style={{ color: '#ef4444' }}>{error ?? 'Player not found'}</p>
-        <Link href="/chase" className="text-xs underline" style={{ color: 'var(--accent-blue)' }}>Back to chase</Link>
+        <p className="text-sm" style={{ color: 'var(--pass)' }}>{error ?? 'Player not found'}</p>
+        <Link href="/chase" className="text-xs underline" style={{ color: 'var(--accent-key)' }}>Back to chase</Link>
       </div>
     );
   }
@@ -148,15 +153,14 @@ export default function PlayerProfilePage() {
   const score = computeEffectiveScore(data.player.buzz_score, data.player.breakerz_score, data.player.is_icon);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto">
-          <Link href="/chase" className="inline-flex items-center gap-1.5 text-xs font-medium mb-3 hover:opacity-80" style={{ color: 'var(--text-secondary)' }}>
+          <Link href="/chase" className="focus-ring mb-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium text-ink2 hover:text-ink">
             <ArrowLeft className="w-3.5 h-3.5" /> Chase
           </Link>
           <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -168,7 +172,7 @@ export default function PlayerProfilePage() {
                     {data.player.name}
                   </h1>
                   {data.player.is_rookie && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
+                    <Badge tone="key" size="sm">RC</Badge>
                   )}
                   {data.player.is_icon && <IconPlayerBadge />}
                   {score > 0.1 && <BullishBadge />}
@@ -184,7 +188,7 @@ export default function PlayerProfilePage() {
               <Link
                 href={`/break/${data.featured_market.product_slug}`}
                 className="rounded-lg px-3 py-2 transition-colors hover:bg-[rgba(255,255,255,0.04)]"
-                style={{ border: '1px solid var(--terminal-border)' }}
+                style={{ border: '1px solid var(--rule)' }}
               >
                 <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-tertiary)' }}>
                   Latest EV Mid
@@ -206,7 +210,7 @@ export default function PlayerProfilePage() {
         </div>
       </div>
 
-      <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto space-y-5">
+      <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto stack-section">
         {/* ── Section: BreakIQ Insights — top of page, prominent ────────── */}
         <Section
           title="BreakIQ Insights"
@@ -226,7 +230,7 @@ export default function PlayerProfilePage() {
           <div className="space-y-2.5">
             {data.insights.risk_flags.map((f, i) => (
               <div key={`f-${i}`} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'rgba(194,112,95,0.35)', backgroundColor: 'rgba(194,112,95,0.05)' }}>
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#ef4444' }} />
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--pass)' }} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <RiskFlagBadge type={f.flag_type} note={f.note ?? ''} />
@@ -245,10 +249,10 @@ export default function PlayerProfilePage() {
             {data.insights.sentiment.map(s => {
               const delta = (s.new_score ?? 0) - (s.prev_score ?? 0);
               return (
-                <div key={s.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
+                <div key={s.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}>
                   {delta >= 0
                     ? <TrendingUp className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--buy)' }} />
-                    : <TrendingDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#ef4444' }} />
+                    : <TrendingDown className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--pass)' }} />
                   }
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs">
@@ -275,10 +279,10 @@ export default function PlayerProfilePage() {
 
             {data.insights.observations.map(o => (
               <div key={o.id} className="rounded-lg border px-3 py-2.5 flex items-start gap-2.5" style={{ borderColor: 'rgba(141,134,184,0.35)', backgroundColor: 'rgba(141,134,184,0.05)' }}>
-                <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#a855f7' }} />
+                <MessageSquare className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--purple)' }} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-bold uppercase tracking-wider text-[10px]" style={{ color: '#a855f7' }}>
+                    <span className="font-bold uppercase tracking-wider text-[10px]" style={{ color: 'var(--purple)' }}>
                       {o.observation_type.replace(/_/g, ' ')}
                     </span>
                     <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>{formatShortDate(o.observed_at)}</span>
@@ -357,8 +361,8 @@ function Section({
       </div>
       {empty ? (
         <div
-          className="rounded-lg border-2 border-dashed px-4 py-6 text-center text-xs"
-          style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
+          className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
+          style={{ borderColor: 'var(--rule)', color: 'var(--ink3)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           {emptyText}
         </div>
@@ -404,56 +408,46 @@ function RecentSalesPanel({ comps }: { comps: Comp[] }) {
           </span>
         </h2>
         {/* Raw / Graded segmented toggle */}
-        <div className="inline-flex items-center rounded-md border overflow-hidden text-[10px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div role="tablist" aria-label="Sale grade" className={segmentedTrack}>
           {([
             { key: 'raw', label: 'Raw', count: raw.length },
             { key: 'graded', label: 'Graded', count: graded.length },
-          ] as const).map(opt => {
-            const active = tab === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setTab(opt.key)}
-                className="px-2.5 py-1 transition-colors"
-                style={{
-                  backgroundColor: active ? 'rgba(127,168,201,0.15)' : 'transparent',
-                  color: active ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                }}
-              >
-                {opt.label}
-                <span className="ml-1 font-mono opacity-70">{opt.count}</span>
-              </button>
-            );
-          })}
+          ] as const).map(opt => (
+            <ToggleChip
+              key={opt.key}
+              variant="segment"
+              size="xs"
+              state="selected"
+              selected={tab === opt.key}
+              tabIndex={tab === opt.key ? 0 : -1}
+              onClick={() => setTab(opt.key)}
+            >
+              {opt.label}
+              <span className="t-meta text-ink3">{opt.count}</span>
+            </ToggleChip>
+          ))}
         </div>
       </div>
 
       {visible.length === 0 ? (
         <div
-          className="rounded-lg border-2 border-dashed px-4 py-6 text-center text-xs"
-          style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
+          className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
+          style={{ borderColor: 'var(--rule)', color: 'var(--ink3)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           No {tab === 'raw' ? 'raw' : 'graded'} sales found in the last 180 days.
         </div>
       ) : (
-        <div className="rounded-lg overflow-hidden border" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}>
-          <ul className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+        <div className="rounded-lg overflow-hidden border" style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}>
+          <ul className="divide-y" style={{ borderColor: 'var(--rule)' }}>
             {visible.map((c, i) => {
               const psa10 = c.grade?.includes('10');
               const psa9 = c.grade?.includes('9');
               return (
                 <li key={i} className="flex items-center justify-between px-3 py-2 gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
-                      style={{
-                        backgroundColor: psa10 ? 'rgba(26, 128, 67, 0.12)' : psa9 ? 'rgba(127,168,201,0.12)' : 'rgba(148,163,184,0.12)',
-                        color: psa10 ? 'var(--buy)' : psa9 ? 'var(--accent-blue)' : 'var(--text-tertiary)',
-                      }}
-                    >
+                    <Badge tone={psa10 ? 'buy' : psa9 ? 'key' : 'neutral'} size="xs">
                       {isRawGrade(c.grade) ? 'Raw' : c.grade}
-                    </span>
+                    </Badge>
                     <span className="text-[10px] truncate" style={{ color: 'var(--text-tertiary)' }}>
                       {(c.platform ?? '').replace(/_/g, ' ')}
                     </span>
@@ -480,14 +474,12 @@ function ProductCard({ entry }: { entry: ProductEntry }) {
   return (
     <Link
       href={`/break/${entry.product_slug}`}
-      className="rounded-lg border p-3 transition-colors hover:bg-[var(--terminal-surface-hover)] flex items-start justify-between gap-3"
-      style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+      className="rounded-lg border p-3 transition-colors hover:bg-[var(--subtle)] flex items-start justify-between gap-3"
+      style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap mb-1">
-          <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ backgroundColor: tag.bg, color: tag.fg }}>
-            {tag.text}
-          </span>
+          <Badge tone={tag.tone} size="xs">{tag.text}</Badge>
           {entry.sport && (
             <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>{entry.sport}</span>
           )}
@@ -504,7 +496,7 @@ function ProductCard({ entry }: { entry: ProductEntry }) {
             )}
           </div>
         ) : (
-          <div className="mt-1.5 text-[11px] italic" style={{ color: 'var(--text-disabled)' }}>No pricing yet</div>
+          <div className="mt-1.5 text-[11px] italic" style={{ color: 'var(--ink3)' }}>No pricing yet</div>
         )}
       </div>
       <ExternalLink className="w-3.5 h-3.5 mt-1 shrink-0" style={{ color: 'var(--text-tertiary)' }} />

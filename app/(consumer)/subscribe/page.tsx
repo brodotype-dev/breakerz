@@ -7,6 +7,8 @@ import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { FREE_TIER_ANALYSIS_LIMIT } from '@/lib/usage';
 import { Logo } from '@/components/Logo';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/breakiq/ds';
 
 export default function SubscribePage() {
   const router = useRouter();
@@ -51,14 +53,14 @@ export default function SubscribePage() {
 
   if (plan === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--terminal-bg)' }}>
-        <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }} />
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg)' }}>
+        <Spinner className="size-8 text-accent-key" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="w-full max-w-3xl">
         {/* Header */}
         <div className="text-center mb-10">
@@ -87,11 +89,14 @@ export default function SubscribePage() {
           {/* Hobby */}
           <div
             className="rounded-xl p-6 flex flex-col"
-            style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+            style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
           >
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--gradient-blue)' }}>
-                <Zap className="w-4 h-4 text-white" />
+              <div
+                className="w-8 h-8 rounded-md flex items-center justify-center"
+                style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
+              >
+                <Zap className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
               </div>
               <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Hobby</h2>
             </div>
@@ -116,31 +121,34 @@ export default function SubscribePage() {
               ))}
             </ul>
 
-            <button
+            <Button
+              variant="outline"
+              size="cta"
               onClick={() => handleSubscribe('hobby')}
               disabled={loading !== null}
-              className="w-full py-3 rounded-lg text-sm font-bold transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}
             >
               {loading === 'hobby' ? 'Redirecting to checkout…' : 'Get Hobby'}
-            </button>
+            </Button>
           </div>
 
           {/* Pro */}
           <div
             className="rounded-xl p-6 flex flex-col relative"
-            style={{ border: '2px solid var(--accent-blue)', backgroundColor: 'var(--terminal-surface)', boxShadow: '0 0 30px rgba(127,168,201,0.1)' }}
+            style={{ border: '1px solid var(--ink)', backgroundColor: 'var(--panel)' }}
           >
             <div
-              className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
-              style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}
+              className="t-label absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-md px-2 py-1.5"
+              style={{ backgroundColor: 'var(--btn-bg)', color: 'var(--btn-fg)' }}
             >
               Most Popular
             </div>
 
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}>
-                <Crown className="w-4 h-4 text-white" />
+              <div
+                className="w-8 h-8 rounded-md flex items-center justify-center"
+                style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
+              >
+                <Crown className="w-4 h-4" style={{ color: 'var(--crown)' }} />
               </div>
               <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Pro</h2>
             </div>
@@ -166,29 +174,24 @@ export default function SubscribePage() {
               ))}
             </ul>
 
-            <button
+            <Button
+              size="cta"
               onClick={() => handleSubscribe('pro')}
               disabled={loading !== null}
-              className="w-full py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-              style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}
             >
               {loading === 'pro' ? 'Redirecting to checkout…' : 'Get Pro'}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Free trial note */}
         <div className="text-center mt-8">
-          <button
-            onClick={() => router.push('/')}
-            className="text-sm font-medium hover:underline"
-            style={{ color: 'var(--text-tertiary)' }}
-          >
+          <Button variant="link" size="sm" onClick={() => router.push('/')}>
             Continue with free trial ({FREE_TIER_ANALYSIS_LIMIT} analyses) →
-          </button>
+          </Button>
         </div>
 
-        <p className="text-center text-[11px] mt-6 px-4" style={{ color: 'var(--text-disabled)' }}>
+        <p className="text-center text-[11px] mt-6 px-4" style={{ color: 'var(--ink3)' }}>
           Subscriptions auto-renew until canceled. Cancel anytime in the Stripe customer portal — access continues through the end of your billing period. By subscribing you agree to our{' '}
           <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--text-secondary)' }}>Terms</a>
           {' '}and{' '}

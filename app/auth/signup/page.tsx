@@ -44,7 +44,7 @@ export default async function SignupPage({
   const firstName = entry.full_name?.split(' ')[0] ?? 'there';
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--bg)' }}>
       <SignupForm inviteCode={code} firstName={firstName} />
     </div>
   );
@@ -52,7 +52,7 @@ export default async function SignupPage({
 
 function ErrorState({ message, showSignIn }: { message: string; showSignIn?: boolean }) {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="w-full max-w-sm text-center space-y-4">
         <div className="flex justify-center">
           <Logo variant="wordmark" height={20} width={96} className="h-5 w-auto" />
@@ -67,7 +67,7 @@ function ErrorState({ message, showSignIn }: { message: string; showSignIn?: boo
           <Link
             href="/auth/signin"
             className="text-sm font-medium"
-            style={{ color: 'var(--accent-blue)' }}
+            style={{ color: 'var(--accent-key)' }}
           >
             Sign in →
           </Link>
