@@ -5,7 +5,7 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-02 — ESLint backlog cleared to zero errors, and lint now gates CI
+## 2026-12-03 (latest) — ESLint backlog cleared to zero errors, and lint now gates CI
 
 `npm run lint` reported **90 problems (53 errors, 37 warnings)**, none of them new — all pre-existing on main. Now **0 errors, 18 warnings**, with `tsc --noEmit` clean throughout and the nine offline `verify:*` scripts still passing. No behavior change anywhere.
 
@@ -53,7 +53,7 @@ Reconciling the two histories is left explicitly un-attempted and flagged as rea
 
 ---
 
-## 2026-12-03 (latest) — Topps publishes its own odds and checklists; we now watch for them
+## 2026-12-03 — Topps publishes its own odds and checklists; we now watch for them
 
 Brody found a Topps odds PDF on their Shopify CDN. Odds are the one engine
 input we cannot derive and have always hand-imported, so the question was
