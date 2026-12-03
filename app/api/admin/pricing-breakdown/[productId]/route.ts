@@ -43,8 +43,6 @@ export async function GET(_req: NextRequest, { params }: PageProps) {
     if (ppError) throw ppError;
     if (!playerProducts?.length) return NextResponse.json({ rows: [] });
 
-    const ppIds = playerProducts.map(pp => pp.id);
-
     // 2. Pricing cache (non-expired) — join via player_products to avoid .in() URL length limit
     const { data: cache, error: cacheError } = await supabaseAdmin
       .from('pricing_cache')

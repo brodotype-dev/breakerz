@@ -14,7 +14,7 @@ import {
 } from '@/lib/cascading-sentiment';
 import { getMarketMarkup, MARKET_MARKUP_RANGE } from '@/lib/market-markup';
 import { getRecentObservationsForVerdict, configToComposition } from '@/lib/observation-context';
-import type { PlayerWithPricing, BreakConfig, Signal, BreakFormat, PlayerRiskFlag, ProductLifecycle } from '@/lib/types';
+import type { PlayerWithPricing, BreakConfig, Signal, BreakFormat, PlayerRiskFlag, ProductLifecycle, Product } from '@/lib/types';
 
 const CACHE_TTL_HOURS = 24;
 
@@ -83,12 +83,17 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
     throw new Error('Pick at least one case for any format.');
   }
 
-  const { data: product } = await supabaseAdmin
+  const { data: productRow } = await supabaseAdmin
     .from('products')
     .select('*, sport:sports(*)')
     .eq('id', productId)
     .single();
-  if (!product) throw new Error('Product not found');
+  if (!productRow) throw new Error('Product not found');
+  // supabase-js infers the `sport` embed as an array, because the select
+  // string carries no cardinality; PostgREST returns a single object for a
+  // many-to-one embed. `Product.sport?: Sport` already models the runtime
+  // shape, so adopt it here rather than re-deriving it inline.
+  const product = productRow as unknown as Product;
 
   // Track A kill switch — gates BOTH the prospect weight-share bump (below)
   // AND the rank-tiered base EV floor in the thin-data fallback paths.
@@ -525,7 +530,7 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
   const prompt = `You are a sports card break analyst at Card Breakerz. A collector is evaluating a bundled break configuration.
 
 Product: ${product.name} (${product.year})
-Sport: ${(product.sport as any)?.name ?? 'Unknown'}
+Sport: ${product.sport?.name ?? 'Unknown'}
 Bundle composition: ${composition}
 Format mix: ${formatSummary}
 Selected teams:

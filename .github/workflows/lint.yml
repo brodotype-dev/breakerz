@@ -1,0 +1,46 @@
+# Runs ESLint on every PR and on pushes to main.
+#
+# Why this exists: as of Next 16 there is no build-time ESLint — the `eslint`
+# / `ignoreDuringBuilds` config plumbing was removed from Next entirely — so
+# the Vercel build does NOT lint. Before this workflow, nothing in CI or on
+# Vercel ran `npm run lint`, which is how 53 errors accumulated on main with
+# every PR check green.
+#
+# Scope is deliberately lint-only. `next build` still typechecks (the
+# `typescript.ignoreBuildErrors` escape hatch exists and is not set in
+# next.config.ts), so Vercel already gates `tsc` and duplicating it here
+# would only slow PRs down.
+#
+# Errors fail the job; warnings do not. That is plain `eslint` behaviour with
+# no `--max-warnings`, and it is intentional: the warnings still outstanding
+# are deliberate patterns (an intentional `now` dependency on a countdown
+# memo, an `<img>` for external team-logo CDNs, underscore-prefixed unused
+# params, parser column indices kept for documentation). Failing on them
+# would force churn in correct code. If warnings start creeping, add
+# `--max-warnings <current count>` to ratchet them down — the same approach
+# scripts/verify-data-invariants.ts already uses for data invariants.
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  eslint:
+    name: eslint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Not pinned to Vercel's runtime on purpose: ESLint 9 is
+          # version-insensitive here, and there is no .nvmrc or engines field
+          # in the repo to follow.
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint

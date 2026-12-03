@@ -27,11 +27,11 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
     parser.on('pdfParser_dataReady', (data: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
       const pageLines: string[] = [];
 
-      for (const page of data.Pages) { // eslint-disable-line @typescript-eslint/no-explicit-any
+      for (const page of data.Pages) {
         // Group text items by rounded y (0.1 unit tolerance handles float drift)
         const lineMap = new Map<number, Array<{ x: number; text: string }>>();
 
-        for (const item of page.Texts) { // eslint-disable-line @typescript-eslint/no-explicit-any
+        for (const item of page.Texts) {
           const text = decodeURIComponent(item.R.map((r: any) => r.T).join('')); // eslint-disable-line @typescript-eslint/no-explicit-any
           if (!text.trim()) continue;
           const y = Math.round(item.y * 10); // key in tenths of a unit

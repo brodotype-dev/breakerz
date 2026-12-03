@@ -292,7 +292,7 @@ export default function OnboardingPage() {
                       className="flex-1 py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
                       style={{ background: 'var(--gradient-blue)' }}
                     >
-                      Yes, I'm 18+
+                      Yes, I&apos;m 18+
                     </button>
                     <button
                       onClick={() => setIsOver18(false)}

@@ -173,7 +173,7 @@ export default function GlobalBreakIQBetsDebrief() {
       {status === 'reviewing' && rows.length > 0 && (
         <div className="space-y-3">
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Review Claude's interpretation. These scores will be applied across all products each player appears in.
+            Review Claude&apos;s interpretation. These scores will be applied across all products each player appears in.
           </p>
           <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
             <table className="w-full text-xs">

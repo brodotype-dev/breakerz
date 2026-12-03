@@ -5,6 +5,12 @@ import { checkRole } from '@/lib/auth';
 
 export const maxDuration = 30;
 
+/** One row of the roster select below; `player` is a single object at runtime. */
+type PlayerProductRosterRow = {
+  id: string;
+  player: { name: string | null; team: string | null; is_rookie: boolean | null } | null;
+};
+
 export async function POST(req: NextRequest) {
   const auth = await checkRole('admin', 'contributor');
   if (!auth) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -34,8 +40,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No players found for this product' }, { status: 404 });
     }
 
-    const roster = playerProducts
-      .map((pp: any) => ({
+    // supabase-js infers the `player` embed as an array, because the select
+    // string carries no cardinality; PostgREST returns a single object for a
+    // many-to-one embed, which is what `pp.player?.name` below reads.
+    const roster = (playerProducts as unknown as PlayerProductRosterRow[])
+      .map(pp => ({
         player_product_id: pp.id,
         name: pp.player?.name ?? '',
         team: pp.player?.team ?? '',

@@ -5,6 +5,19 @@ import { checkRole } from '@/lib/auth';
 
 export const maxDuration = 30;
 
+/**
+ * One row of the global player select below. supabase-js infers the `sport`
+ * embed as an array, because the select string carries no cardinality;
+ * PostgREST returns a single object for a many-to-one embed, which is what
+ * `p.sport?.name` reads.
+ */
+type GlobalPlayerRow = {
+  id: string;
+  name: string;
+  team: string | null;
+  sport: { name: string | null } | null;
+};
+
 export async function POST(req: NextRequest) {
   const auth = await checkRole('admin', 'contributor');
   if (!auth) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -25,8 +38,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No players found in database' }, { status: 404 });
     }
 
-    const rosterLines = players
-      .map((p: any) => `- ${p.name} (${p.team || 'N/A'}, ${(p.sport as any)?.name ?? ''}) [id: ${p.id}]`)
+    const roster = players as unknown as GlobalPlayerRow[];
+
+    const rosterLines = roster
+      .map(p => `- ${p.name} (${p.team || 'N/A'}, ${p.sport?.name ?? ''}) [id: ${p.id}]`)
       .join('\n');
 
     const prompt = `You are analyzing a sports card market debrief for ALL players across ALL products.
@@ -87,8 +102,8 @@ IMPORTANT: Only include players explicitly mentioned. If no players are clearly 
     }
 
     // Validate player_ids are real
-    const validIds = new Set(players.map((p: any) => p.id));
-    const nameMap = new Map(players.map((p: any) => [p.id, p.name]));
+    const validIds = new Set(roster.map(p => p.id));
+    const nameMap = new Map(roster.map(p => [p.id, p.name] as const));
 
     const validated = parsed
       .filter(r => validIds.has(r.player_id))

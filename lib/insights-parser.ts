@@ -700,17 +700,17 @@ CRITICAL:
 
   // Validate: drop anything referencing an unknown id and clamp score/strength.
   const validProductIds = new Set(products.map(p => p.id));
-  const playerById = new Map(players.map((p: any) => [p.id, { name: p.name, team: p.team }]));
+  const playerById = new Map(players.map(p => [p.id, { name: p.name, team: p.team }] as const));
   const productById = new Map(products.map(p => [p.id, p.name]));
   // Cascade sentiment kinds reference a team by string. Build a case-insensitive
   // set of valid teams from the roster so we drop rows whose team_name doesn't
   // match anything in the DB (those rows would write but never affect any
   // player_product at engine-read time).
   const validTeamsLower = new Set(
-    players.map((p: any) => (p.team ?? '').trim().toLowerCase()).filter((t: string) => t.length > 0),
+    players.map(p => (p.team ?? '').trim().toLowerCase()).filter(t => t.length > 0),
   );
   const canonicalTeamByLower = new Map<string, string>();
-  for (const p of players as any[]) {
+  for (const p of players) {
     const t = (p.team ?? '').trim();
     if (!t) continue;
     const lower = t.toLowerCase();
@@ -1637,10 +1637,15 @@ RULES:
   const matchCheckText = [input.tabularText, input.narrative, input.notes].filter(Boolean).join('  ');
 
   for (const u of parsed) {
-    if (!u || typeof u !== 'object' || (u as any).kind !== 'asking_price') {
+    if (!u || typeof u !== 'object') {
       dropped.push('not an asking_price update'); continue;
     }
+    // `salvageJsonArrayObjects` returns `object[]`, so read `kind` off the
+    // record view rather than asserting a shape the parse can't guarantee.
     const row = u as Record<string, unknown>;
+    if (row.kind !== 'asking_price') {
+      dropped.push('not an asking_price update'); continue;
+    }
     if (!validProductIds.has(row.product_id as string)) {
       dropped.push(`unknown product_id=${row.product_id}`); continue;
     }
