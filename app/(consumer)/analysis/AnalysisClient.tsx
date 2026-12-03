@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/database.types';
 import { TrendingUp, Sparkles, Zap, ArrowLeft, X, Plus, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
@@ -21,7 +22,7 @@ import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
 import BetaBanner from '@/components/breakiq/BetaBanner';
 import type { AnalysisResult as AnalysisResultShape } from '@/lib/analysis';
 
-const supabase = createClient(
+const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
@@ -46,18 +47,6 @@ interface PlayerOption {
   is_rookie: boolean;
 }
 
-/**
- * Raw row of the `player_products` select further down. supabase-js infers an
- * embedded relation as an array from the select string (which carries no
- * cardinality), but PostgREST returns a single object for a many-to-one
- * embed — hence `r.player.name` in the mapper and the `unknown` launder on
- * the cast. `team` is nullable, which is what the mapper's `!!r.team` filter
- * is screening for.
- */
-type PlayerProductQueryRow = {
-  id: string;
-  player: { name: string; team: string | null; is_rookie: boolean } | null;
-};
 
 // AnalysisResult shape + result-panel UI live in shared modules now —
 // see lib/analysis.ts + components/breakiq/AnalysisResultPanel.tsx.
@@ -109,7 +98,7 @@ export default function AnalysisClient() {
       .eq('product_id', productId)
       .eq('insert_only', false)
       .then(({ data }) => {
-        const rows = ((data ?? []) as unknown as PlayerProductQueryRow[])
+        const rows = (data ?? [])
           .map(r => r.player ? { id: r.id, name: r.player.name, team: r.player.team, is_rookie: r.player.is_rookie } : null)
           .filter((r): r is PlayerOption => !!r && !!r.team);
         rows.sort((a, b) => a.name.localeCompare(b.name));
