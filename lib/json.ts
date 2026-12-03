@@ -34,3 +34,23 @@ export function asJson<T>(value: T): NonNullable<Json> {
 export function asNullableJson<T>(value: T): Json | null {
   return value as Json | null;
 }
+
+/**
+ * The read-side counterpart: asserts the shape of a `jsonb` value coming back
+ * out of Postgres.
+ *
+ * The generated types can only say `Json` for a `jsonb` column, because the
+ * database does not record the shape of what we put in it. Every payload we
+ * read here was written by this codebase, so the shape is known from the write
+ * site — but it is an assertion about our own past writes, not something the
+ * compiler or the database can check. Rows written by an older version of a
+ * parser, or hand-edited in the SQL editor, may not match.
+ *
+ * Prefer validating at the boundary when the shape actually matters. Use this
+ * where the surrounding code already treats the payload defensively (optional
+ * chaining, `?? fallback`, `typeof` checks), which is how most of the
+ * market_observations and pending_insights readers are written.
+ */
+export function fromJson<T>(value: Json | null | undefined): T {
+  return value as T;
+}

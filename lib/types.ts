@@ -1,4 +1,21 @@
-// Database types matching Supabase schema
+// Database types matching Supabase schema.
+//
+// These are the APP-LEVEL contracts, not a mirror of the generated schema
+// types in `lib/database.types.ts`. Several interfaces here are deliberately
+// narrower than the column definitions (see `toProduct` below), and several
+// model computed or joined shapes that no table has. Where an interface IS
+// just a table row, prefer the generated type.
+
+import type { Database } from './database.types';
+
+/** The generated `products` table row, as PostgREST returns it. */
+export type DbProduct = Database['public']['Tables']['products']['Row'];
+
+/** The generated `players` table row, as PostgREST returns it. */
+export type DbPlayer = Database['public']['Tables']['players']['Row'];
+
+/** The generated `player_products` table row, as PostgREST returns it. */
+export type DbPlayerProduct = Database['public']['Tables']['player_products']['Row'];
 
 export interface Sport {
   id: string;
@@ -159,6 +176,87 @@ export interface Product {
   sport?: Sport;
 }
 
+// Narrows a generated `products` row to the `Product` contract above.
+//
+// The schema is wider than the app assumes on five columns, so this assertion
+// is where that gap is recorded rather than spread across call sites. Measured
+// against prod (38 products, 2026-12-03):
+//
+//   sport_id             uuid NULL     — 0 null. Every product has a sport;
+//                                        nothing enforces it but the admin form.
+//   year                 text NULL     — 0 null.
+//   is_active            bool NULL     — 0 null.
+//   hobby_case_cost      numeric NULL  — 12 of 38 ARE null, and `Product`
+//                                        calls it `number`. Consumers doing
+//                                        break-cost math on it are reading
+//                                        null as a number today.
+//   hobby_autos_per_case int NULL      — 37 of 38 ARE null, same problem.
+//
+// The last two are real disagreements, not just a loose schema. They are left
+// as-is here on purpose: correcting them propagates into the engine's break-cost
+// math, which is out of scope for a typing change. Raised separately.
+export function toProduct(row: DbProduct): Product {
+  return row as unknown as Product;
+}
+
+// Narrows a many-to-one embed from `T | null` to `T`.
+//
+// supabase-js types an embed as nullable when the foreign key column is
+// nullable, which is correct: a null FK yields a null embed. Several of ours
+// are nullable in the schema but never null in practice, and the app has always
+// read them unguarded (`p.player.name` appears ~20 times in lib/analysis.ts
+// alone). Measured against prod on 2026-12-03:
+//
+//   player_products.player_id    0 null of 13,513
+//   player_products.product_id   0 null of 13,513
+//   products.sport_id            0 null of 38
+//
+// So this records an invariant the database does not enforce. The real fix is
+// NOT NULL constraints on those columns, which is a migration and not part of a
+// typing change — raised separately. Until then, prefer `?.` where the
+// surrounding code can handle an absent embed, and use this only where the
+// consuming type requires the value.
+export function requiredEmbed<T>(value: T | null | undefined): T {
+  return value as T;
+}
+
+// Narrows a generated `players` row to the `Player` contract above. Same role
+// as `toProduct`, and the same kind of gap. Measured against prod
+// (5,659 players, 2026-12-03):
+//
+//   sport_id        uuid NULL  — 0 null.
+//   is_rookie       bool NULL  — 0 null.
+//   prospect_status text NULL  — unconstrained text in the schema, while
+//                                `Player` narrows it to two literals. No row
+//                                has a value yet, so nothing contradicts the
+//                                narrower type today.
+//   team            text NULL  — 578 of 5,659 ARE null (about 10%), and
+//                                `Player` calls it `string`.
+//
+// `team` is the one that matters. It is read unguarded: lib/analysis.ts builds
+// the verdict prompt with `${p.player.team}`, which renders the string "null"
+// for those players, and team filters compare against it. That is a live
+// defect, not a typing artifact — left untouched here because this is a typing
+// change, and raised separately.
+export function toPlayer(row: DbPlayer): Player {
+  return row as unknown as Player;
+}
+
+// Narrows a generated `player_products` row to the `PlayerProduct` contract.
+//
+// This one is a pure schema-looseness gap: six columns are nullable in the
+// schema and `PlayerProduct` calls all six required, and none of them is
+// actually null in prod (13,513 rows, 2026-12-03) —
+// player_id, product_id, hobby_sets, bd_only_sets, total_sets, insert_only.
+// Unlike `players.team` there is no contradicting data here, so NOT NULL
+// constraints would make the contract true rather than merely convenient.
+// Raised with the other constraint suggestions.
+export function toPlayerProduct<T extends DbPlayerProduct>(
+  row: T,
+): PlayerProduct & Omit<T, keyof DbPlayerProduct> {
+  return row as unknown as PlayerProduct & Omit<T, keyof DbPlayerProduct>;
+}
+
 export interface Player {
   id: string;
   name: string;
@@ -208,7 +306,9 @@ export interface PlayerProduct {
   // player join. Dropped in the cleanup migration.
   is_high_volatility: boolean;
   c_score: number | null;
-  player?: Player;
+  // `player:players(*)` is a many-to-one embed on a schema-nullable FK, so it
+  // can arrive as null, not just absent. Read sites already use `player?.x ?? …`.
+  player?: Player | null;
 }
 
 export interface PlayerRiskFlag {

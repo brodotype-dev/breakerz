@@ -5,10 +5,11 @@ import { Edit, ArrowLeft, LayoutDashboard } from 'lucide-react';
 import ProductForm from '@/components/admin/ProductForm';
 import DangerZone from './DangerZone';
 import type { Product, Sport } from '@/lib/types';
+import { toProduct } from '@/lib/types';
 
 async function getProduct(id: string): Promise<Product | null> {
   const { data } = await supabaseAdmin.from('products').select('*').eq('id', id).maybeSingle();
-  return data;
+  return data ? toProduct(data) : null;
 }
 
 async function getSports(): Promise<Sport[]> {

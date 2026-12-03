@@ -41,6 +41,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { parseInsights, type ParsedUpdate, type ClaudeEffort } from '@/lib/insights-parser';
 import { MODELS, EFFORT } from '@/lib/models';
 import { gradeCase, type CaseVerdict } from '@/lib/evals/grading';
+import { fromJson } from '@/lib/json';
 
 // Grading lives in lib/evals/grading.ts so it can be tested without a
 // Supabase client — see the note at the top of that file.
@@ -116,7 +117,11 @@ export async function loadReplayCases(options: RunOptions = {}): Promise<ReplayC
     .order('id', { ascending: true });
   if (error) throw error;
 
-  const rows = (data ?? []) as Array<{
+  const rows = (data ?? []).map((r) => ({
+    ...r,
+    parsed_updates: fromJson<ParsedUpdate[] | null>(r.parsed_updates),
+    source_attachments: fromJson<unknown[] | null>(r.source_attachments),
+  })) as Array<{
     id: string;
     source_kind: string;
     status: string;
