@@ -81,6 +81,23 @@ the brand name read slightly brown and, at 15.63:1 against body copy's 17.04,
 slightly **weaker than the paragraph beneath it**. Now `#16181c`: 17.04, and
 the wordmark matches the ink it sits next to.
 
+### Scope note: dark is an admin-only theme today
+
+Worth stating, because the fixes above do not all land where they look like
+they land. `data-theme="dark"` is set in exactly ONE place —
+`app/admin/layout.tsx` — and there is no theme toggle and no
+`prefers-color-scheme` wiring anywhere in the consumer tree. **The consumer
+app renders light-only.**
+
+So fix 1 and the dark half of fix 2 are admin fixes in practice; the light
+half of fix 2, plus fixes 3 and 4, are the consumer-facing ones. The dark
+values stay in regardless (Brody, 2026-12-03) — the handoff ships full light
+AND dark token tables, so a consumer dark theme is designed, just not wired,
+and leaving the dark palette broken in the meantime only moves the work later.
+
+This is also why `og-card.svg` below matters more than it first appears: every
+social preview is composed of dark tokens for a theme no consumer can reach.
+
 ### Deliberately not done
 
 The review surfaced four more things, all taste calls rather than defects:
