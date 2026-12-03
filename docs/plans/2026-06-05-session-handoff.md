@@ -14,7 +14,7 @@ Big multi-day session. Everything below is **merged + live on prod** (PRs #177�
 
 ### Data cleanup + import hardening
 - **#181** — `/admin/players` hides card-code junk (`looksLikeRealPlayerName`), widened `CARD_SUBSET_CODE_RE` to `{1,6}-{1,8}`, and **deleted 2,892 quarantined junk player rows** (migration; backed up to `archive_junk_players_20260603` + `_player_products_20260603`).
-- **#182** — **import guards** at the aggregation chokepoint (`computePlayerAggregates`): `normalizePlayerName` (strips glued card-number prefix → "1 Jacob Wilson"→"Jacob Wilson") + `isNonPlayerName` (rejects headers/numbers/codes). Stops the junk recurring. Verify: `npx tsx scripts/verify-name-guards.ts`.
+- **#182** — **import guards** at the aggregation chokepoint (`computePlayerAggregates`): `normalizePlayerName` (strips glued card-number prefix → "1 Jacob Wilson"→"Jacob Wilson") + `isNonPlayerName` (rejects headers/numbers/codes). Stops the junk recurring. Verify: `npm run verify:names`.
 - **#183** — **deleted 31** more header/number-prefixed-dupe junk rows (migration; backed up to `archive_junk_*_20260603_b`).
 
 ### Discord wrong-player matching (the Russell Wilson saga)

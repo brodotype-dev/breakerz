@@ -1,7 +1,7 @@
 /**
  * Verify the matcher's player-agreement gate.
  *
- *   npx tsx scripts/verify-player-gate.ts
+ *   npm run verify:player-gate
  *
  * The tier ladder used to key only on (number, variant) or number alone, never
  * on WHO the card is of. That is correct where a card number identifies one

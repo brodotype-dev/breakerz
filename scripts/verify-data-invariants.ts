@@ -1,8 +1,8 @@
 /**
  * Assert BreakIQ's data invariants against the live database.
  *
- *   npx tsx scripts/verify-data-invariants.ts
- *   npx tsx scripts/verify-data-invariants.ts --json
+ *   npm run verify:data
+ *   npm run verify:data -- --json
  *
  * RUN AFTER ANY CHECKLIST IMPORT, VARIANT HYDRATE, RE-MATCH OR BULK DATA EDIT.
  *

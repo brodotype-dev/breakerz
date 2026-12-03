@@ -35,7 +35,7 @@
  * from undeployed code — the same trap that re-created 201 inverted EV legs on
  * 2026-11-30 (see CHANGELOG).
  *
- * Then run `npx tsx scripts/verify-data-invariants.ts` and refresh pricing on
+ * Then run `npm run verify:data` and refresh pricing on
  * the affected products; `pricing_cache` is not rewritten by this script, so no
  * consumer price moves until the next refresh.
  */
@@ -146,7 +146,7 @@ async function main() {
     }
   }
   console.log('\n\ndone.');
-  console.log('Next: npx tsx scripts/verify-data-invariants.ts, then refresh pricing');
+  console.log('Next: npm run verify:data, then refresh pricing');
   console.log('on the affected products -- pricing_cache is untouched until then.');
 }
 
