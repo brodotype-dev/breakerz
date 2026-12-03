@@ -5,13 +5,13 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Supabase `Database` types wired in; 50 `as unknown as` casts and 31 hand-written row types deleted
+## 2026-12-03 (latest) — Supabase `Database` types wired in; 50 `as unknown as` casts and 32 hand-written row types deleted
 
 `lib/supabase.ts` called `createClient(...)` with no `Database` generic, which is what made the whole `as any` / `as unknown as` class possible: with no schema, supabase-js infers an embedded relation's cardinality **from the select string alone**, and a select string carries no cardinality — so `product:products(name)` was always inferred as `{ name: any }[]` while PostgREST returns a **single object** for a many-to-one embed. The previous entry's 23 `any` fixes could only relabel that mismatch (hand-written row types, cast at the query boundary through `unknown` because the inferred array type does not overlap the real object type). This removes the cause.
 
 `lib/database.types.ts` is now checked in — generated from prod (`zucuzhtiitibsvryenpi`), 2,750 lines, zero `any`, with a header naming the regeneration command. The load-bearing part is the **`Relationships` metadata**: 36 `isOneToOne` entries, which is what lets supabase-js type an embed correctly. The generic is wired into all **nine** client-construction sites (`lib/supabase.ts` ×2, `lib/supabase-server.ts`, two browser clients, three `createBrowserClient` auth forms, the OAuth-callback `createServerClient`, and `middleware.ts`).
 
-**50 `as unknown as` cast expressions across 31 files are gone**, including all 14 the lint PR added, and with them 31 hand-written query-row types. `npm run lint` holds at **0 errors / 18 warnings** (main's exact baseline), `tsc --noEmit` is clean, and all nine offline `verify:*` scripts pass. No behavior change — the one display-layer touch is called out below.
+**50 `as unknown as` cast expressions across 31 files are gone**, including all 14 the lint PR added, and with them 32 hand-written query-row type declarations — 27 deleted outright, 5 replaced by a one-line alias inferred from the query itself. `npm run lint` holds at **0 errors / 18 warnings** (main's exact baseline), `tsc --noEmit` is clean, and all nine offline `verify:*` scripts pass. No behavior change — the one display-layer touch is called out below.
 
 **Wiring the generic exposed 32 pre-existing type lies in 19 files**, about 3× the expected blast radius, because the untyped client had been masking them. They fell into four groups, two with a single shared root cause each, so the fixes are consolidated rather than scattered:
 
@@ -41,6 +41,34 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 **Two CHECK constraints are load-bearing and verified on prod**, because generated types mirror enums, not CHECK constraints: `waitlist_status_check` (4 values) and `breaker_slot_asks_slot_type_check` (3 values). The narrowing assertions at those two sites are sound *because* the database enforces the union, and each now says so with the constraint name and the date it was checked.
 
 Regenerate with the Supabase MCP (`generate_typescript_types`) after any migration, exactly as gotcha #4 prescribes for applying one. `npm run build` cannot complete in a worktree without `.env.local` (module-level client construction fails page-data collection), but it passes its TypeScript phase.
+
+---
+
+## 2026-12-03 — the lint gate no longer disagrees with a local build
+
+Follow-up to the lint gate added earlier today. **ESLint does not honour
+`.gitignore`** — a gitignored file is still linted unless the config ignores
+it, and `public/sw.js` was not in `globalIgnores`.
+
+That file is the service worker Serwist compiles from `app/sw.ts` at build
+time (see [docs/pwa.md](./docs/pwa.md)). It is gitignored, so it is absent
+from a fresh checkout and the new CI job — which runs `npm ci` and lint with
+no build — never sees it. But it exists after any local `npm run build`, where
+it reports an error. So `npm run lint` gave different answers locally and in
+CI depending on whether you had built.
+
+That is worse than no gate: the first person to build and then lint
+reasonably concludes the gate is broken. It is also the same local-vs-CI
+drift that let 53 errors accumulate in the first place.
+
+One line: `"public/sw.js"` added to `globalIgnores` beside
+`docs/design/**/support.js`, for the identical reason — a generated artifact
+we do not author, where any fix would be reverted by the next rebuild.
+
+Scoped to that one path, not `public/**`: verified by writing a throwaway
+`.js` to `public/sw.js` (ignored) and to another name under `public/` (still
+reports the error), so the entry cannot hide real problems in that directory.
+`npm run lint` stays at 0 errors / 18 warnings.
 
 ---
 
