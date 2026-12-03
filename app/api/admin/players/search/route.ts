@@ -29,12 +29,19 @@ export async function GET(req: NextRequest) {
   const hasFilter = hasNameSearch || !!sportId || !!productId || rookie === 'yes' || rookie === 'no';
   if (!hasFilter) return NextResponse.json({ players: [], truncated: false });
 
-  const selectCols = productId
-    ? 'id, name, team, is_rookie, is_icon, is_high_volatility, sports(name), player_products!inner(product_id)'
-    : 'id, name, team, is_rookie, is_icon, is_high_volatility, sports(name)';
-
-  let query = supabaseAdmin.from('players').select(selectCols);
-  if (productId) query = query.eq('player_products.product_id', productId);
+  // Two literal `.select()` calls rather than one ternary-built string:
+  // supabase-js parses the select at the type level, and a union of two
+  // literals defeats that parse (every column types as ParserError). The
+  // `player_products!inner(...)` embed exists only to let the product filter
+  // below reference it; the column itself is never read.
+  let query = productId
+    ? supabaseAdmin
+        .from('players')
+        .select('id, name, team, is_rookie, is_icon, is_high_volatility, sports(name), player_products!inner(product_id)')
+        .eq('player_products.product_id', productId)
+    : supabaseAdmin
+        .from('players')
+        .select('id, name, team, is_rookie, is_icon, is_high_volatility, sports(name)');
   if (hasNameSearch) {
     const escaped = q.replace(/[\\%_]/g, m => `\\${m}`);
     query = query.ilike('name', `%${escaped}%`);
@@ -49,20 +56,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Search failed' }, { status: 500 });
   }
 
-  type Row = {
-    id: string;
-    name: string;
-    team: string | null;
-    is_rookie: boolean | null;
-    is_icon: boolean | null;
-    is_high_volatility: boolean | null;
-    sports: { name: string } | null;
-  };
+  type Row = NonNullable<typeof data>[number];
   // Dedup by id (the product inner-join can repeat a player) and detect the
   // over-fetch sentinel for truncation.
   const seen = new Set<string>();
   const rows: Row[] = [];
-  for (const r of (data as unknown as Row[]) ?? []) {
+  for (const r of data ?? []) {
     if (seen.has(r.id)) continue;
     seen.add(r.id);
     // Drop card-code / card-number junk rows (e.g. "90CAS-DO", "221",

@@ -2,6 +2,8 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { requireRole } from '@/lib/auth';
 import WaitlistTable from './WaitlistTable';
 
+type WaitlistStatus = 'pending' | 'approved' | 'rejected' | 'converted';
+
 export default async function WaitlistPage() {
   await requireRole('admin');
 
@@ -18,8 +20,15 @@ export default async function WaitlistPage() {
   for (const u of authData?.users ?? []) {
     if (u.email) loginByEmail.set(u.email.toLowerCase(), u.last_sign_in_at ?? null);
   }
+  // `waitlist.status` is `text NOT NULL` guarded by a CHECK constraint
+  // (`waitlist_status_check`, verified on prod 2026-12-03) restricting it to
+  // exactly these four values — but the generated types mirror enums, not
+  // CHECK constraints, so the column still types as `string`. The assertion is
+  // sound because the database enforces the union; prod currently holds only
+  // pending / approved / converted, with 'rejected' reachable but unused.
   const enriched = (entries ?? []).map(e => ({
     ...e,
+    status: e.status as WaitlistStatus,
     last_login_at: loginByEmail.get((e.email ?? '').toLowerCase()) ?? null,
   }));
 

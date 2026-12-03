@@ -10,7 +10,8 @@ interface RecommendedPlayer {
   rarestVariant?: {
     id: string;
     variant_name: string;
-    hobby_odds: number | null;
+    // TEXT in the schema; rendered into a template string, never computed on.
+    hobby_odds: string | null;
     card_number: string | null;
     print_run: number | null;
     rankBy: 'odds' | 'print_run';

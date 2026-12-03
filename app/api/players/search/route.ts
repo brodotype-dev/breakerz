@@ -46,16 +46,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Search failed' }, { status: 500 });
   }
 
-  type Row = {
-    id: string;
-    name: string;
-    team: string | null;
-    is_rookie: boolean | null;
-    is_icon: boolean | null;
-    sports: { name: string } | null;
-  };
 
-  const players = (data as unknown as Row[]).map(r => ({
+  const players = (data ?? []).map(r => ({
     id: r.id,
     name: r.name,
     team: r.team,

@@ -83,8 +83,10 @@ export async function GET(req: Request) {
 
     const lastFetchedByProduct = new Map<string, string>();
     for (const row of cacheRows ?? []) {
-      const productId = (row.player_products as unknown as { product_id?: string })?.product_id;
-      if (!productId) continue;
+      // `player_products!inner(product_id)` is a many-to-one embed: one object,
+      // which the Database generic now infers without a launder.
+      const productId = row.player_products?.product_id;
+      if (!productId || !row.fetched_at) continue;
       const existing = lastFetchedByProduct.get(productId);
       if (!existing || row.fetched_at > existing) {
         lastFetchedByProduct.set(productId, row.fetched_at);

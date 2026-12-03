@@ -2,23 +2,6 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { Sparkles, TrendingUp, Users } from 'lucide-react';
 import GlobalBreakIQBetsDebrief from './GlobalBreakIQBetsDebrief';
 
-/**
- * One row of the `recentBets` select below.
- *
- * Without generated Database types, supabase-js infers an embedded relation
- * from the select string alone — and since the string carries no cardinality,
- * it always infers an array (`{ name }[]`). At runtime PostgREST returns a
- * single object for a many-to-one embed, which is why the row is read as
- * `bet.player?.name`. The inferred type is the wrong one, so the cast at the
- * query has to launder through `unknown`; this type is the runtime truth.
- */
-type RecentBetRow = {
-  breakerz_score: number | null;
-  breakerz_note: string | null;
-  player: { name: string | null; team: string | null } | null;
-  product: { name: string | null } | null;
-};
-
 export default async function BreakIQBetsPage() {
   // Fetch global stats
   const [
@@ -37,7 +20,7 @@ export default async function BreakIQBetsPage() {
       .limit(20),
   ]);
 
-  const bets = (recentBets ?? []) as unknown as RecentBetRow[];
+  const bets = recentBets ?? [];
   const bullishCount = bets.filter(b => (b.breakerz_score ?? 0) > 0).length;
   const bearishCount = bets.filter(b => (b.breakerz_score ?? 0) < 0).length;
 

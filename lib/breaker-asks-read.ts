@@ -46,25 +46,6 @@ export interface BreakerAskStats {
   lastPullAt: string | null;
 }
 
-interface AskRow {
-  shop: string;
-  break_ref: string;
-  break_title: string;
-  break_url: string | null;
-  configuration: string | null;
-  sport: string | null;
-  slot_type: 'team' | 'player' | 'other';
-  slot_label: string;
-  ask_price: number | string;
-  is_available: boolean | null;
-  matched_product_id: string | null;
-  resolved_team: string | null;
-  resolved_player_id: string | null;
-  observation_id: string | null;
-  observed_at: string;
-  products: { name: string } | null;
-}
-
 /**
  * The most recent pull for each break currently on a shop's board.
  *
@@ -78,10 +59,10 @@ export async function getBreakerAskStats(windowDays = 14): Promise<BreakerAskSta
 
   const { data, error } = await supabaseAdmin
     .from('breaker_slot_asks')
+    // One literal string, not a `+` concatenation: supabase-js parses the
+    // select at the type level and a concatenation widens to `string`.
     .select(
-      'shop, break_ref, break_title, break_url, configuration, sport, slot_type, slot_label, ' +
-        'ask_price, is_available, matched_product_id, resolved_team, resolved_player_id, ' +
-        'observation_id, observed_at, products(name)'
+      `shop, break_ref, break_title, break_url, configuration, sport, slot_type, slot_label, ask_price, is_available, matched_product_id, resolved_team, resolved_player_id, observation_id, observed_at, products(name)`
     )
     .gte('observed_at', since)
     // Stable secondary key so pagination-free reads stay deterministic
@@ -91,7 +72,7 @@ export async function getBreakerAskStats(windowDays = 14): Promise<BreakerAskSta
     .limit(5000);
 
   if (error) throw error;
-  const rows = (data ?? []) as unknown as AskRow[];
+  const rows = data ?? [];
 
   // Newest observed_at per break.
   const newestByBreak = new Map<string, string>();
@@ -133,7 +114,10 @@ export async function getBreakerAskStats(windowDays = 14): Promise<BreakerAskSta
     }
 
     board.slots.push({
-      slotType: r.slot_type,
+      // `slot_type` is text guarded by a CHECK constraint restricting it to
+      // these three values (`breaker_slot_asks_slot_type_check`, verified on
+      // prod 2026-12-03); generated types mirror enums, not CHECK constraints.
+      slotType: r.slot_type as 'team' | 'player' | 'other',
       slotLabel: r.slot_label,
       askPrice: price,
       isAvailable: r.is_available,

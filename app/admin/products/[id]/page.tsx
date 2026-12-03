@@ -1,7 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import type { Product, Sport } from '@/lib/types';
 import OddsUpload from './OddsUpload';
 import RefreshCatalogButton from './RefreshCatalogButton';
 import RefreshPricingButton from './RefreshPricingButton';
@@ -199,7 +198,7 @@ export default async function ProductDashboardPage({ params }: PageProps) {
     .from('products')
     .select('*, sport:sports(*)')
     .eq('id', id)
-    .single<Product & { sport: Sport }>();
+    .single();
 
   if (!product) notFound();
 
@@ -299,11 +298,6 @@ export default async function ProductDashboardPage({ params }: PageProps) {
   const lastFetched = lastFetchedRow?.fetched_at;
 
   const waxstatSnapshots = await getLatestWaxstatSnapshots(id);
-  const productAny = product as unknown as {
-    waxstat_hobby_url: string | null;
-    waxstat_bd_url: string | null;
-    waxstat_jumbo_url: string | null;
-  };
 
   const autoEligible = autoEligibleCount ?? 0;
   const ppTotalSafe = ppTotal ?? 0;
@@ -663,9 +657,9 @@ export default async function ProductDashboardPage({ params }: PageProps) {
           <WaxstatPanel
             productId={id}
             initialUrls={{
-              hobby: productAny.waxstat_hobby_url,
-              bd: productAny.waxstat_bd_url,
-              jumbo: productAny.waxstat_jumbo_url,
+              hobby: product.waxstat_hobby_url,
+              bd: product.waxstat_bd_url,
+              jumbo: product.waxstat_jumbo_url,
             }}
             initialSnapshots={waxstatSnapshots}
           />

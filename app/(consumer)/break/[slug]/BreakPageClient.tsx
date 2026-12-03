@@ -125,7 +125,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
   // signal; Panini / odds-less products skip it cleanly. Recomputes
   // reactively as the user changes hobby case count.
   const variantsMap = useMemo(() => {
-    const m = new Map<string, Array<{ hobby_odds: number | null }>>();
+    const m = new Map<string, Array<{ hobby_odds: string | null }>>();
     for (const [ppId, variants] of Object.entries(variantsByPlayerProductId)) m.set(ppId, variants);
     return m;
   }, [variantsByPlayerProductId]);

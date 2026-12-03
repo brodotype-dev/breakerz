@@ -19,6 +19,7 @@ import {
 } from '@/lib/insights-parser';
 import { ComponentType, ButtonStyle } from '@/lib/discord';
 import { renderComposition } from '@/lib/observation-ranking';
+import { asJson } from '@/lib/json';
 
 /**
  * Discord caps message `content` at 2000 chars. A capture from a dense web
@@ -230,7 +231,7 @@ export async function scrapeAndStageProposal(opts: {
       discord_channel_id: channelId,
       source_user_id: submittedBy,
       source_text: url,
-      parsed_updates: updates as unknown as object,
+      parsed_updates: asJson(updates),
       source_kind: 'tracked_source_scrape',
       source_attachments: null,
     })

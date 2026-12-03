@@ -10,6 +10,7 @@
 import { supabaseAdmin } from './supabase';
 import { loadCatalogIndex } from './cardhedger-catalog';
 import { resolvePrintRun } from './card-knowledge/print-run';
+import type { Database } from '@/lib/database.types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -275,7 +276,10 @@ export async function hydrateVariantsFromCatalog(productId: string): Promise<Hyd
   }
 
   // 4. Walk catalog rows → build variant inserts + skip list
-  const variantRows: Record<string, unknown>[] = [];
+  // The generated Insert type instead of Record<string, unknown>: the shape is
+  // fully known here, and this way a renamed or dropped column fails the build
+  // rather than the insert.
+  const variantRows: Database['public']['Tables']['player_product_variants']['Insert'][] = [];
   const skippedCounts = new Map<string, number>();
   let scopedOutByCardNumber = 0;
 

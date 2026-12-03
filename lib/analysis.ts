@@ -15,6 +15,7 @@ import {
 import { getMarketMarkup, MARKET_MARKUP_RANGE } from '@/lib/market-markup';
 import { getRecentObservationsForVerdict, configToComposition } from '@/lib/observation-context';
 import type { PlayerWithPricing, BreakConfig, Signal, BreakFormat, PlayerRiskFlag, ProductLifecycle, Product } from '@/lib/types';
+import { toProduct, toPlayer, toPlayerProduct, requiredEmbed } from '@/lib/types';
 
 const CACHE_TTL_HOURS = 24;
 
@@ -89,23 +90,26 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
     .eq('id', productId)
     .single();
   if (!productRow) throw new Error('Product not found');
-  // supabase-js infers the `sport` embed as an array, because the select
-  // string carries no cardinality; PostgREST returns a single object for a
-  // many-to-one embed. `Product.sport?: Sport` already models the runtime
-  // shape, so adopt it here rather than re-deriving it inline.
-  const product = productRow as unknown as Product;
+  const product: Product = { ...toProduct(productRow), sport: productRow.sport ?? undefined };
 
   // Track A kill switch — gates BOTH the prospect weight-share bump (below)
   // AND the rank-tiered base EV floor in the thin-data fallback paths.
   const prospectEnabled = await isFeatureFlagEnabled(PROSPECT_RANK_FLAG);
 
-  const { data: playerProducts } = await supabaseAdmin
+  const { data: rawPlayerProducts } = await supabaseAdmin
     .from('player_products')
     .select('*, player:players(*), buzz_score, breakerz_score')
     .eq('product_id', productId)
     .eq('insert_only', false);
 
-  if (!playerProducts?.length) throw new Error('No players found for this product');
+  if (!rawPlayerProducts?.length) throw new Error('No players found for this product');
+
+  // Narrow once here rather than at each use: `player_id` and the `player`
+  // embed are schema-nullable but never null (see toPlayerProduct).
+  const playerProducts = rawPlayerProducts.map(pp => ({
+    ...toPlayerProduct(pp),
+    player: toPlayer(requiredEmbed(pp.player)),
+  }));
 
   const ids = playerProducts.map(pp => pp.id);
   // Risk flags are player-global now (2026-06-02) — fetch by player_id, not
@@ -147,6 +151,14 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
       if (override) {
         return {
           ...pp,
+          // HV moved to players.is_high_volatility in the 2026-06-02 re-model and
+          // the player_products column is gone from prod, so this spread has been
+          // leaving the field undefined at runtime since that migration. Set to
+          // `false` to keep exactly that truthiness rather than newly sourcing it
+          // off the player join the way lib/pricing-read.ts and
+          // lib/team-fair-value.ts do — that would change what the UI renders, and
+          // this is a typing change. Raised separately.
+          is_high_volatility: false,
           evLow: override.evLow, evMid: override.evMid, evHigh: override.evHigh,
           hobbyEVPerBox: override.evMid,
           hobbyWeight: 0, bdWeight: 0, jumboWeight: 0,
@@ -161,8 +173,16 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
       if (c) {
         return {
           ...pp,
-          evLow: c.ev_low, evMid: c.ev_mid, evHigh: c.ev_high,
-          hobbyEVPerBox: c.ev_mid,
+          // See the note on the first `is_high_volatility: false` above.
+          is_high_volatility: false,
+          // Every pricing_cache EV column is nullable in the schema (0 null in
+          // prod, 6,560 rows). This branch passes the value straight through,
+          // where loadCached in lib/pricing-read.ts coalesces the same columns
+          // with `?? 0` — so a null row would reach the engine as null here and
+          // as 0 there. The inconsistency predates this change and is left
+          // as-is rather than silently picking a winner; raised separately.
+          evLow: c.ev_low as number, evMid: c.ev_mid as number, evHigh: c.ev_high as number,
+          hobbyEVPerBox: c.ev_mid as number,
           hobbyWeight: 0, bdWeight: 0, jumboWeight: 0,
           hobbySlotCost: 0, bdSlotCost: 0, jumboSlotCost: 0,
           totalCost: 0,
@@ -191,9 +211,19 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
             evMid: variantEVs.reduce((sum, v) => sum + v.evMid * v.sets, 0) / totalSets,
             evHigh: variantEVs.reduce((sum, v) => sum + v.evHigh * v.sets, 0) / totalSets,
           };
-          const oddsVariants = variantEVs.filter(v => v.hobby_odds != null && v.hobby_odds > 0);
+          // `player_product_variants.hobby_odds` is a TEXT column (as is
+          // breaker_odds; jumbo_odds is numeric), so these arrive as strings —
+          // lib/types.ts has always declared them `number | null`. The code
+          // below relied on JS coercing the string in `> 0` and `1 / x`; the
+          // explicit Number() is exactly equivalent (both paths run ToNumber,
+          // including for '' -> 0 and a non-numeric string -> NaN), so this
+          // reads the same values it always did. All 74,034 non-null values in
+          // prod parse cleanly today. The column's type is raised separately.
+          const oddsVariants = variantEVs.filter(
+            v => v.hobby_odds != null && Number(v.hobby_odds) > 0,
+          );
           hobbyEVPerBox = oddsVariants.length > 0
-            ? oddsVariants.reduce((sum, v) => sum + v.evMid * (1 / v.hobby_odds!), 0)
+            ? oddsVariants.reduce((sum, v) => sum + v.evMid * (1 / Number(v.hobby_odds)), 0)
             : ev.evMid;
         } else if (pp.cardhedger_card_id) {
           ev = await computeLiveEV(pp.cardhedger_card_id);
@@ -228,6 +258,8 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
 
         return {
           ...pp,
+          // See the note on the first `is_high_volatility: false` above.
+          is_high_volatility: false,
           evLow: ev.evLow, evMid: ev.evMid, evHigh: ev.evHigh,
           hobbyEVPerBox,
           hobbyWeight: 0, bdWeight: 0, jumboWeight: 0,
@@ -243,6 +275,8 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
           : (pp.player?.is_rookie ? 15 : 8);
         return {
           ...pp,
+          // See the note on the first `is_high_volatility: false` above.
+          is_high_volatility: false,
           evLow: Math.round(evMid * 0.35), evMid, evHigh: Math.round(evMid * 2.5),
           hobbyEVPerBox: evMid,
           hobbyWeight: 0, bdWeight: 0, jumboWeight: 0,

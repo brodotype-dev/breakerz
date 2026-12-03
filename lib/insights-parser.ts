@@ -1440,15 +1440,7 @@ export async function parseBreakPrice(input: BreakPriceInput): Promise<BreakPric
   // like Bowman Best are hobby-only by convention). Lets Claude reason
   // about "JUMBO" titled breaks on hobby-only products without flipping
   // composition to jumbo when no jumbo SKU exists.
-  const productLines = products.map((p: {
-    id: string;
-    name: string;
-    year: string;
-    product_line: string | null;
-    hobby_case_cost: number | null;
-    bd_case_cost: number | null;
-    jumbo_case_cost: number | null;
-  }) => {
+  const productLines = products.map((p) => {
     const formats: string[] = [];
     if (p.hobby_case_cost != null) formats.push('hobby');
     if (p.bd_case_cost != null)    formats.push('bd');

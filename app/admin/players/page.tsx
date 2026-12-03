@@ -14,15 +14,6 @@ import GlobalPlayersManager, { type GlobalPlayerRow } from './GlobalPlayersManag
 
 export const dynamic = 'force-dynamic';
 
-type PlayerRowDb = {
-  id: string;
-  name: string;
-  team: string | null;
-  is_rookie: boolean | null;
-  is_icon: boolean | null;
-  is_high_volatility: boolean | null;
-  sports: { name: string } | null;
-};
 
 export default async function AdminPlayersPage() {
   // Active flags first — they define part of the managed set and attach to rows.
@@ -52,8 +43,8 @@ export default async function AdminPlayersPage() {
     .or('is_icon.eq.true,is_high_volatility.eq.true')
     .order('name', { ascending: true });
 
-  const byId = new Map<string, PlayerRowDb>();
-  for (const p of (attrRows ?? []) as unknown as PlayerRowDb[]) byId.set(p.id, p);
+  const byId = new Map<string, NonNullable<typeof attrRows>[number]>();
+  for (const p of attrRows ?? []) byId.set(p.id, p);
 
   // Pull in flagged players that aren't already covered by the attr query.
   const missingIds = [...flagsByPlayer.keys()].filter(id => !byId.has(id));
@@ -62,7 +53,7 @@ export default async function AdminPlayersPage() {
       .from('players')
       .select('id, name, team, is_rookie, is_icon, is_high_volatility, sports(name)')
       .in('id', missingIds);
-    for (const p of (extra ?? []) as unknown as PlayerRowDb[]) byId.set(p.id, p);
+    for (const p of extra ?? []) byId.set(p.id, p);
   }
 
   const managed: GlobalPlayerRow[] = [...byId.values()]

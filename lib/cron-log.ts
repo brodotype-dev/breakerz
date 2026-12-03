@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase';
+import { asNullableJson } from '@/lib/json';
 
 export interface CronRunSummary {
   cronPath: string;
@@ -39,7 +40,7 @@ export async function recordCronRun(summary: CronRunSummary): Promise<void> {
     errors: summary.errors,
     skipped: summary.skipped,
     success,
-    details: summary.details ?? null,
+    details: asNullableJson(summary.details ?? null),
   });
 
   if (error) {
