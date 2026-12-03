@@ -22,6 +22,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase';
 import { matchBreakTitle, type MatchableProduct } from '@/lib/break-feed-match';
+import { asNullableJson } from '@/lib/json';
 
 export type BreakFeedKind = 'steel_city' | 'fanatics_live';
 
@@ -439,7 +440,7 @@ export async function refreshBreakFeed(): Promise<BreakFeedSummary> {
           match_reason: match.reason,
           last_seen_at: now,
           disappeared_at: null,
-          raw: row.raw as Record<string, unknown>,
+          raw: asNullableJson(row.raw),
         };
       });
 

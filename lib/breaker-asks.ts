@@ -46,6 +46,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { matchBreakTitle, type MatchableProduct } from '@/lib/break-feed-match';
 import { deriveSourceType, type SlotComposition } from '@/lib/types';
 import { errText } from '@/lib/format-error';
+import { asNullableJson } from '@/lib/json';
 
 /** The feed `kind` is the protocol, not the shop — see the per-source migration. */
 const SHOPIFY_BREAKS_KIND = 'shopify_breaks';
@@ -737,7 +738,7 @@ export async function refreshBreakerAsks(
             match_reason: match.reason,
             last_seen_at: now,
             disappeared_at: null,
-            raw: brk.raw as Record<string, unknown>,
+            raw: asNullableJson(brk.raw),
           },
           { onConflict: 'kind,source_ref' }
         );

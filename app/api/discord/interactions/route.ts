@@ -25,6 +25,7 @@ import { deriveSourceType } from '@/lib/types';
 import { scrapeEditorial } from '@/lib/scrapers/editorial';
 import { detectGoogleSheet, fetchGoogleSheetXlsx } from '@/lib/google-sheets';
 import { xlsxBufferToMarkdown, csvTextToMarkdown, formatTabularSourceLabel } from '@/lib/tabular-extract';
+import { asJson } from '@/lib/json';
 import {
   computeStopAt,
   computeNextScrapeAt,
@@ -397,7 +398,7 @@ async function handleInsight(interaction: SlashCommandInteraction): Promise<Next
           discord_channel_id: interaction.channel_id,
           source_user_id: user.id,
           source_text: narrative ?? (images.length > 0 ? `[${images.length} screenshot${images.length === 1 ? '' : 's'}: ${attachments.map(a => a.filename).join(', ')}]` : ''),
-          parsed_updates: updates as unknown as object,
+          parsed_updates: asJson(updates),
           source_kind: 'insight',
           source_attachments: attachments.length > 0
             ? attachments.map(a => ({ url: a.url, filename: a.filename, content_type: a.content_type ?? null }))
@@ -863,7 +864,7 @@ async function handleBreakPrice(interaction: SlashCommandInteraction): Promise<N
             discord_channel_id: interaction.channel_id,
             source_user_id: user.id,
             source_text: `[json: ${fileAttachment.filename}, ${updates.length} ask${updates.length === 1 ? '' : 's'}]`,
-            parsed_updates: updates as unknown as object,
+            parsed_updates: asJson(updates),
             source_kind: 'break_price',
             source_attachments: [{ url: fileAttachment.url, filename: fileAttachment.filename, content_type: fileAttachment.content_type ?? null }],
           })
@@ -1044,7 +1045,7 @@ async function handleBreakPrice(interaction: SlashCommandInteraction): Promise<N
           discord_channel_id: interaction.channel_id,
           source_user_id: user.id,
           source_text: narrative ?? (tabularSource ? `[${tabularSource}${urlOption ? ` ${urlOption}` : ''}]` : (images.length > 0 ? `[${images.length} screenshot${images.length === 1 ? '' : 's'}: ${attachments.map(a => a.filename).join(', ')}]` : '')),
-          parsed_updates: updates as unknown as object,
+          parsed_updates: asJson(updates),
           source_kind: 'break_price',
           // Persist CDN URLs so the Refine flow can re-fetch + re-parse
           // within Discord's ~24h CDN window. Mirrors pending_insights
@@ -1361,7 +1362,7 @@ async function handleBreakPriceFromMessage(interaction: SlashCommandInteraction)
           discord_channel_id: interaction.channel_id,
           source_user_id: user.id,
           source_text: sourceTextSummary,
-          parsed_updates: updates as unknown as object,
+          parsed_updates: asJson(updates),
           source_kind: 'break_price',
           // Image CDN URLs only — re-fetch on Refine. Tabular sources don't
           // get persisted here: Google Sheets URL is in source_text and an
@@ -1570,7 +1571,7 @@ async function handleInsightFromMessage(interaction: SlashCommandInteraction): P
           source_text:
             narrative ??
             `[message context menu: ${imageAttachments.length} screenshot${imageAttachments.length === 1 ? '' : 's'}]`,
-          parsed_updates: updates as unknown as object,
+          parsed_updates: asJson(updates),
           source_kind: 'insight',
           source_attachments: imageAttachments.length > 0
             ? imageAttachments.map(a => ({ url: a.url, filename: a.filename, content_type: a.content_type ?? null }))
@@ -2045,7 +2046,7 @@ async function handleRefineModalSubmit(interaction: ModalSubmitInteraction): Pro
       // pending so ✅/❌/✏️ keep working against the same id.
       const { error: updErr } = await supabaseAdmin
         .from('pending_insights')
-        .update({ parsed_updates: updates as unknown as object })
+        .update({ parsed_updates: asJson(updates) })
         .eq('id', pendingId)
         .eq('status', 'pending');
 
@@ -2316,7 +2317,7 @@ async function applyUpdates(args: {
             scope_id: null,
             scope_team: isTeamScoped ? (u as { team_name: string }).team_name : null,
             product_id: isProductScoped ? (u as { product_id: string }).product_id : null,
-            payload,
+            payload: asJson(payload),
             source_pending_id: args.pendingId,
             source_user_id: args.sourceUserId,
             source_narrative: args.sourceText,
