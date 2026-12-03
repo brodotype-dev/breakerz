@@ -66,7 +66,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
     <div className="space-y-4">
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="font-mono uppercase" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+          <p className="t-label">
             Our take
           </p>
           <PricingFeedback
@@ -84,10 +84,10 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
           style={{ borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}
         >
           <div className="py-band sm:pr-field">
-            <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+            <p className="t-label mb-1.5">
               Verdict
             </p>
-            <p className={VERDICT_CLASS[result.signal]} style={{ fontSize: 25, fontWeight: 700, lineHeight: 1, letterSpacing: '0.02em' }}>
+            <p className={`t-verdict ${VERDICT_CLASS[result.signal]}`}>
               {signalLabel(result.signal)}
             </p>
           </div>
@@ -96,13 +96,13 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
             className="py-band sm:px-field sm:border-l"
             style={{ borderColor: 'var(--rule)' }}
           >
-            <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+            <p className="t-label mb-1.5">
               Fair value
             </p>
-            <p className="font-mono" style={{ fontSize: 29, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
+            <p className="t-figure-hero text-ink">
               {formatCurrency(result.marketFairValue)}
             </p>
-            <p className="font-mono mt-1" style={{ fontSize: 12, color: 'var(--ink3)' }}>
+            <p className="t-figure-sub text-ink3 mt-1">
               {formatCurrency(result.marketFairLow)}–{formatCurrency(result.marketFairHigh)}
             </p>
           </div>
@@ -111,13 +111,13 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
             className="py-band sm:px-field sm:border-l"
             style={{ borderColor: 'var(--rule)' }}
           >
-            <p className="font-mono uppercase mb-1.5" style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}>
+            <p className="t-label mb-1.5">
               Ask vs value
             </p>
-            <p className={`font-mono ${VERDICT_CLASS[result.signal]}`} style={{ fontSize: 29, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.03em' }}>
+            <p className={`t-figure-hero ${VERDICT_CLASS[result.signal]}`}>
               {result.valuePct >= 0 ? '+' : '−'}{Math.abs(result.valuePct).toFixed(0)}%
             </p>
-            <p className="font-mono mt-1" style={{ fontSize: 12, color: 'var(--ink3)' }}>
+            <p className="t-figure-sub text-ink3 mt-1">
               {formatCurrency(result.askPrice)} ask
             </p>
           </div>

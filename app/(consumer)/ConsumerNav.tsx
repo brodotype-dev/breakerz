@@ -99,12 +99,10 @@ export default function ConsumerNav({
                 key={href}
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
+                className="t-nav flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--sel)' : 'transparent',
                   color: active ? 'var(--ink)' : 'var(--ink2)',
-                  fontWeight: 600,
-                  fontSize: 13,
                 }}
               >
                 <Icon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} />
@@ -119,10 +117,7 @@ export default function ConsumerNav({
           })}
         </nav>
 
-        <div
-          className="mt-6 mb-1.5 px-2.5 font-mono uppercase"
-          style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-        >
+        <div className="t-label mt-6 mb-1.5 px-2.5">
           Tools
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -133,12 +128,10 @@ export default function ConsumerNav({
                 key={href}
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
+                className="t-nav flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--sel)' : 'transparent',
                   color: active ? 'var(--ink)' : 'var(--ink2)',
-                  fontWeight: 600,
-                  fontSize: 13,
                 }}
               >
                 <Icon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} />
@@ -151,10 +144,7 @@ export default function ConsumerNav({
         {/* Footer: plan → Discord → account */}
         <div className="mt-auto pt-4">
           <div className="px-2.5">
-            <div
-              className="font-mono uppercase"
-              style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-            >
+            <div className="t-label">
               {planLabel}
             </div>
             <div className="mt-1 mb-2" style={{ fontSize: 12, color: 'var(--ink2)' }}>
@@ -235,12 +225,10 @@ export default function ConsumerNav({
         <div className="flex items-center gap-2">
           <Link
             href="/my-breaks?view=new"
-            className="focus-ring flex items-center gap-1.5 rounded-md px-3 py-2 transition-opacity hover:opacity-90"
+            className="t-button focus-ring flex items-center gap-1.5 rounded-md px-3 py-2 transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--btn-bg)',
               color: 'var(--btn-fg)',
-              fontSize: 13,
-              fontWeight: 600,
             }}
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
@@ -278,10 +266,7 @@ export default function ConsumerNav({
               className="flex items-center justify-between px-4 py-3"
               style={{ borderBottom: '1px solid var(--rule)' }}
             >
-              <span
-                className="font-mono uppercase"
-                style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-              >
+              <span className="t-label">
                 Tools
               </span>
               <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setMenuOpen(false)}>
@@ -375,7 +360,7 @@ export default function ConsumerNav({
               style={{ color: active ? 'var(--ink)' : 'var(--ink3)', minHeight: 56 }}
             >
               <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
-              <span style={{ fontSize: 11, fontWeight: 600 }}>{label}</span>
+              <span className="t-tab">{label}</span>
             </Link>
           );
         })}

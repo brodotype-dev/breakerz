@@ -5,7 +5,78 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the spacing ladder, named
+## 2026-12-03 (latest) — UI: the type roles adopted, and the fonts that never loaded
+
+The type pass (2026-12-03, "a type scale and token-backed utilities") defined
+19 `.t-*` roles in `globals.css`. **Seven of them had zero users.** The same
+shape as the `space-y-section` bug the spacing pass found, and as the button
+and badge passes before it: the vocabulary was written, nothing adopted it.
+
+Four consumer files still set type inline — `AnalysisResultPanel`,
+`ActiveProductsBrowser`, `ConsumerNav` and Home — 43 `fontSize` declarations
+between them. The triple `fontSize: 10, letterSpacing: '0.14em',
+color: 'var(--ink3)'` appeared **nine times**: `.t-label`, written out by
+hand, nine times, including once as a `const EYEBROW` in Home that the type
+pass had already flagged and left.
+
+Converted 22 sites to the roles that existed for them: `t-label` ×9,
+`t-page-title` ×2, `t-subhead`, `t-card-sub`, `t-verdict`, `t-figure-hero`
+×2, `t-figure-sub` ×2, `t-nav` ×2, `t-button`, `t-tab`.
+
+**Two normalizations worth knowing about.** Home's `h1` was
+`clamp(24px, 4vw, 30px)`; it is now `t-page-title`, 22px stepping to 27px at
+`lg` — the one page-title size, not a per-page curve. Its subhead was 15px
+and is now `t-subhead` at 14px. Both shrink slightly. Not adopted: Home's
+22px route-card `h2`, because no role fits it (`t-page-title` scales to 27,
+`t-card-title` is 16) — a role is for a thing, and forcing either would be
+worse than the inline value.
+
+`t-button-lg` deleted. It was 15px/600, which is `<Button size="cta">`'s
+tier, and that component writes the value out on purpose so cva's size
+variants can beat it without losing a specificity fight to a global class.
+Nothing could reach the role; a role nothing can reach drifts.
+
+### The fonts were never loading
+
+Verifying the sweep in a browser — the only reason the spacing pass caught
+its 0px gap — turned up something larger. `.t-label` computed to
+`ui-sans-serif`. So did every `font-mono` utility, `.t-meta`, `.t-mark` and
+every `.t-figure*`. So did `<body>`.
+
+`globals.css` declares, under `:root, [data-theme]`:
+
+```css
+--font-sans: var(--font-public-sans), -apple-system, …;
+--font-mono: var(--font-roboto-mono), 'SF Mono', Monaco, monospace;
+```
+
+and `layout.tsx` put `publicSans.variable` / `robotoMono.variable` on
+`<body>`. A custom property containing an unresolvable `var()` is substituted
+**once, at the element that declares it**, and computes to the
+guaranteed-invalid value. `--font-roboto-mono` did not exist at `:root`, so
+`--font-mono` was invalid there — and *that* is what inherited, empty, all
+the way down, even onto elements where `--font-roboto-mono` was perfectly
+available. `--font-sans` failed the same way, so `body { font-family:
+var(--font-sans) }` was an invalid declaration and the page fell through to
+Tailwind's `ui-sans-serif`.
+
+Neither webfont had been rendering. The handoff's "numbers carry the
+interface — mono, tabular" was not happening on any screen.
+
+Fix is one line: the font variables move to `<html>`, where `:root` can see
+them. Verified after: `--font-mono` resolves to `'Roboto Mono', …` at the
+document element, `<body>` computes to `"Public Sans"`, and `.t-label`
+computes to `"Roboto Mono"`.
+
+Files: `app/globals.css`, `app/layout.tsx`, `app/(consumer)/page.tsx`,
+`app/(consumer)/ConsumerNav.tsx`, `app/(consumer)/ActiveProductsBrowser.tsx`,
+`components/breakiq/AnalysisResultPanel.tsx`.
+
+Verified in the browser in both themes at 375px and 1440px.
+
+---
+
+## 2026-12-03 — UI: the spacing ladder, named
 
 The previous passes all found the same shape of problem — the handoff's
 tokens were migrated and its components were not. Spacing is the exception.

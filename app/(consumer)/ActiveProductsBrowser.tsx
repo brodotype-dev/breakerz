@@ -100,18 +100,13 @@ export default function ActiveProductsBrowser({
           and imply the filters below are worth using. */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div
-            className="font-mono uppercase mb-1.5"
-            style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-          >
+          <div className="t-label mb-1.5">
             Browse all products
           </div>
-          <h2
-            style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.2, letterSpacing: '-0.022em', color: 'var(--ink)' }}
-          >
+          <h2 className="t-page-title">
             Active Products
           </h2>
-          <p className="mt-1" style={{ fontSize: 13, color: 'var(--ink2)' }}>
+          <p className="t-card-sub mt-1">
             Every product we&rsquo;re pricing right now — pick one to value a spot in it.
           </p>
         </div>

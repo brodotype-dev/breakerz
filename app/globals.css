@@ -490,8 +490,12 @@ html {
 @media (min-width: 1024px) { .t-verdict { font-size: 25px; } }
 
 .t-mark   { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: lowercase; }
-.t-button    { font-size: 13px; font-weight: 600; }
-.t-button-lg { font-size: 15px; font-weight: 600; }
+/* .t-button is for a hand-rolled CTA — a nav link styled as a button, say.
+   There is no .t-button-lg beside it: the 15px/600 tier belongs to
+   <Button size="cta">, which writes the value out so cva's size variants can
+   override it without losing a specificity fight to a global class. A role
+   nothing can reach is a role that drifts. */
+.t-button { font-size: 13px; font-weight: 600; }
 .t-nav    { font-size: 13px; font-weight: 600; }
 .t-tab    { font-size: 11px; font-weight: 600; }
 
