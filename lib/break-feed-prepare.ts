@@ -15,6 +15,7 @@
 // findCanonicalSet already solves it — it was just never wired to this.
 
 import { findCanonicalSet } from './cardhedger-catalog';
+import { getCardsBySet } from './cardhedger';
 import { PRODUCT_LINES } from './product-lines';
 
 /**
@@ -140,6 +141,80 @@ export async function probeChecklist(productName: string): Promise<ChecklistSour
 }
 
 /**
+ * What CardHedger and setchecklists actually have for one gap phrase.
+ *
+ * Split out of `prepareGap` so the nightly probe cron and the on-click Prepare
+ * panel run the SAME check. Two implementations would drift, and the column
+ * Brody reads at a glance has to mean what the panel means.
+ */
+export interface GapProbe {
+  chCandidates: Array<{ set_name: string; year?: string; category?: string }>;
+  /** Best candidate's name, or null when CH knows no such set. */
+  chSetName: string | null;
+  /**
+   * How many cards CH actually holds for `chSetName`, or null when we have no
+   * candidate to count (or the count call failed).
+   *
+   * This — not set existence — is the signal. Four sets we looked for exist in
+   * CH as a row with 0 or 1 cards behind them (Gilded, Panini Absolute FB,
+   * Stadium Club BB, Five Star BB). A set-exists checkmark would read green on
+   * exactly the products that cannot be priced, which is backwards.
+   */
+  chCardCount: number | null;
+  checklist: ChecklistSource;
+  /** Network failure, not absence. An empty CH result is data; this is not. */
+  error: string | null;
+}
+
+/** True when CH has enough behind the set name to be worth matching against. */
+export function chIsUsable(p: Pick<GapProbe, 'chSetName' | 'chCardCount'>): boolean {
+  return !!p.chSetName && (p.chCardCount ?? 0) > 1;
+}
+
+export async function probeGap(phrase: string, sportSlug: string | null): Promise<GapProbe> {
+  let error: string | null = null;
+
+  const [chCandidates, checklist] = await Promise.all([
+    findCanonicalSet(phrase, sportSlug ? CH_CATEGORY[sportSlug] : undefined)
+      .then(r => r.slice(0, 5))
+      .catch(err => {
+        error = err instanceof Error ? err.message : 'CardHedger set search failed';
+        return [] as GapProbe['chCandidates'];
+      }),
+    probeChecklist(phrase),
+  ]);
+
+  const chSetName = chCandidates[0]?.set_name ?? null;
+
+  // page_size=1 — we only want the `count` field, not the cards.
+  //
+  // 30s with one retry, not 15s single-shot. Measured 2026-12-02: the count
+  // for "2026 Topps Gilded Collection Baseball" took 8.4s cold and 2.2s warm,
+  // and a 15s ceiling had already produced a spurious timeout on it. CH's
+  // first call for a set it hasn't served recently is slow enough that a tight
+  // budget turns a healthy set into a scary-looking cell.
+  let chCardCount: number | null = null;
+  if (chSetName) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await getCardsBySet(chSetName, 1, 1, { timeoutMs: 30_000 });
+        chCardCount = (res as { count?: number }).count ?? 0;
+        error = null;
+        break;
+      } catch (err) {
+        // Leave null rather than 0: "we couldn't count" is not "there are
+        // none". Writing 0 here would render "Set exists · 0 cards — nothing
+        // to price against yet" for Gilded, which actually holds 3,510 —
+        // sending Brody to request a set CardHedger already has.
+        error = err instanceof Error ? err.message : 'CardHedger card count failed';
+      }
+    }
+  }
+
+  return { chCandidates, chSetName, chCardCount, checklist, error };
+}
+
+/**
  * Build the draft for one coverage-gap phrase.
  *
  * `sportId` is resolved by the caller from the feed row's sport, because the
@@ -153,12 +228,7 @@ export async function prepareGap(
   const { product_line, manufacturer } = inferLine(phrase);
   const year = yearFromName(phrase);
 
-  const [chCandidates, checklist] = await Promise.all([
-    findCanonicalSet(phrase, sportSlug ? CH_CATEGORY[sportSlug] : undefined)
-      .then(r => r.slice(0, 5))
-      .catch(() => []),
-    probeChecklist(phrase),
-  ]);
+  const { chCandidates, checklist } = await probeGap(phrase, sportSlug);
 
   const draft: ProductDraft = {
     name: phrase,
