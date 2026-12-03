@@ -650,25 +650,25 @@ function PlayerRow({
       {/* Row 2 (mobile only) — team + raw avg in a compact strip */}
       <div className="flex items-center justify-between gap-3 md:hidden text-[11px] font-mono" style={{ color: 'var(--text-tertiary)' }}>
         <span className="truncate">{p.player?.team || '—'}</span>
-        <span className="shrink-0" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--text-disabled)' }}>
+        <span className="shrink-0" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--ink3)' }}>
           Raw {rawText}
         </span>
       </div>
 
       {/* md+ columns — hidden by `md:hidden` siblings above */}
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-primary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-primary)' : 'var(--ink3)' }}>
         {rawText}
       </span>
 
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa9_avg_90d != null ? 'var(--text-primary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa9_avg_90d != null ? 'var(--text-primary)' : 'var(--ink3)' }}>
         {snap?.psa9_avg_90d != null ? formatPrice(snap.psa9_avg_90d) : '—'}
       </span>
 
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa10_avg_90d != null ? 'var(--text-primary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.psa10_avg_90d != null ? 'var(--text-primary)' : 'var(--ink3)' }}>
         {snap?.psa10_avg_90d != null ? formatPrice(snap.psa10_avg_90d) : '—'}
       </span>
 
-      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--text-disabled)' }}>
+      <span className="hidden md:inline md:text-right text-xs font-mono" style={{ color: snap?.has_history ? 'var(--text-secondary)' : 'var(--ink3)' }}>
         {snap?.has_history && snap.raw_sales_90d != null ? snap.raw_sales_90d.toLocaleString() : '—'}
       </span>
 

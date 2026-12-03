@@ -191,7 +191,7 @@ export default function SubscribePage() {
           </Button>
         </div>
 
-        <p className="text-center text-[11px] mt-6 px-4" style={{ color: 'var(--text-disabled)' }}>
+        <p className="text-center text-[11px] mt-6 px-4" style={{ color: 'var(--ink3)' }}>
           Subscriptions auto-renew until canceled. Cancel anytime in the Stripe customer portal — access continues through the end of your billing period. By subscribing you agree to our{' '}
           <a href="/terms" target="_blank" rel="noopener" style={{ color: 'var(--text-secondary)' }}>Terms</a>
           {' '}and{' '}

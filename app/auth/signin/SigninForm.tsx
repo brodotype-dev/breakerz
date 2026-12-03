@@ -135,7 +135,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
 
           <div className="flex items-center gap-3">
             <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
-            <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>or</span>
+            <span className="text-xs" style={{ color: 'var(--ink3)' }}>or</span>
             <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
           </div>
 
@@ -205,7 +205,7 @@ export default function SigninForm({ initialError = null }: { initialError?: str
         </>
       )}
 
-      <p className="text-xs text-center" style={{ color: 'var(--text-disabled)' }}>
+      <p className="text-xs text-center" style={{ color: 'var(--ink3)' }}>
         Don&apos;t have an account?{' '}
         <Link href="/waitlist" style={{ color: 'var(--accent-key)' }}>
           Join the waitlist →

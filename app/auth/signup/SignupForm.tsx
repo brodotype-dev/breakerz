@@ -117,7 +117,7 @@ export default function SignupForm({
             >
               {resending ? 'Resending…' : "Didn't get it? Resend"}
             </button>
-            <span style={{ color: 'var(--text-disabled)' }}>·</span>
+            <span style={{ color: 'var(--ink3)' }}>·</span>
             <button
               onClick={() => { setEmailSent(false); setResendMsg(null); }}
               className="underline"
@@ -191,7 +191,7 @@ export default function SignupForm({
           {/* Divider */}
           <div className="flex items-center gap-3">
             <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
-            <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>or</span>
+            <span className="text-xs" style={{ color: 'var(--ink3)' }}>or</span>
             <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
           </div>
 
@@ -242,7 +242,7 @@ export default function SignupForm({
         </>
       )}
 
-      <p className="text-xs text-center" style={{ color: 'var(--text-disabled)' }}>
+      <p className="text-xs text-center" style={{ color: 'var(--ink3)' }}>
         Your invite code is pre-validated.
       </p>
     </div>

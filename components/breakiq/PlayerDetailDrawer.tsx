@@ -280,7 +280,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                               <div>
                                 <span className="font-medium">{v.variant_name}</span>
                                 {!v.cardhedger_card_id && (
-                                  <span className="ml-1.5 text-[9px]" style={{ color: 'var(--text-disabled)' }}>no match</span>
+                                  <span className="ml-1.5 text-[9px]" style={{ color: 'var(--ink3)' }}>no match</span>
                                 )}
                               </div>
                             </td>

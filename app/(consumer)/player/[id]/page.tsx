@@ -362,7 +362,7 @@ function Section({
       {empty ? (
         <div
           className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
-          style={{ borderColor: 'var(--rule)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
+          style={{ borderColor: 'var(--rule)', color: 'var(--ink3)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           {emptyText}
         </div>
@@ -432,7 +432,7 @@ function RecentSalesPanel({ comps }: { comps: Comp[] }) {
       {visible.length === 0 ? (
         <div
           className="rounded-lg border border-dashed px-4 py-6 text-center text-xs"
-          style={{ borderColor: 'var(--rule)', color: 'var(--text-disabled)', backgroundColor: 'rgba(255,255,255,0.01)' }}
+          style={{ borderColor: 'var(--rule)', color: 'var(--ink3)', backgroundColor: 'rgba(255,255,255,0.01)' }}
         >
           No {tab === 'raw' ? 'raw' : 'graded'} sales found in the last 180 days.
         </div>
@@ -496,7 +496,7 @@ function ProductCard({ entry }: { entry: ProductEntry }) {
             )}
           </div>
         ) : (
-          <div className="mt-1.5 text-[11px] italic" style={{ color: 'var(--text-disabled)' }}>No pricing yet</div>
+          <div className="mt-1.5 text-[11px] italic" style={{ color: 'var(--ink3)' }}>No pricing yet</div>
         )}
       </div>
       <ExternalLink className="w-3.5 h-3.5 mt-1 shrink-0" style={{ color: 'var(--text-tertiary)' }} />

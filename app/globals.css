@@ -240,7 +240,13 @@
   --rule-strong: #cfccc5;
   --ink: #16181c;
   --ink2: #5f656d;
-  --ink3: #8b9099;
+  /* #8b9099 until 2026-12-03: 3.07:1 on --bg, 3.21:1 on --panel. The
+     handoff assigns ink3 to labels and row metadata — Roboto Mono at 10px
+     and 11px — which is normal-size text, so the bar is 4.5 and it was
+     failing on roughly 430 surfaces (371 via the --text-tertiary alias,
+     plus the .t-label and .t-meta roles). #6e747c holds the hue (214) and
+     the quiet read; it just stops being unreadable. 4.52 / 4.72. */
+  --ink3: #6e747c;
   --accent-key: #33628c;
   --buy: #1a8043;
   --hold: #8a6a1f;
@@ -253,6 +259,12 @@
   /* Pre-release / chase accent text and disabled text — were hardcoded
      pale literals tuned for dark surfaces, invisible on white. */
   --purple: #5b4f9a;
+  /* 1.93:1 — correct ONLY for a genuinely inactive control, which WCAG
+     exempts. As of 2026-12-03 no consumer surface uses it: all 35 sites
+     were live content (em-dash placeholders, "·" and "/" separators, the
+     word "or", fine print, "(optional)", "No pricing yet", and a /waitlist
+     link, which at this contrast was an interactive element nobody could
+     read). Those moved to --ink3. Admin's ~30 sites are unreviewed. */
   --text-disabled: #b3b7bd;
   --shadow-sm: none;
   --shadow-md: none;
@@ -271,7 +283,13 @@
   --rule-strong: #2e343c;
   --ink: #e6e8ea;
   --ink2: #8b9099;
-  --ink3: #5f656d;
+  /* #5f656d until 2026-12-03 — 3.19 / 3.06, the same failure as light.
+     Moves with its light-theme twin: --ink2 and --ink3 deliberately trade
+     values between the themes, so changing one alone breaks the mirror.
+     4.57 on --bg; 4.38 on --panel, which is still a shade under 4.5 —
+     lifting it further starts reading as --ink2 rather than as metadata,
+     so this is the honest ceiling without restructuring the grey ramp. */
+  --ink3: #777e87;
   --accent-key: #7fa8c9;
   --buy: #4fae72;
   --hold: #a89060;
@@ -494,12 +512,18 @@ html {
   letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--ink3);
 }
+/* Was var(--text-disabled) — 1.93:1, below even the 3.0 floor for non-text
+   UI. That value is defensible for a genuinely inactive control, where WCAG
+   exempts it, but this is a section-label style: it is live content, and so
+   are the separators and fine print elsewhere on --text-disabled. Raising
+   the token instead does not work — nothing legible still reads as
+   disabled — so the fix is to stop using it for things that are not. */
 .t-label-dim,
 .terminal-label-muted { /* -muted is ADMIN ONLY: 18 call sites, no consumer use */
   font-family: var(--font-mono);
   font-size: 10px; font-weight: 400; line-height: 1;
   letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--text-disabled);
+  color: var(--ink3);
 }
 
 /* Rows and cards. The card pair is the handoff's Home "route row" spec:

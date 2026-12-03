@@ -470,7 +470,7 @@ function Label({ children, optional }: { children: React.ReactNode; optional?: b
   return (
     <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-tertiary)' }}>
       {children}
-      {optional && <span className="font-normal normal-case tracking-normal ml-1" style={{ color: 'var(--text-disabled)' }}>(optional)</span>}
+      {optional && <span className="font-normal normal-case tracking-normal ml-1" style={{ color: 'var(--ink3)' }}>(optional)</span>}
     </p>
   );
 }

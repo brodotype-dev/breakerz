@@ -441,7 +441,7 @@ function BreakList({
         {/* Avg vs Fair — descriptive. Over fair (positive) is red, under is green. */}
         <div className="bg-panel p-3 sm:p-4">
           {stats.avgVsFair == null ? (
-            <p className="t-figure" style={{ color: 'var(--text-disabled)' }}>—</p>
+            <p className="t-figure" style={{ color: 'var(--ink3)' }}>—</p>
           ) : (
             <p
               className="t-figure"
@@ -453,7 +453,7 @@ function BreakList({
           <p className="t-label mt-1.5">
             {stats.avgVsFair == null ? 'Avg vs Fair' : stats.avgVsFair >= 0 ? 'Over Fair' : 'Under Fair'}
           </p>
-          <p className="t-meta mt-1" style={{ color: 'var(--text-disabled)' }}>
+          <p className="t-meta mt-1" style={{ color: 'var(--ink3)' }}>
             {stats.avgVsFairSample === 0 ? 'no snapshots' : `across ${stats.avgVsFairSample} break${stats.avgVsFairSample === 1 ? '' : 's'}`}
           </p>
         </div>
@@ -461,18 +461,18 @@ function BreakList({
         {/* Signal mix — what our model flagged at log time. */}
         <div className="bg-panel p-3 sm:p-4">
           {stats.signalSample === 0 ? (
-            <p className="t-figure" style={{ color: 'var(--text-disabled)' }}>—</p>
+            <p className="t-figure" style={{ color: 'var(--ink3)' }}>—</p>
           ) : (
             <div className="t-figure-row flex items-center gap-1.5 whitespace-nowrap">
               <span style={{ color: 'var(--signal-buy)' }}>{stats.signalMix.BUY}B</span>
-              <span style={{ color: 'var(--text-disabled)' }}>·</span>
+              <span style={{ color: 'var(--ink3)' }}>·</span>
               <span style={{ color: 'var(--signal-watch)' }}>{stats.signalMix.WATCH}W</span>
-              <span style={{ color: 'var(--text-disabled)' }}>·</span>
+              <span style={{ color: 'var(--ink3)' }}>·</span>
               <span style={{ color: 'var(--signal-pass)' }}>{stats.signalMix.PASS}P</span>
             </div>
           )}
           <p className="t-label mt-1.5">Signal Mix</p>
-          <p className="t-meta mt-1" style={{ color: 'var(--text-disabled)' }}>
+          <p className="t-meta mt-1" style={{ color: 'var(--ink3)' }}>
             {stats.signalSample === 0 ? 'no snapshots' : `of ${stats.signalSample} rated`}
           </p>
         </div>
@@ -480,9 +480,9 @@ function BreakList({
         <div className="bg-panel p-3 sm:p-4">
           <div className="t-figure-row flex items-center gap-1.5 whitespace-nowrap">
             <span style={{ color: 'var(--signal-buy)' }}>{stats.wins}W</span>
-            <span style={{ color: 'var(--text-disabled)' }}>/</span>
+            <span style={{ color: 'var(--ink3)' }}>/</span>
             <span style={{ color: 'var(--signal-watch)' }}>{stats.mediocres}M</span>
-            <span style={{ color: 'var(--text-disabled)' }}>/</span>
+            <span style={{ color: 'var(--ink3)' }}>/</span>
             <span style={{ color: 'var(--signal-pass)' }}>{stats.busts}B</span>
           </div>
           <p className="t-label mt-1.5">Record</p>

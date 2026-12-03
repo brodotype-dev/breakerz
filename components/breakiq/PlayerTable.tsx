@@ -241,24 +241,24 @@ export default function PlayerTable({
                   {unpriced ? (
                     <>
                       <td className={`${CELL} text-right ${HIDE_BELOW_MD}`}>
-                        <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
                       <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
-                        <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
                       <td className={`${CELL} text-right ${HIDE_BELOW_MD}`}>
-                        <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
                       <td className={`${CELL} text-right`}>
-                        <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
                       {showPyp && (
                         <td className={`${CELL} text-right`}>
-                          <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                          <span className="t-figure-sub text-[var(--ink3)]">—</span>
                         </td>
                       )}
                       <td className={`${CELL} text-right ${HIDE_BELOW_SM}`}>
-                        <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                        <span className="t-figure-sub text-[var(--ink3)]">—</span>
                       </td>
                       <td className={`${CELL} text-right`}>
                         <PricingFeedback
@@ -318,7 +318,7 @@ export default function PlayerTable({
                         if (!pyp) {
                           return (
                             <td className={`${CELL} text-right`}>
-                              <span className="t-figure-sub text-[var(--text-disabled)]">—</span>
+                              <span className="t-figure-sub text-[var(--ink3)]">—</span>
                             </td>
                           );
                         }

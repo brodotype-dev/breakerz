@@ -5,7 +5,115 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — UI: the terminal vocabulary, retired
+## 2026-12-03 (latest) — Colour: the four fixes that needed no taste call
+
+Out of a holistic palette review. The question that started it was whether the
+logo's dark grey sits badly against the app's blue. **It does not** —
+`#414A54` is hsl(212, 13%, 29%) and `--accent-key` `#33628c` is hsl(208, 47%,
+37%). Four degrees of hue apart; the mark is a desaturated accent-key, which
+is about as harmonious as two colours get.
+
+The real cause is a theme migration. `#414A54` was built against the DARK
+palette — `og-card.svg` is the proof, and it is conclusive: `#101215`,
+`#1a1e23`, `#8b9099` and `#e6e8ea` in it are all exact dark-theme tokens, with
+`#414A54` slotted among them, where it sits in the structural band between
+`--rule-strong` and `--ink3`. Then #252 made light the default and the mark
+did not follow. On light there is nothing else at 29% lightness except the
+signal colours, so it reads as a floating mid-tone with no relatives. Dull,
+not clashing.
+
+### 1 · The icon never theme-swapped
+
+A component bug, not a palette one, and the most visible instance of the
+complaint. In `Logo.tsx` the wordmark went through `themesFor()` — rendering
+both assets and letting `.logo-on-light` / `.logo-on-dark` show the right one
+— while the icon was a single `<Image>` with no swap. All nine call sites used
+the default, so `#414A54` rendered on every background: 8.63:1 on light,
+**2.08:1 on dark**, where the tile all but vanishes and leaves a floating
+white B. `app/admin/layout.tsx` sets `data-theme="dark"`, so that was every
+admin page.
+
+The icon now uses the same swap the wordmark already had, with a new
+`icon-on-dark.svg` built from the dark palette's own values (`#e6e8ea` tile,
+`#101215` mark) — the exact inverse of the light-surface mark, matching how
+`wordmark.svg` already behaves on dark. **The brand value is unchanged**; only
+the surface it is used on. Verified in a nested `data-theme="dark"` scope
+inside a light document, which is the harder case and the one admin uses.
+
+`iconTheme` now defaults to undefined rather than `"brand"`, so "not passed"
+is distinguishable from "passed brand"; an explicit value still wins.
+
+### 2 · `--ink3` failed AA at the sizes the spec assigns it
+
+The handoff gives `ink3` to labels and row metadata — Roboto Mono at 10px and
+11px. That is normal-size text, so the bar is 4.5, and it was at **3.07:1**
+light / **3.19** dark, across roughly 430 surfaces (371 via the
+`--text-tertiary` alias, plus the `.t-label` and `.t-meta` roles).
+
+Light `#8b9099` → `#6e747c` (4.52 / 4.72). Dark `#5f656d` → `#777e87` (4.57 /
+**4.38**). Both hold hue 214 and the quiet read. The pair moves together
+because `--ink2` and `--ink3` deliberately trade values between themes — the
+light `--ink2` IS the old dark `--ink3` — so changing one alone would break
+the mirror.
+
+Stated plainly: dark `--ink3` on `--panel` is **4.38, still a shade under
+4.5**. Lifting it further starts reading as `--ink2` rather than as metadata.
+That is the honest ceiling without restructuring the grey ramp.
+
+### 3 · `--text-disabled` was holding live content
+
+`#b3b7bd` is **1.93:1**, below even the 3.0 floor for non-text UI. The value
+is defensible for a genuinely inactive control, which WCAG exempts — but not
+one of the **35 consumer call sites was one**. They were em-dash placeholders,
+`·` and `/` separators, the word "or", fine print, "(optional)", "No pricing
+yet", and a `/waitlist` link — an interactive element at 1.93:1.
+
+All 35 moved to `--ink3`, including the `.t-label-dim` type role, which is a
+section-label style and never was a disabled state. `--text-disabled` keeps
+its value for controls that really are disabled; admin's ~30 sites are
+unreviewed.
+
+### 4 · Three different blacks in one lockup
+
+`wordmark-light.svg` was `#231f20` — hsl(**345**, 6%, 13%), a *warm*
+near-black — beside `--ink` `#16181c`, hsl(220, 12%, 10%), a *cool* one. So
+the brand name read slightly brown and, at 15.63:1 against body copy's 17.04,
+slightly **weaker than the paragraph beneath it**. Now `#16181c`: 17.04, and
+the wordmark matches the ink it sits next to.
+
+### Deliberately not done
+
+The review surfaced four more things, all taste calls rather than defects:
+desaturating `--buy`/`--hold`/`--pass` (baseball `#7b1e2b` and `--pass`
+`#9c2f22` are 14° of hue and 3 points of saturation apart, so sport identity
+and verdict now share a colour space — but moving them changes the feel of
+every verdict in the app); giving `--crown` its own hue, since it is byte-identical
+to `--hold` in light; muting dark `--purple` `#c4b5fd`, which at 95%
+saturation is the loudest pixel in the dark app; and whether `og-card.svg`
+becomes a light card, since every social preview currently advertises a theme
+the app does not render.
+
+Also left: `icon-dark.svg`, `icon-light.svg` and `icon-green.svg` have zero
+call sites and are built on `#0F172A` (Tailwind slate-900, the generation
+`lib/sport-style.ts` records abandoning). Not deleted — that is a brand asset
+call, not a code one.
+
+Explicitly checked and sound, so as not to churn them: warm surfaces against
+cool ink is correct and intended (warm paper, cool ink, what the handoff
+specifies); `--accent-key` is well quarantined at 57 call sites; dark is a
+real theme rather than an inverted light one; the light signal family's
+internal spacing is tighter than the spec's own.
+
+Files: `components/Logo.tsx`, `public/brand/icon-on-dark.svg` (new),
+`public/brand/wordmark-light.svg`, `app/globals.css`, plus 14 non-admin files
+for the `--text-disabled` move.
+
+Verified in the browser in both themes at 1440px, including the admin shell's
+nested dark scope.
+
+---
+
+## 2026-12-03 — UI: the terminal vocabulary, retired
 
 The last and largest legacy family. Six pure aliases — `--terminal-bg`,
 `-surface`, `-surface-hover`, `-surface-active`, `-border`, `-border-hover` —
