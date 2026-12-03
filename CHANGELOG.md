@@ -79,10 +79,9 @@ four unrelated scales:
 literals left in the consumer tree**. `tsc` clean, `eslint` 0 errors / 18
 warnings (unchanged from main), production build passes.
 
-**Left alone, deliberately:** `components/breakiq/SignalBadge.tsx` has zero
-importers — `BreakerComparison` defined its own local copy, which this pass
-replaced. It is dead code and should go, but deleting a file is the kind of
-thing worth asking about rather than slipping into a styling commit.
+**Deleted:** `components/breakiq/SignalBadge.tsx`. It had zero importers —
+`BreakerComparison` defined its own local copy, which `SignalMark` replaced —
+so it was a third, unused way to render a verdict. Confirmed before removal.
 
 ---
 
