@@ -35,12 +35,19 @@ export async function GET(req: NextRequest) {
   // Panini products don't publish odds, so when every variant has hobby_odds=null we fall
   // back to ranking by lowest print_run. Tracks rankBy on the variant so the UI can show
   // a "ranked by print run" indicator.
-  type VariantRow = { id: string; variant_name: string; hobby_odds: number | null; card_number: string | null; print_run: number | null };
+  // `hobby_odds` is a TEXT column (as is breaker_odds; jumbo_odds is numeric),
+  // so it arrives as a string. Every comparison below relied on JS coercing it;
+  // the explicit Number() is exactly equivalent (both paths run ToNumber,
+  // including '' -> 0 and a non-numeric string -> NaN, which the `> 0` filter
+  // then rejects, so a malformed value is dropped from the ranking rather than
+  // corrupting it). The value is carried through to `rarestVariant` unconverted
+  // so the JSON this route returns is unchanged. The column's type is raised
+  // separately.
   const allCandidates = (candidates ?? []).map(pp => {
-    const variants = (pp.player_product_variants ?? []) as VariantRow[];
-    const oddsVariants = variants.filter(v => v.hobby_odds != null && v.hobby_odds > 0);
+    const variants = pp.player_product_variants ?? [];
+    const oddsVariants = variants.filter(v => v.hobby_odds != null && Number(v.hobby_odds) > 0);
     if (oddsVariants.length > 0) {
-      const rarest = oddsVariants.sort((a, b) => (a.hobby_odds ?? Infinity) - (b.hobby_odds ?? Infinity))[0];
+      const rarest = oddsVariants.sort((a, b) => Number(a.hobby_odds ?? Infinity) - Number(b.hobby_odds ?? Infinity))[0];
       return { ...pp, rarestVariant: { ...rarest, rankBy: 'odds' as const } };
     }
     const printRunVariants = variants.filter(v => v.print_run != null && v.print_run > 0);
@@ -58,13 +65,13 @@ export async function GET(req: NextRequest) {
   const chaseCardCandidates = allCandidates
     .filter(pp => {
       if (!pp.rarestVariant) return false;
-      if (pp.rarestVariant.rankBy === 'odds') return (pp.rarestVariant.hobby_odds ?? 999) <= 360;
+      if (pp.rarestVariant.rankBy === 'odds') return Number(pp.rarestVariant.hobby_odds ?? 999) <= 360;
       return (pp.rarestVariant.print_run ?? Infinity) <= 999;
     })
     .sort((a, b) => {
       const aKey = a.rarestVariant?.rankBy === 'odds' ? a.rarestVariant.hobby_odds : a.rarestVariant?.print_run;
       const bKey = b.rarestVariant?.rankBy === 'odds' ? b.rarestVariant.hobby_odds : b.rarestVariant?.print_run;
-      return (aKey ?? 999) - (bKey ?? 999);
+      return Number(aKey ?? 999) - Number(bKey ?? 999);
     })
     .slice(0, 10);
 

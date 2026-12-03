@@ -76,7 +76,7 @@ export interface BreakPageData {
    * a plain object so it serializes cleanly to the client (wraps in Map
    * on the other side).
    */
-  variantsByPlayerProductId: Record<string, Array<{ hobby_odds: number | null }>>;
+  variantsByPlayerProductId: Record<string, Array<{ hobby_odds: string | null }>>;
   /** Per-team percent change in summed card value over TREND_DAYS, from the
    *  daily EV snapshots. Empty until the nightly refresh has written enough
    *  history; a team missing from the map renders "—", not "0%". */
@@ -334,8 +334,11 @@ async function loadBreakPageDataRaw(product: ProductWithSport): Promise<BreakPag
   });
 
   // ─── Variants: bucket by player_product_id (hobby_odds only) ────────────
-  const variantsByPlayerProductId: Record<string, Array<{ hobby_odds: number | null }>> = {};
-  for (const v of (variantsRes.data ?? []) as Array<{ player_product_id: string; hobby_odds: number | null }>) {
+  // `hobby_odds` is a TEXT column, so it serializes to the client as a string;
+  // lib/player-pyp-pricing.ts coerces it at the one division. Declared here as
+  // it actually arrives rather than as lib/types.ts wishes it were.
+  const variantsByPlayerProductId: Record<string, Array<{ hobby_odds: string | null }>> = {};
+  for (const v of variantsRes.data ?? []) {
     const arr = variantsByPlayerProductId[v.player_product_id] ?? [];
     arr.push({ hobby_odds: v.hobby_odds });
     variantsByPlayerProductId[v.player_product_id] = arr;
