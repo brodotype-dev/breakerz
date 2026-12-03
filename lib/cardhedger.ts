@@ -216,8 +216,20 @@ interface CardHedgerSearchCard {
 }
 
 interface SearchResponse {
+  /**
+   * CH's match count -- NOT necessarily the true total. In pure-filter mode
+   * (no `search` term) CH caps this at 10,000 and sets `count_capped`, and
+   * `pages` is derived from the capped value, so a 51,132-card set reports
+   * `count: 10000, pages: 100` at page_size 100 and pages 101+ come back
+   * empty. Read `countCapped` before trusting either number.
+   */
   count: number;
   pages: number;
+  /**
+   * CH truncated `count` (and therefore `pages`, and therefore the pageable
+   * window). Anything that treats `count` as a total MUST check this.
+   */
+  countCapped: boolean;
   cards: CardHedgerSearchCard[];
 }
 
@@ -262,16 +274,45 @@ async function cardSearch(
   body: Record<string, unknown>,
   options?: { timeoutMs?: number },
 ): Promise<SearchResponse> {
-  const raw = await post<{ count: number; pages: number; cards: RawCardHedgerCard[] }>(
-    '/v1/cards/card-search',
-    body,
-    options,
-  );
+  const raw = await post<{
+    count: number;
+    pages: number;
+    count_capped?: boolean;
+    cards: RawCardHedgerCard[];
+  }>('/v1/cards/card-search', body, options);
   return {
     count: raw.count,
     pages: raw.pages,
+    // Default false rather than true: every pre-cap response omits the field,
+    // and treating "absent" as "capped" would make every small set look broken.
+    countCapped: raw.count_capped === true,
     cards: (raw.cards ?? []).map(normalizeCard),
   };
+}
+
+/**
+ * How many cards CH actually holds for a set.
+ *
+ * Sends a `search` term alongside the `set` filter, which is what lifts CH's
+ * 10,000-row cap: measured 2026-12-03, `{set}` alone returns
+ * `count: 10000, count_capped: true` for 2026 Topps Chrome Football while
+ * `{set, search}` returns `count: 51132, count_capped: false`, and paging the
+ * latter to its last page yields exactly 51,132 cards all in that set. Below
+ * the cap the two modes agree exactly (2025 Panini Donruss Football: 8,650
+ * both ways), so this is a safe drop-in for counting and never under-reports.
+ *
+ * `capped` can still be true past CH's 100,000-result search window. No set we
+ * track is close, but a caller sizing a pull must not assume otherwise.
+ */
+export async function getSetCardCount(
+  setName: string,
+  options?: { timeoutMs?: number },
+): Promise<{ count: number; capped: boolean }> {
+  const res = await cardSearch(
+    { set: setName, search: setName, page: 1, page_size: 1 },
+    options,
+  );
+  return { count: res.count ?? 0, capped: res.countCapped };
 }
 
 // Search for cards — returns card IDs + top grade prices in one call

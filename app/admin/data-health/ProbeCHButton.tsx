@@ -61,10 +61,19 @@ function ProbeBadge({ probe }: { probe: CHProbeResult }) {
 
   // Diagnosis tiers — the badge color + label both encode the result.
   //   match    → CH and our mirror agree (cardsDelta === 0). Healthy.
+  //   truncated→ our mirror is a 10,000-row stub. A refresh REFUSES, so this
+  //              must not say "refresh catalog" — see the cap section in
+  //              docs/catalog-preload-architecture.md.
   //   ch_grew  → CH has more cards than we do. Refresh the catalog.
   //   we_grew  → We have more than CH (rare; usually CH demoted a card).
   //   empty    → CH returned 0 cards. Bad ch_set_name or CH outage.
   //   no_data  → We have rows but CH knows nothing about this set name.
+  //
+  // CH's 10,000-row filter-mode cap. Our mirror landing on exactly this with
+  // CH reporting more is the signature of a truncated pull, not of CH growing.
+  const CH_FILTER_COUNT_CAP = 10_000;
+  const truncated = ourCount === CH_FILTER_COUNT_CAP && chCount > CH_FILTER_COUNT_CAP;
+
   let label: string;
   let color: string;
   let Icon = CheckCircle2;
@@ -80,6 +89,10 @@ function ProbeBadge({ probe }: { probe: CHProbeResult }) {
     label = `match (${chCount.toLocaleString()})`;
     color = 'var(--signal-buy)';
     Icon = CheckCircle2;
+  } else if (truncated) {
+    label = `catalog truncated — ${ourCount.toLocaleString()} of ${chCount.toLocaleString()}`;
+    color = '#fca5a5';
+    Icon = AlertTriangle;
   } else if (cardsDelta > 0) {
     label = `CH +${cardsDelta.toLocaleString()} (refresh catalog)`;
     color = 'var(--signal-watch)';
@@ -94,7 +107,13 @@ function ProbeBadge({ probe }: { probe: CHProbeResult }) {
     <span
       className="inline-flex items-center gap-1 text-[10px] font-mono"
       style={{ color }}
-      title={`CH: ${chCount.toLocaleString()} · Ours: ${ourCount.toLocaleString()} · probed ${probe.probedAt}`}
+      title={
+        `CH: ${chCount.toLocaleString()}${probe.chCountCapped ? ' (itself capped — a floor)' : ''}` +
+        ` · Ours: ${ourCount.toLocaleString()} · probed ${probe.probedAt}` +
+        (truncated
+          ? ' — our catalog is a 10,000-row stub from CH\'s filter-mode cap. Refreshing refuses rather than re-truncating; the fix is the search-mode pull.'
+          : '')
+      }
     >
       <Icon className="w-3 h-3" />
       {label}
