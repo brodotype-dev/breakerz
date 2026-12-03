@@ -38,6 +38,37 @@
   --color-signal-watch-bg: var(--signal-watch-bg);
   --color-signal-pass: var(--signal-pass);
   --color-signal-pass-bg: var(--signal-pass-bg);
+
+  /* Handoff palette → Tailwind utilities: text-ink, bg-panel, border-rule,
+     hover:bg-sel, focus-visible:ring-accent-key, and so on.
+
+     WHY THIS BLOCK EXISTS: before it, these tokens were reachable only as
+     `style={{ color: 'var(--ink)' }}`. The style attribute cannot express
+     :hover, :focus-visible, :active or :disabled, so ~1,900 inline-styled
+     elements were structurally incapable of an interaction state — which is
+     why `hover:scale` + `transition-all` became the substitute affordance.
+     As utilities they take every Tailwind variant.
+
+     `inline` is load-bearing: it keeps the generated rule as a var()
+     reference rather than copying today's value, so [data-theme="dark"]
+     still switches. Dropping `inline` would freeze every utility light. */
+  --color-canvas: var(--bg);
+  --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
+  --color-sel: var(--sel);
+  --color-rule: var(--rule);
+  --color-rule-faint: var(--rule-faint);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-accent-key: var(--accent-key);
+  --color-buy: var(--buy);
+  --color-hold: var(--hold);
+  --color-pass: var(--pass);
+  --color-crown: var(--crown);
+  --color-btn: var(--btn-bg);
+  --color-btn-fg: var(--btn-fg);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -324,23 +355,87 @@ html {
   overflow-x: clip;
 }
 
-/* ── Utility classes ──────────────────────────────────────────── */
+/* ── Type roles ───────────────────────────────────────────────────
+   Transcribed from the "Typography" table in
+   docs/design/2026-09-15-ux-rethink-handoff/README.md.
 
+   ROLES, NOT T-SHIRT SIZES. Each class carries size + weight +
+   line-height + tracking together, because the pairing is what was
+   missing — not the size. Before this block the app had ~1,300 font-size
+   utilities packed into the 8–14px band, 326 of them arbitrary
+   `text-[Npx]` one-offs, and 7 different hand-tuned letterSpacing
+   literals on near-identical labels. There was no scale to be off.
+
+   The handoff's rule "every figure is mono, tabular, and larger than the
+   label above it" is the thing these encode: .t-label is 10px, so every
+   .t-figure* role above it is larger by construction.
+
+   .t-figure-row / .t-figure-sub / .t-label-dim are not in the spec table.
+   They are the table-cell tier, derived from the spec's row sizes (row
+   title 14px, row metadata 11px) because a data grid needs a figure role
+   between "stat figure" at 24px and metadata at 11px. Marked so the next
+   reader knows which lines are transcription and which are extension. */
+
+/* Page level */
+.t-page-title {
+  font-size: 22px; font-weight: 600; line-height: 1.2;
+  letter-spacing: -0.022em; color: var(--ink);
+}
+@media (min-width: 1024px) { .t-page-title { font-size: 27px; } }
+
+.t-subhead { font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--ink2); }
+.t-body    { font-size: 14px; font-weight: 400; line-height: 1.55; }
+
+/* Labels — mono, uppercase, widely tracked. Section labels and table
+   headers share one geometry; -dim is the same geometry a shade back. */
+.t-label,
 .terminal-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-tertiary);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 400; line-height: 1;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink3);
+}
+.t-label-dim,
+.terminal-label-muted {
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 400; line-height: 1;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-disabled);
 }
 
-.terminal-label-muted {
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-disabled);
-  font-weight: 500;
+/* Rows and cards. The card pair is the handoff's Home "route row" spec:
+   "title 600 16px + sub 400 13px ink2". */
+.t-card-title { font-size: 16px; font-weight: 600; line-height: 1.3;  color: var(--ink); }
+.t-card-sub   { font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--ink2); }
+.t-row-title { font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--ink); }
+.t-meta      { font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--ink3); }
+
+/* Figures — the interface's load-bearing element, so always mono and
+   tabular. Colour is deliberately NOT set: these sit in buy/hold/pass
+   and ink contexts alike. */
+.t-figure-hero,
+.t-figure,
+.t-figure-row,
+.t-figure-sub {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
+.t-figure-hero { font-size: 29px; font-weight: 500; line-height: 1; }
+.t-figure      { font-size: 24px; font-weight: 500; line-height: 1; }
+.t-figure-row  { font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.t-figure-sub  { font-size: 12px; font-weight: 400; line-height: 1.2; letter-spacing: -0.01em; }
+
+/* Marks and controls */
+.t-verdict { font-size: 21px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; }
+@media (min-width: 1024px) { .t-verdict { font-size: 25px; } }
+
+.t-mark   { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: lowercase; }
+.t-button { font-size: 13px; font-weight: 600; }
+.t-nav    { font-size: 13px; font-weight: 600; }
+.t-tab    { font-size: 11px; font-weight: 600; }
+
+/* ── Utility classes ──────────────────────────────────────────── */
 
 .terminal-surface {
   background-color: var(--terminal-surface);

@@ -5,7 +5,90 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Topps publishes its own odds and checklists; we now watch for them
+## 2026-12-03 (latest) — UI: a type scale and token-backed utilities
+
+Brody's read of the consumer UI: the UX is right and the palette is right, but
+the design "feels vibe-coded." The cause turned out to be specific rather than
+a matter of taste — **the 2026-09-15 handoff's tokens were migrated and its
+components were not.** `app/globals.css` already honoured the direction at the
+variable layer (`--glow-*: none`, gradients flattened, palette re-pointed); the
+component layer still rendered the form the handoff explicitly rejects. New
+paint on old bones.
+
+Two measurements located it:
+
+1. **The type scale had collapsed.** ~1,300 font-size utilities sat between 8px
+   and 14px (`text-xs` 508, `text-sm` 470, `text-[10px]` 189, `text-[11px]` 81,
+   `text-[9px]` 51) against ~100 above 16px. 326 were arbitrary `text-[Npx]`
+   one-offs, and 7 different hand-tuned `letterSpacing` literals decorated
+   near-identical labels. The handoff's rule — "every figure is mono, tabular,
+   and larger than the label above it" — is unreachable inside a 5px band.
+2. **1,877 inline `style={{}}` objects**, 1,331 of them setting `color`. The
+   style attribute cannot express `:hover`, `:focus-visible`, `:active` or
+   `:disabled`, so nearly every coloured element in the app was *structurally*
+   incapable of an interaction state. That is why `hover:scale-[1.02]` and
+   `transition-all` became the substitute affordance — they were the only
+   hover reachable from a class.
+
+**Part 1 — the palette becomes utilities.** 17 tokens added to `@theme inline`,
+giving `text-ink`, `bg-panel`, `border-rule`, `hover:bg-subtle`,
+`focus-visible:ring-accent-key/40`. `inline` is load-bearing: it keeps each
+generated rule a `var()` reference instead of copying today's value, so
+`[data-theme="dark"]` still switches. Dropping it would silently freeze the app
+light. Verified by compiling `globals.css` and reading the emitted rules, not
+assumed.
+
+**Part 2 — type roles, not t-shirt sizes.** 17 classes transcribed from the
+handoff's own Typography table (`.t-page-title`, `.t-label`, `.t-row-title`,
+`.t-figure-hero` / `-row` / `-sub`, `.t-verdict`, `.t-mark`). Each carries size
++ weight + line-height + tracking together, because the missing thing was the
+pairing, not the size. Three are marked in-file as **derived** rather than
+transcribed (`.t-figure-row`, `.t-figure-sub`, `.t-label-dim`) — a data grid
+needs a figure tier between the spec's 24px stat figure and its 11px metadata.
+`.terminal-label` / `-muted` are re-pointed at the spec geometry rather than
+left as a parallel system, so their 24 uses (admin included) move from
+12px/0.08em to 10px/0.14em.
+
+**Migrated:** `ProductCard`, `PlayerTable`, `TeamSlotsTable`. Arbitrary
+`text-[Npx]` 16 -> 0; inline styles 73 -> 14; JS `onMouseEnter`/`onMouseLeave`
+handlers mutating `element.style.backgroundColor` 4 -> 0 (now
+`odd:bg-panel even:bg-canvas hover:bg-subtle`); `focus-visible` states 0 -> 7.
+The most visible change is the signal treatment — CardHedger confidence and the
+estimate flag were filled coloured pills and are now quiet lowercase mono marks
+in their signal colour, per "signal colour is used as small text marks, never
+as filled chips or badges."
+
+**One correction mid-flight.** The first pass mapped team names and word-chips
+to `.t-meta`, which is monospace; "Baltimore Orioles" and "Release Premium"
+rendered in Roboto Mono and read as a bug. `.t-meta` is the spec's *row
+metadata* role — numerals and timestamps. Those moved to `.t-card-sub` (sans);
+`t-meta` now appears only on the year, case costs, `model $X`, `P(0) N%` and
+the observed-asks line.
+
+**Two defects fixed in passing.** `text-${col.align}` in `PlayerTable` is
+invisible to Tailwind's scanner — an interpolated class name is never
+generated, and it only rendered because `text-right` / `text-left` happen to
+appear elsewhere in the tree. And `TeamSlotsTable`'s expandable team row was a
+`<div onClick>` with no `tabIndex` or `role`, so keyboard users could not
+expand a team at all; it is now a real control with `aria-expanded` and
+Enter/Space.
+
+**Deliberately still pending**, flagged in a comment atop `ProductCard`: the
+drop shadow, the sport gradient bar, the filled status pills and the pulsing
+LIVE dot. The handoff rejects all four ("no shadows anywhere", "gradient fills
+on cards", "rounded pill chips for status") but they are structural rather than
+typographic, and belong to the de-boxing pass that is not yet approved. Also
+unmigrated: `app/(consumer)/page.tsx` reimplements the type roles locally (an
+`EYEBROW` const plus inline `fontSize`) and should fold into the shared classes;
+`--primary` is still `#3b82f6` while `--btn-bg` sits unused, so shadcn `Button`
+still renders Tailwind blue.
+
+Engine, pricing and data layers untouched. `tsc --noEmit` clean; ESLint clean
+apart from one pre-existing warning.
+
+---
+
+## 2026-12-03 — Topps publishes its own odds and checklists; we now watch for them
 
 Brody found a Topps odds PDF on their Shopify CDN. Odds are the one engine
 input we cannot derive and have always hand-imported, so the question was
