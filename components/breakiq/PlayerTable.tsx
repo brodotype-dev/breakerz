@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCurrency, computeEffectiveScore, confidenceTier } from '@/lib/engine';
+import { formatCurrency, computeEffectiveScore, confidenceTier, maxPayFor } from '@/lib/engine';
 
 /** Palette tone → text colour, for the confidence mark on each row. */
 const TONE_TEXT = {
@@ -97,7 +97,7 @@ const BASE_COLUMNS: ColumnDef[] = [
   { key: 'evMid',    label: 'EV Mid',    align: 'right', hide: HIDE_BELOW_SM, tip: 'Estimated value at PSA 9, the most-traded grade.' },
   { key: 'evHigh',   label: 'EV High',   align: 'right', hide: HIDE_BELOW_MD, tip: 'Estimated value at PSA 10, the clean-grade upside.' },
   { key: 'slotCost', label: 'Slot Cost', align: 'right', tip: "This player's share of the break cost." },
-  { key: 'maxPay',   label: 'Max Pay',   align: 'right', hide: HIDE_BELOW_SM, tip: "Our fair-buy ceiling: 1.5× slot cost.", tipAlign: 'right' },
+  { key: 'maxPay',   label: 'Max Pay',   align: 'right', hide: HIDE_BELOW_SM, tip: "Our fair-buy ceiling: 1.5× model slot cost.", tipAlign: 'right' },
   { key: 'feedback', label: '',          align: 'right' },
 ];
 
@@ -349,7 +349,11 @@ export default function PlayerTable({
                           </td>
                         );
                       })()}
-                      <td className={`${CELL} text-right t-figure-sub text-buy ${HIDE_BELOW_SM}`}>{formatCurrency(row.maxPay)}</td>
+                      {/* Over the format on screen, NOT row.maxPay: that is
+                          1.5x the whole configured mix, so it reads higher
+                          than the Slot Cost beside it once a break mixes
+                          formats. */}
+                      <td className={`${CELL} text-right t-figure-sub text-buy ${HIDE_BELOW_SM}`}>{formatCurrency(maxPayFor(pickSlot(row, viewFormat)))}</td>
                       <td className={`${CELL} text-right`}>
                         <PricingFeedback
                           surface="player_row"
