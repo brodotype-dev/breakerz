@@ -7,9 +7,15 @@
  * "Yomiuri Giants"), the entry is dropped — callers fall back to the raw
  * text label so nothing renders blank.
  *
- * URL pattern: ESPN's CDN serves PNGs for MLB, NBA, and NFL keyed by lowercase
- * 3-letter abbreviation. We use plain <img> tags (not next/image) so we don't
- * have to whitelist espncdn.com in next.config.
+ * URL pattern: ESPN's CDN serves pro logos keyed by lowercase 3-letter
+ * abbreviation (`/teamlogos/nba/500/lal.png`) but college logos keyed by a
+ * numeric ESPN team id (`/teamlogos/ncaa/500/150.png` = Duke), so the two
+ * cannot share one map value. Hence NCAA_ID holds numbers, and the URL is
+ * built per source rather than from one template. Both patterns are the ones
+ * ESPN's own team API reports in each team's `logos[0].href`.
+ *
+ * We use plain <img> tags (not next/image) so we don't have to whitelist
+ * espncdn.com in next.config.
  */
 
 const MLB_ABBREV: Record<string, string> = {
@@ -116,16 +122,116 @@ const NFL_ABBREV: Record<string, string> = {
   'washington commanders': 'wsh',
 };
 
-function leagueFor(sport: string | undefined): 'mlb' | 'nba' | 'nfl' | null {
-  const s = (sport ?? '').toLowerCase();
-  if (s === 'baseball') return 'mlb';
-  if (s === 'basketball') return 'nba';
-  if (s === 'football') return 'nfl';
-  return null;
-}
+/**
+ * College basketball programs, keyed to ESPN's numeric team id.
+ *
+ * Only the programs that appear on our active basketball checklists are here —
+ * ESPN carries 365 and most will never show up in a break. Keys are the labels
+ * breakers and checklists actually use, lowercased, which is why the same
+ * program can appear under several spellings ("unc" and "north carolina").
+ * Following MLB_ABBREV's `st. louis cardinals` / `st louis cardinals` pattern,
+ * punctuation and verbose variants are spelled out as separate keys rather than
+ * normalized away, so the lookup stays one map read with no parsing.
+ *
+ * Every id was read from ESPN's own team API (`location` / `shortDisplayName`
+ * matched our label exactly) and every URL below was fetched: 53/53 returned
+ * 200 image/png. The colloquial labels that look ambiguous to us are not
+ * ambiguous to ESPN, which uses the same shorthand we do: `Miami` is the
+ * Hurricanes (Miami of Ohio is "Miami (OH)"), `Washington` the Huskies
+ * (Washington State is its own entry), `Indiana` the Hoosiers, `California`
+ * the Golden Bears.
+ */
+const NCAA_ID: Record<string, number> = {
+  'alabama': 333,
+  'arizona': 12,
+  'auburn': 2,
+  'baylor': 239,
+  'boston college': 103,
+  'byu': 252,
+  'california': 25,
+  'cincinnati': 2132,
+  'creighton': 156,
+  'duke': 150,
+  'florida': 57,
+  'georgia': 61,
+  'gonzaga': 2250,
+  'houston': 248,
+  'indiana': 84,
+  'iowa': 2294,
+  'kansas': 2305,
+  'kentucky': 96,
+  'louisville': 97,
+  'lsu': 99,
+  'maine': 311,
+  'marquette': 269,
+  'maryland': 120,
+  'miami': 2390,
+  'michigan': 130,
+  'michigan state': 127,
+  'nc state': 152,
+  'north carolina state': 152,
+  'northwestern': 77,
+  'notre dame': 87,
+  'ole miss': 145,
+  'oklahoma': 201,
+  'the university of oklahoma': 201,
+  'oregon': 2483,
+  'penn state': 213,
+  'providence': 2507,
+  'purdue': 2509,
+  'smu': 2567,
+  'st. bonaventure': 179,
+  'st bonaventure': 179,
+  "st. john's": 2599,
+  "st john's": 2599,
+  'south carolina': 2579,
+  'university of south carolina': 2579,
+  'stanford': 24,
+  'syracuse': 183,
+  'tennessee': 2633,
+  'texas': 251,
+  'texas tech': 2641,
+  'ucla': 26,
+  'uconn': 41,
+  'unc': 153,
+  'north carolina': 153,
+  'usc': 30,
+  'vanderbilt': 238,
+  'villanova': 222,
+  'wake forest': 154,
+  'washington': 264,
+  'wisconsin': 275,
+};
 
-function abbrevMapFor(league: 'mlb' | 'nba' | 'nfl'): Record<string, string> {
-  return league === 'mlb' ? MLB_ABBREV : league === 'nba' ? NBA_ABBREV : NFL_ABBREV;
+type ProLeague = 'mlb' | 'nba' | 'nfl';
+
+type LogoSource =
+  | { kind: 'pro'; league: ProLeague; map: Record<string, string> }
+  | { kind: 'ncaa'; map: Record<string, number> };
+
+const PRO_SOURCE: Record<ProLeague, LogoSource> = {
+  mlb: { kind: 'pro', league: 'mlb', map: MLB_ABBREV },
+  nba: { kind: 'pro', league: 'nba', map: NBA_ABBREV },
+  nfl: { kind: 'pro', league: 'nfl', map: NFL_ABBREV },
+};
+
+const NCAA_SOURCE: LogoSource = { kind: 'ncaa', map: NCAA_ID };
+
+/**
+ * Which maps to try, in order, for a sport.
+ *
+ * Basketball checklists mix pro and college teams in one roster — a 2026
+ * Bowman Basketball break has Duke slots next to Lakers slots — so basketball
+ * falls through to the college map. Baseball and football don't: of the 40
+ * live football labels, all 40 are NFL, and college football would need a
+ * separate id set, so adding it now would be unused code.
+ */
+function sourcesFor(sport: string | undefined): LogoSource[] {
+  const s = (sport ?? '').toLowerCase();
+  if (s === 'baseball') return [PRO_SOURCE.mlb];
+  if (s === 'basketball') return [PRO_SOURCE.nba, NCAA_SOURCE];
+  if (s === 'football') return [PRO_SOURCE.nfl];
+  return [];
 }
 
 export interface TeamLogo {
@@ -133,24 +239,33 @@ export interface TeamLogo {
   alt: string;
 }
 
+function logoSrc(source: LogoSource, key: string): string | null {
+  if (source.kind === 'pro') {
+    const abbrev = source.map[key];
+    return abbrev ? `https://a.espncdn.com/i/teamlogos/${source.league}/500/${abbrev}.png` : null;
+  }
+  const id = source.map[key];
+  return id ? `https://a.espncdn.com/i/teamlogos/ncaa/500/${id}.png` : null;
+}
+
 /**
  * Resolve one or more logos for a team label. Combined slots like
  * "Pirates/White Sox" return two logos. Unknown labels return [].
  */
 export function getTeamLogos(label: string, sport: string | undefined): TeamLogo[] {
-  const league = leagueFor(sport);
-  if (!league) return [];
-  const map = abbrevMapFor(league);
+  const sources = sourcesFor(sport);
+  if (sources.length === 0) return [];
   const parts = label.split('/').map(p => p.trim()).filter(Boolean);
   const logos: TeamLogo[] = [];
   for (const part of parts) {
     const key = part.toLowerCase();
-    const abbrev = map[key];
-    if (!abbrev) continue;
-    logos.push({
-      src: `https://a.espncdn.com/i/teamlogos/${league}/500/${abbrev}.png`,
-      alt: part,
-    });
+    for (const source of sources) {
+      const src = logoSrc(source, key);
+      if (src) {
+        logos.push({ src, alt: part });
+        break;
+      }
+    }
   }
   return logos;
 }

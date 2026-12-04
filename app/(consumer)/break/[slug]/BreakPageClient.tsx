@@ -217,6 +217,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                 viewFormat={viewFormat}
                 riskFlagMap={riskFlagMap}
                 productId={product.id}
+                sport={sportName}
                 marketMarkup={getMarketMarkup(lifecycle)}
                 compressionGamma={compressionGamma}
                 askObservations={askObservationsByTeam}
@@ -605,6 +606,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             viewFormat={viewFormat}
             riskFlagMap={riskFlagMap}
             productId={product.id}
+            sport={sportName}
             marketMarkup={getMarketMarkup(lifecycle)}
             compressionGamma={compressionGamma}
             askObservations={askObservationsByTeam}

@@ -119,6 +119,133 @@ despite that product carrying a jumbo AM price. `tsc` exits 0; lint 18 warnings
 
 ---
 
+
+## 2026-12-03 — College logos on basketball team slots
+
+Every basketball product carries college teams — a 2025-26 Topps Chrome
+Basketball roster has Duke and Kentucky slots next to Lakers and Celtics
+slots — and the colleges rendered as plain text while the pro teams got
+logos. 53 of the 86 live basketball labels were colleges.
+
+### Why it wasn't just another map entry
+
+[lib/team-logos.ts](lib/team-logos.ts) built every URL from one template:
+ESPN keys pro logos by lowercase abbreviation (`/teamlogos/nba/500/lal.png`).
+College logos are keyed by a **numeric ESPN team id** (`/teamlogos/ncaa/500/150.png`
+= Duke), so the map value can't be a string abbreviation. `NCAA_ID` therefore
+holds numbers, and the URL is now built per source rather than from one
+template. Basketball resolves NBA first, then NCAA; baseball and football are
+unchanged (all 40 live football labels are NFL).
+
+Every id was read from ESPN's own team API — their `location` /
+`shortDisplayName` matched our label exactly — and **every URL was fetched
+before being committed: 83/83 returned 200 image/png**, 53 of them college.
+
+The labels that look ambiguous to us are not ambiguous to ESPN, which uses the
+same shorthand breakers do: `Miami` is the Hurricanes (Miami of Ohio is its own
+entry, "Miami (OH)"), `Washington` the Huskies, `Indiana` the Hoosiers,
+`California` the Golden Bears. Verbose and punctuated variants
+(`The University of Oklahoma`, `St. John's` / `St John's`) are separate keys,
+following the existing `st. louis cardinals` / `st louis cardinals` pattern,
+so the lookup stays one map read. **Nothing was left unmapped** — all 86 live
+basketball labels resolve, including `Maine` and the bundled
+`Golden State Warriors/Phoenix Suns` slots.
+
+### The slots table had no logos at all
+
+Not just colleges: [TeamSlotsTable](components/breakiq/TeamSlotsTable.tsx)
+never called the resolver, so no league's logo had ever rendered in a team row.
+It now takes `sport` and renders the logo before the label, which is new for
+pro teams too. Surfaces that don't pass `sport` render exactly as before.
+
+The disc markup, the 80% logo inset and the hide-on-error fallback moved out of
+TeamChip into [TeamLogoStack](components/breakiq/ds/TeamLogoStack.tsx), so the
+two callers share one definition instead of the row re-deriving the chip's.
+That error state is the reason the component exists: a 404 can only be known
+after the request fails, so "fall back to text" can't be decided in the
+caller's render.
+
+Rows use a 16px disc against the picker's 20px. Row height is unchanged either
+way (45px, measured) — at 20px the disc simply out-weighs the 14px label.
+
+Verified in a browser: 170 ESPN images on one page, 0 broken, discs measuring
+20/16px with 16/13px logos inside. Local dev could not reach prod Supabase
+(the machine's `.env.local` carries staging keys and that project is
+unreachable), so the check ran against the real components with the real prod
+labels as fixtures rather than against `/break/[slug]`.
+
+No schema change, no engine change, no new dependency.
+
+---
+
+## 2026-12-03 — CardHedger started capping counts at 10,000, and we believed it
+
+Brody noticed the Refresh CH Catalog button always reporting the same numbers
+— "10,000 cards, 100 pages, 10,000 of 10,000 matched" — on 2026 Panini
+Donruss Football. All three are one cap propagating.
+
+**`/card-search` in pure-filter mode now caps `count` at 10,000, sets
+`count_capped: true`, and derives `pages` from the capped value.** So a
+51,132-card set reports 100 pages at page_size 100 and pages 101+ return
+empty. `cardSearch` typed the response as `{ count, pages, cards }` and
+dropped `count_capped`, so nothing downstream could tell. It is a change on
+CH's side, not an old limit: the `PAGE_CONCURRENCY` comment records 561 pages
+paging fine on a 56k-card set.
+
+**Measured damage — six cached sets sat at exactly 10,000 rows:**
+
+| CH set | Cached | CH has | Missing |
+|---|---|---|---|
+| 2026 Topps Chrome Football | 10,000 | 51,132 | 80% |
+| 2025 Topps Chrome Football | 10,000 | 37,311 | 73% |
+| 2025 Topps Chrome Basketball | 10,000 | 30,251 | 67% |
+| 2026 Topps Chrome Baseball | 10,000 | 24,875 | 60% |
+| 2026 Bowman Baseball | 10,000 | 20,458 | 51% |
+| 2026 Panini Donruss Football | 10,000 | 15,234 | 34% |
+
+**It was silent in three places at once**, each inheriting the same number:
+the catalog cached 10,000; `probeCHForProduct` compared CH's 10,000 to our
+10,000 and reported a delta of 0 — "match" — on exactly the products missing
+most of their cards; and a product hydrated from the catalog got exactly
+10,000 `ch-native` variants, so its match rate read 10,000 of 10,000. The
+match rate looked perfect *because* the truncated catalog defined the universe
+it was measured against.
+
+**Pricing was never affected.** Bindings live on
+`player_product_variants.cardhedger_card_id` and pricing reads
+`ch_price_cache` by card_id, never the catalog — 27,044 of 2025 Topps Chrome
+Football's 36,970 bindings point at card_ids the truncated catalog no longer
+holds, and it prices fine. Two `ch-native` products are genuinely short
+(Topps Chrome FB 9,983 of 51,132; Donruss FB 10,000 of 15,234), both inactive.
+The real exposure is any future match, re-match or hydrate — and
+`docs/cardhedger-rematch.md` makes re-matching a routine.
+
+**This commit makes it refuse instead of truncate.** `refreshSetCatalog`
+throws on a capped first page, *before* the delete-then-insert replace —
+position matters as much as the refusal, since continuing would swap a
+complete pre-cap catalog (2025 Panini Prizm Football still holds 33,259 rows)
+for a 10,000-row stub. `probeCHForProduct` and the Break Feed gap probe now
+count via the new `getSetCardCount()`, which sends a `search` term alongside
+the `set` filter — verified to lift the cap (51,132, uncapped, every card in
+the set) and to agree exactly with filter mode below it (8,650 both ways), so
+it never under-reports.
+
+Also noted in code: `CORPUS_FALLTHROUGH_THRESHOLD = 1000` is currently
+unreachable, because `pages` can no longer exceed 100 — a wrong `ch_set_name`
+falling through to the 2.9M corpus is indistinguishable from a big set. The
+search-mode pull revives it.
+
+**Not done here:** converting the pull itself to search mode. That takes the
+per-set page count from 100 to as much as 512, and the catalog cron is serial
+per set inside `maxDuration = 300`, so it needs the per-set fan-out plus
+stalest-first selection the pricing cron already uses. Until then affected
+sets keep the catalog they have and the refresh fails loudly.
+
+Probe: `npm run verify:ch-count-cap` (hits live CH, manual only) — it tests
+CH's behaviour, so it is the thing that tells you if the cap moves again.
+Docs: [docs/catalog-preload-architecture.md](docs/catalog-preload-architecture.md).
+
+
 ## 2026-12-03 — Fix: Max Pay was a whole-mix ceiling on a single-format table
 
 `Max Pay` on both slot tables rendered `row.maxPay`, which the engine computes
