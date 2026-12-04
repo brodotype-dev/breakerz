@@ -14,11 +14,12 @@
  * Squash-merge erases a branch's own commits, so `git` reports a landed branch
  * as "ahead" forever and `git branch --merged` cannot see that it shipped. The
  * result reads as hundreds of branches of unmerged work, nearly all of it
- * already live. That hides the case that actually costs you: a session that
- * keeps committing to a branch AFTER its PR merged, so the new commits belong
- * to no open PR and land nowhere. On 2026-12-03 that was 32 branches, holding
- * a consumer bug fix ("Ask vs value was showing its own opposite") that looked
- * shipped and was not.
+ * already live. The case worth catching is a session that keeps committing to
+ * a branch AFTER its PR merged, so the new commits belong to no open PR and
+ * land nowhere. How often that actually happens here is not established: the
+ * first run of this script reported 32 such branches and a stranded consumer
+ * bug fix, and on review every one of them had shipped — the fix included.
+ * Treat a non-empty ORPHANED list as something to read, not something found.
  *
  * GitHub is the source of truth for what merged; git alone cannot tell you.
  * Every classification below is checked against the PR list, and --prune
@@ -270,10 +271,20 @@ function main() {
   const orphaned = of('orphaned'), active = of('active')
   const dormant = of('dormant'), abandoned = of('abandoned'), landed = of('landed')
 
-  /** The queue a coordinator sequences: unlanded work someone still wants. */
-  const liveQueue = [...orphaned, ...active].sort(
-    (a, b) => b.signalFiles.length - a.signalFiles.length,
-  )
+  /**
+   * The queue a coordinator sequences: branches whose work is still in flight.
+   *
+   * Deliberately NOT drawn from `orphaned`. That class is a review signal over
+   * squash-merge residue, so a map built on it reports file overlap between
+   * branches whose work already shipped: on 2026-12-04 every pair it printed as
+   * a sequencing constraint had merged the day before, and the queue it implied
+   * did not exist. Live means an open PR, or a recent branch with no PR yet —
+   * and an open PR is live at any age, so this reads the PR state directly
+   * rather than reusing the `active` recency cut-off.
+   */
+  const liveQueue = branches
+    .filter((b) => b.kind !== 'landed' && (b.pr?.state === 'OPEN' || b.kind === 'active'))
+    .sort((a, b) => b.signalFiles.length - a.signalFiles.length)
 
   type Collision = { a: string; b: string; shared: string[] }
   const collisions: Collision[] = []
@@ -350,7 +361,10 @@ function main() {
        `Committed within ${ACTIVE_DAYS} days.`, 12)
 
   console.log(`\n## CONFLICT MAP — live branches editing the same files\n`)
-  console.log('  CHANGELOG.md and the lockfile are excluded: the fragment convention handles them.\n')
+  console.log(`  Live = ${liveQueue.length} branches: an open PR, or unlanded work committed`)
+  console.log(`  within ${ACTIVE_DAYS} days. Branches whose PR already merged are excluded — their`)
+  console.log('  overlap is residue, not a constraint. CHANGELOG.md and the lockfile are')
+  console.log('  excluded too: the fragment convention handles them.\n')
   if (!collisions.length) console.log('  (no overlap)')
   for (const c of collisions.slice(0, 10)) {
     console.log(`  ${String(c.shared.length).padStart(3)} shared · ${c.a}  ×  ${c.b}`)

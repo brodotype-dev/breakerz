@@ -13,14 +13,10 @@ destructive path keys off. 217 of 269 branches had a merged PR with nothing of
 their own left; they were deleted (local refs only, no remote branch touched).
 Branches now stand at 52.
 
-The **conflict map** is solid too, and it was the thing actually blocking the
-queue: `refactor/supabase-generated-types` × `claude/eslint-backlog-94a2d3`
-share 16 files, `claude/ui-design-review-d98027` × that same branch share 13.
-Those three cannot land in arbitrary order, which is why merge order is
-widest-blast-radius first — rebasing a narrow branch onto a wide one is cheap
-and the reverse is not.
+The **changelog-fragment convention** below is solid, because it removes a
+conflict structurally rather than detecting one.
 
-### What is not reliable, and the claim this entry retracts
+### What is not reliable, and the two claims this entry retracts
 
 Deciding whether an individual *commit* landed in a squash-merged base is
 genuinely unreliable, and the first version of this tool asserted it anyway.
@@ -44,6 +40,28 @@ under-reports a partial landing. Three methods, three answers, same 32 branches.
 
 So the class is labelled a review signal with the diff command to check it, not
 a verdict, and nothing destructive keys off it.
+
+The **conflict map and merge order** inherited the same error, and an earlier
+draft of this entry called them the reliable part. They were drawn from the
+`orphaned` class, so they reported file overlap between branches whose work had
+already shipped — `refactor/supabase-generated-types` ×
+`claude/eslint-backlog-94a2d3` at 16 shared files, `claude/ui-design-review-d98027`
+× that same branch at 13, presented as three branches that could not land in
+arbitrary order. All three had merged the day before (PRs #287, #288, #289).
+There was no queue.
+
+The queue is now built from the PR state directly — an open PR at any age, plus
+an unlanded branch with no PR committed inside the activity window — and never
+from `orphaned`. An open PR is live however old it is, which is why this does
+not reuse the `active` recency cut-off. On the same repo state the map drops
+from three sequencing constraints to one real one: the two live branches both
+edit `CLAUDE.md`.
+
+### What this says about the premise
+
+The exercise started from the assumption that parallel sessions were colliding
+and needed sequencing. Measured, they were not. The branch list had become
+unreadable, which is a different problem and the one the prune fixes.
 
 ### [scripts/fleet.ts](../../scripts/fleet.ts)
 

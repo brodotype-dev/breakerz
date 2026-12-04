@@ -101,15 +101,21 @@ npm run fleet            # branch classes, conflict map, merge order
 npm run fleet -- --json  # same, machine-readable
 ```
 
-Four rules, each from a measured failure:
+Four rules. One is from a measured failure, the rest are cheap precautions —
+and the sessions colliding with each other, which is what this was built to
+catch, has not actually been observed here:
 
 1. **Never commit to a branch whose PR already merged.** Those commits belong to
-   no open PR and land nowhere. On 2026-12-03 this had stranded 32 branches,
-   one of them holding a consumer bug fix that looked shipped. After your PR
-   merges, branch again from fresh `main`.
-2. **Write a changelog fragment, never `CHANGELOG.md`.** See above.
+   no open PR and land nowhere. `fleet` flags candidates as ORPHANED, but that
+   is a prompt to read the diff, not a finding: the first run reported 32 such
+   branches and every one had shipped. After your PR merges, branch again from
+   fresh `main`.
+2. **Write a changelog fragment, never `CHANGELOG.md`.** See above. This is the
+   measured one — all 8 live branches had touched that file and no two could
+   merge cleanly.
 3. **Check the conflict map before starting wide work.** `npm run fleet` lists
-   which live branches already edit your files. Two sessions rewriting the same
+   which live branches already edit your files — live meaning an open PR or a
+   recent branch, never one whose PR merged. Two sessions rewriting the same
    consumer pages is a hand-merge nobody scheduled.
 4. **Land widest-blast-radius first.** Rebasing a narrow branch onto a wide one
    is cheap; the reverse is not. `fleet` prints the order — take the top one,
