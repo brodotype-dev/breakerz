@@ -40,6 +40,7 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { parseInsights, type ParsedUpdate, type ClaudeEffort } from '@/lib/insights-parser';
 import { MODELS, EFFORT } from '@/lib/models';
+import { insightPromptFingerprint } from '@/lib/prompts/insight-prompt';
 import { gradeCase, type CaseVerdict } from '@/lib/evals/grading';
 import { fromJson } from '@/lib/json';
 
@@ -211,6 +212,13 @@ export async function runInsightReplay(options: RunOptions = {}): Promise<RunSum
       suite: INSIGHT_REPLAY_SUITE,
       model,
       effort,
+      // Which prompt produced this pass rate, and which code around it.
+      // Without these a run before a prompt edit and a run after it differ
+      // only by timestamp. The fingerprint is the wording; the sha covers
+      // max_tokens, streaming, the grader and the roster query, any of which
+      // moves a measurement without moving the wording.
+      prompt_fingerprint: insightPromptFingerprint(),
+      git_sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
       status: 'running',
       total_cases: cases.length,
       notes: options.notes ?? null,

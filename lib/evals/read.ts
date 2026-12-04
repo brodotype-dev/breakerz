@@ -8,6 +8,10 @@ export interface EvalRunRow {
   suite: string;
   model: string;
   effort: string;
+  /** Hash of the prompt wording. Null on runs from before attribution landed. */
+  prompt_fingerprint: string | null;
+  /** Deploy that ran it. Null on a local run, and on pre-attribution runs. */
+  git_sha: string | null;
   status: string;
   total_cases: number;
   matched: number;

@@ -1,6 +1,7 @@
 import { FlaskConical, FileText, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { getEvalRuns, getEvalCases, getDatasetStats } from '@/lib/evals/read';
 import { promptsWithConfig, promptCoverage } from '@/lib/evals/prompt-registry';
+import ViewPromptButton from './ViewPromptButton';
 import RunEvalButton from './RunEvalButton';
 
 // Prompts & Evals.
@@ -185,6 +186,8 @@ export default async function EvalsPage({
                 <span>effort {p.effort}</span>
                 <span>max_tokens {p.maxTokens}</span>
               </div>
+
+              <ViewPromptButton id={p.id} renderable={!!p.renderable} />
             </div>
           ))}
         </div>
@@ -287,6 +290,27 @@ export default async function EvalsPage({
                       {r.drift > 0 && <span style={{ color: '#f97316' }}> · {r.drift} drift</span>}
                       {r.est_cost_usd !== null && ` · $${Number(r.est_cost_usd).toFixed(4)}`}
                     </div>
+                  </div>
+                  {/* Attribution. Without it a run before a prompt edit and a
+                      run after it differ only by timestamp, which makes a pass
+                      rate unattributable. Pre-2026-12-03 runs have neither and
+                      say so rather than showing a guessed value. */}
+                  <div
+                    className="text-[10.5px] font-mono mt-1 flex gap-x-4 gap-y-0.5 flex-wrap"
+                    style={{ color: 'var(--text-tertiary)' }}
+                  >
+                    <span title="Hash of the prompt wording. Moves when the template is edited; does not move as the roster grows.">
+                      prompt{' '}
+                      {r.prompt_fingerprint ?? <span style={{ opacity: 0.6 }}>not recorded</span>}
+                    </span>
+                    <span title="The deployment that ran the suite. Covers what the fingerprint cannot: max_tokens, streaming, the grader, the roster query.">
+                      code{' '}
+                      {r.git_sha ? (
+                        r.git_sha.slice(0, 7)
+                      ) : (
+                        <span style={{ opacity: 0.6 }}>local / not recorded</span>
+                      )}
+                    </span>
                   </div>
                   {r.notes && (
                     <div className="text-[11px] mt-1" style={{ color: 'var(--text-tertiary)' }}>

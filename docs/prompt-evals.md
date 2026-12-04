@@ -121,6 +121,80 @@ button twice:
 Same reasoning for `EFFORT`, which is pinned at `low` everywhere on judgement
 rather than measurement.
 
+## Seeing the prompt, and attributing a run to it (2026-12-03)
+
+Brody, on the first look at this page: *"I can't see the actual prompt from
+there — or edit it / create a version to test."* Correct on all three, and the
+third one was a hole rather than a design choice.
+
+### Why the text was not there
+
+`prompt-registry.ts` stores metadata and a `file:line` pointer, not text, and
+`docs/prompts.md` explains the reasoning: *"This is an index, not a copy. The
+prompts stay inline next to the code that builds them — most are template
+literals that interpolate a roster, a product list or a break config, so a
+pasted copy here would be wrong within a week."* A stored copy is a second
+source of truth that silently diverges.
+
+But that argument covers *storing* the text, not *showing* it. And the thing
+worth reading is the prompt **as sent**, which no file contains: the roster
+block is assembled at request time, and it is where the Wemby misattribution
+lived — a query capped at 5,000 rows dropped him from the list, so the prompt
+the model received was not the prompt the file describes. Reading the source
+could not have found that.
+
+So `/admin/evals` renders it on demand, through the builder production calls:
+
+- [lib/prompts/insight-prompt.ts](../lib/prompts/insight-prompt.ts) — the
+  template, extracted from `insights-parser.ts` **byte-identical** (only
+  `imageList.length` → the `imageCount` argument). A leaf module, no Supabase,
+  so its functions are testable — the same split as `grading.ts`.
+- `parseInsights({ renderPromptOnly: true })` does the roster query, builds the
+  prompt, and returns it instead of calling Claude. Returning *after* that work
+  rather than before is the point; an earlier exit would show a template.
+- `POST /api/admin/evals/prompt` → the **View the prompt as sent** control on
+  each registry row. One roster query, zero tokens.
+
+Only `insight_parse` is renderable (`renderable: true` in the registry). The
+other eight are still inline template literals and say so on the page rather
+than showing something that might not match. Making one renderable means
+extracting its builder the same way — a second rendering path would drift from
+production's, and a confidently wrong page is worse than an honest pointer.
+
+**There is deliberately no edit box.** Prompt versioning is git's job — the
+reason Langfuse was not worth buying. An editable copy in Postgres means the
+live prompt stops going through code review.
+
+### The hole: runs recorded no prompt
+
+`eval_runs` recorded `model` and `effort` — "so a run is evidence about that
+pair" — and nothing identifying the prompt. Run the suite, edit the prompt, run
+it again, and the two rows differed only by `started_at`. A pass rate that
+cannot be attributed to a prompt version is not much of a measurement.
+
+Two columns, because neither covers the other:
+
+| column | what it pins | moves when |
+|---|---|---|
+| `prompt_fingerprint` | the **wording** — sha256 of the template rendered with placeholder roster/case inputs, first 12 hex | the template is edited |
+| `git_sha` | everything else — `max_tokens`, the streaming choice, the grader, the roster query | the deploy changes |
+
+The placeholders are the whole trick. Hashing a real render would change every
+day as the catalog grows and differ per eval case, so every run would look like
+a different prompt — noise that reads as signal. `FINGERPRINT_ARGS` holds the
+roster, products, narrative, notes, correction and image count still, and sets
+`riskOnlyCount: 1` on purpose, because at 0 the whole `TWO-TIER ROSTER` block
+drops out of the template and edits to it would not move the hash.
+
+Both are nullable and read **"not recorded"** on the 2026-12-02 runs rather than
+a backfilled guess. `git_sha` comes from `VERCEL_GIT_COMMIT_SHA`, so a local run
+has none.
+
+Invariance is what `scripts/verify-insight-prompt.ts` (`npm run
+verify:insight-prompt`) actually tests — plus the inverse, that the render *is*
+sensitive to its arguments, without which the invariance assertions would be
+vacuously true.
+
 ## Files
 
 | file | what |
@@ -131,6 +205,10 @@ rather than measurement.
 | [lib/evals/read.ts](../lib/evals/read.ts) | read side for the admin page |
 | [app/admin/evals/page.tsx](../app/admin/evals/page.tsx) | the surface |
 | [scripts/verify-eval-grading.ts](../scripts/verify-eval-grading.ts) | 18 grading cases, `npm run verify:evals` |
+| [lib/prompts/insight-prompt.ts](../lib/prompts/insight-prompt.ts) | the /insight prompt as a function + its fingerprint; leaf module |
+| [app/api/admin/evals/prompt/route.ts](../app/api/admin/evals/prompt/route.ts) | renders the real prompt, no model call |
+| [app/admin/evals/ViewPromptButton.tsx](../app/admin/evals/ViewPromptButton.tsx) | the control, and the honest message for the eight without a builder |
+| [scripts/verify-insight-prompt.ts](../scripts/verify-insight-prompt.ts) | builder + fingerprint invariance, `npm run verify:insight-prompt` |
 
 `grading.ts` is split out for the same reason `lib/observation-ranking.ts` was:
 `insight-replay.ts` builds a Supabase client at module scope, which made the
@@ -141,4 +219,5 @@ was its own file.
 
 - **Only one suite.** 1 of 9 prompts is covered. The verdict prompt is the next most valuable — it is the only user-facing prose we generate — but it has no labelled dataset, so it needs graded human judgement rather than a replay.
 - **`break_price` has no suite** and is the second-biggest prompt. Its captures are image-backed, so a replay suite would need screenshots stored somewhere that does not expire.
+- **No variant testing.** `modelOverride` / `effortOverride` let you A/B a model without shipping; there is no equivalent for the prompt, so testing a reworded prompt still means a commit and a deploy. The symmetric piece is a `promptOverride` threaded beside them plus a textarea on the page — git stays the source of truth for what is live, and the override is scratch. Not built; scoped.
 - **No call logging.** This measures prompts on demand; it does not record what production actually did. That remains the other half of the original gap — a table of model, tokens, latency and outcome per live call, wrapped in `lib/models.ts`.
