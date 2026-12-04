@@ -1,4 +1,4 @@
-import type { PlayerWithPricing, BreakConfig, Signal, TeamSlot } from './types';
+import type { PlayerWithPricing, BreakConfig, BreakFormat, Signal, TeamSlot } from './types';
 
 // Exported for use in UI components that need to display buzz signals.
 // risk_score_adj / hype_score_adj / prospect_score_adj / cascade_score_adj are
@@ -27,6 +27,48 @@ export function computeEffectiveScore(
         (cascadeScoreAdj ?? 0),
     ),
   );
+}
+
+/**
+ * Whether the jumbo pool can produce a price at all. It cannot, today.
+ *
+ * `jumboWeightFor` below gates on `p.jumbo_sets`, and **`player_products` has
+ * no `jumbo_sets` column** — `select jumbo_sets from player_products` is a
+ * 42703. So `p.jumbo_sets` is always `undefined`, `?? 0` makes it 0, the gate
+ * is always false, every jumbo weight is 0, `totalJumboWeight` is 0, and every
+ * jumbo slot prices at $0 on every product. It has done since the jumbo pool
+ * shipped with Break Analysis v2 (2026-04-29): that change added
+ * `player_product_variants.jumbo_sets` / `jumbo_odds`, the VARIANT columns,
+ * while this gate was written against a player_products column nobody added.
+ * `PlayerWithPricing` declares `jumbo_sets?: number` optionally and separately
+ * from `PlayerProduct` (where `hobby_sets` and `bd_only_sets`, both real
+ * columns, live) — that `?` is what let it compile.
+ *
+ * Hobby gates on `player_products.hobby_sets`, a real column defaulting to 1.
+ * BD does not gate at all; `totalBdWeight` sums `evMid`. Jumbo is the only
+ * pool whose gate points at nothing.
+ *
+ * Adding the column is NOT sufficient, which is why this is a flag and not a
+ * fix: nothing populates a jumbo set count anywhere. All 122,538 variant rows
+ * across all 11 active products have `jumbo_sets = 0` and `jumbo_odds = null`
+ * (measured 2026-12-03); `hydrateVariantsFromCatalog` hardcodes
+ * `hobby_sets: 1, bd_only_sets: 0` and never writes jumbo; no checklist parser
+ * emits a jumbo count. Aggregating the variant column upward would just move
+ * the zero.
+ *
+ * So the consumer PRICING surfaces drop jumbo rather than show a $0 board that
+ * looks like an answer. Deliberately not applied to My Breaks: that surface
+ * RECORDS a purchase rather than pricing one, and someone who really bought a
+ * jumbo break has to be able to log it (its CSV import parses a jumbo column).
+ *
+ * Flip this to `true` once jumbo set counts actually land. Keeping jumbo wired
+ * everywhere behind one constant is why this is a constant and not a deletion.
+ */
+export const JUMBO_PRICING_AVAILABLE = false;
+
+/** Whether a format can be offered on a surface that prices slots. */
+export function isFormatPriceable(fmt: BreakFormat): boolean {
+  return fmt !== 'jumbo' || JUMBO_PRICING_AVAILABLE;
 }
 
 /**

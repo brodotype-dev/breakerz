@@ -17,6 +17,7 @@ import { computeSlotPricing, computeTeamSlotPricing, formatCurrency } from '@/li
 import { getSportStyle } from '@/lib/sport-style';
 import { computePlayerPyp } from '@/lib/player-pyp-pricing';
 import { getMarketMarkup } from '@/lib/market-markup';
+import { isFormatPriceable } from '@/lib/engine';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import type { AnalysisResult as AnalysisResultShape } from '@/lib/analysis';
 import type { AskingPriceObsRow, BreakConfig, BreakFormat } from '@/lib/types';
@@ -283,6 +284,10 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             value={viewFormat}
             onChange={v => setViewFormat(v as BreakFormat)}
             options={FORMAT_DEFS
+              // isFormatPriceable drops jumbo: the pool cannot price at all
+              // (see JUMBO_PRICING_AVAILABLE in lib/engine.ts), so offering
+              // the view would show a $0 board for every team.
+              .filter(f => isFormatPriceable(f.key))
               .filter(f => (f.key === 'hobby' ? hobbyMsrp != null : f.key === 'bd' ? bdMsrp != null : jumboMsrp != null))
               .map(f => ({ value: f.key, label: f.short }))}
           />
@@ -334,7 +339,14 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             msrp: jumboMsrp,
           },
         };
-        const availableFormats = FORMAT_DEFS.filter(f => formatMeta[f.key].msrp != null || formatMeta[f.key].amPrice != null);
+        // Note this availability test is MSRP-or-AM while the View Format
+        // control above is MSRP-only, so they genuinely disagree: 2025 Topps
+        // Cosmic Chrome Football has a jumbo AM price but no jumbo MSRP, and
+        // got a counter with no matching view. isFormatPriceable makes that
+        // moot for jumbo; the wider mismatch is left alone as its own issue.
+        const availableFormats = FORMAT_DEFS
+          .filter(f => isFormatPriceable(f.key))
+          .filter(f => formatMeta[f.key].msrp != null || formatMeta[f.key].amPrice != null);
         if (availableFormats.length === 0) return null;
         const totalBreakCost = availableFormats.reduce((sum, f) => sum + formatMeta[f.key].cases * formatMeta[f.key].cost, 0);
 
@@ -433,7 +445,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-tertiary)' }}>
                 Format mix
-                <InfoTip text="How many cases of each break type (Hobby / Jumbo / Breaker's Delight)." />
+                <InfoTip text="How many cases of each break type you're buying." />
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {availableFormats.map(({ key, short }) => {
