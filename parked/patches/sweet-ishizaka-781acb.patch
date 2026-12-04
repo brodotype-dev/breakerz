@@ -1,0 +1,58 @@
+diff --git a/docs/cardhedger-questions.md b/docs/cardhedger-questions.md
+index a255bb2..1b4d6f8 100644
+--- a/docs/cardhedger-questions.md
++++ b/docs/cardhedger-questions.md
+@@ -2,14 +2,14 @@
+ 
+ Refined list for a focused conversation with the CH team. Organized by priority and grouped by theme. Each section includes the business impact so we can triage together.
+ 
+-*Last updated: 2026-05-20*
++*Last updated: 2026-06-02*
+ 
+ **Status legend:**
+ - 🟢 **Open** — needs CH input or hasn't been raised yet. These are what to send.
+ - ✅ **Answered** — closed-out, kept here as historical context. Don't re-send.
+ 
+-**Quick summary of what's still open as of 2026-05-20:**
+-- **P1 — blocking real products today:** Q14 (Topps Baseball Series 1 vs Series 2 vs Update — no catalog split), Q15 (catalog coverage SLA + Draft Sapphire missing)
++**Quick summary of what's still open as of 2026-06-02:**
++- **P1 — blocking real products today:** Q14 (Topps Baseball Series 1 vs Series 2 vs Update — no catalog split), Q15 (catalog coverage SLA + Draft Sapphire missing), Q16 (2025 Bowman Chrome Sapphire Basketball — set indexed but zero sales/prices recorded; release timing or ingestion lag?)
+ - **P1.5 — sales feeds:** Q12 (player-scoped sales feed), Q13 (per-card cross-grade history → enables Grade Ratio Value) — **River 2026-05-20 confirmed FMV's `cross_provider_indexed` method does cross-grader inference; `card_interpolation_indexed` is the documented same-card cross-grade path but didn't fire in our 500-card test. Pending River clarification on whether reverse-derivation works (PSA 9 → Raw when Raw is empty).**
+ - **P2 — structural:** Q4 (parallel-level card_id coverage), Q5 (multi-player autographs — partial), Q6 (canonical variant naming)
+ - **P3 — partnership:** Q8 (webhook — **answered by `/v1/cards/subscribe-price-updates` shipped sometime before 2026-05-20**), Q9 (test fixture), Q10 (dev channel). Q7 (batch card-search) mostly mooted by Q3.
+@@ -165,6 +165,35 @@ Full 2025 Bowman Baseball coverage in CH today:
+ 
+ ---
+ 
++### 16. 🟢 Open — 2025 Bowman Chrome Sapphire Basketball — set indexed but zero sales/prices
++
++The set `2025 Bowman Chrome Sapphire Basketball` exists in your catalog with the full parallel rainbow (Base, Black, Gold, Orange, Padparadscha, Red, Yellow — all keyed off `BCV-143` for Wemby), but every card shows:
++
++```
++"7 Day Sales": 0
++"30 Day Sales": 0
++"gain": 0.0
++"prices": []
++```
++
++Wemby's hobby/retail `2025 Bowman Chrome Basketball BCV-143` has live data (40 7d sales, 107 30d, Raw $2.88), so it's not a player coverage issue — the Sapphire SKU specifically has no recorded activity.
++
++**Question:** Two readings, want to know which:
++1. **Sapphire hasn't dropped yet** (Topps online-exclusive cadence — set was pre-created in your catalog at announcement time, sales will start clearing once the product releases)
++2. **Sapphire has dropped but ingestion is lagging** (set is live, sales are happening on eBay / Goldin / Fanatics, but they haven't flowed into your price feed yet)
++
++If (1): is there a known/estimated release date we can track? Helpful for our pre-release product page (we surface countdowns).
++
++If (2): typical lag between a Sapphire release going live and sales clearing into CH? Same SLA ask as Q15 but on a product that DID make it into the catalog.
++
++**Scenario:**
++> Product: 2025 Bowman Chrome Sapphire Basketball (Topps online exclusive, ships separately from hobby/retail Bowman)
++> CH catalog: 7 BCV-143 Wemby parallels indexed, all with empty prices/sales arrays
++> Hobby comparable: 2025 Bowman Chrome Basketball BCV-143 → 40 sales/7d, Raw $2.88
++> Our exposure: if a breaker lists a Sapphire break this week, our slot prices fall through to multiplier-fallback rungs (potentially wildly off for a /150 or /99 Sapphire color)
++
++---
++
+ ## Priority 1.5 — Sales feeds (added 2026-05-09)
+ 
+ Two related questions about how we surface recent sales data on consumer surfaces. Triggered by a real bug: on the Wemby player page (`/player/[id]`) for our most-tracked basketball player across 9 live products, the "Graded" tab shows 0 sales while "Raw" shows 25. Wemby has obvious graded volume on a year-old Topps Chrome Sapphire product, so something in our query path is missing it.

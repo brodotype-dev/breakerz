@@ -1,0 +1,77 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 596d069..75172df 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -12,6 +12,8 @@ BreakIQ exists to be the **differentiated voice at the moment of decision** —
+ 
+ **Strategic moat:** Track A (objective player attributes — MLB Pipeline rank, NPB signee status, graduated_rc, etc.) + Track B (subjective multi-scope sentiment via Discord `/insight`) + CH sales data, combined into a transparent, auditable pricing model with full source attribution. The moat is the combination — competitors can copy CH; they can't replicate the SME network or the cascade architecture.
+ 
++**External validation (2026-05-15):** River (CardHedger co-founder) confirmed pre-release pricing is a problem CH hasn't tackled and called it "really good honestly" — credible third-party validation of the strategy-doc thesis. Full call notes in the project memory at `cardhedger_call_2026_05_15.md`.
++
+ Full strategy:
+ - [docs/strategy/north-star-and-feedback-loop.md](./docs/strategy/north-star-and-feedback-loop.md) — how we measure success, why the data feedback loop matters, candidate metrics in priority order
+ - [docs/strategy/product-strategy-map.md](./docs/strategy/product-strategy-map.md) — Reforge 6-dimension framework filled out for BreakIQ (audience, problem, value prop, differentiation, channel, monetization)
+diff --git a/docs/icebox.md b/docs/icebox.md
+index 2b4549a..c9a8859 100644
+--- a/docs/icebox.md
++++ b/docs/icebox.md
+@@ -44,3 +44,15 @@ Long term, if CH coverage gaps keep biting us (Bowman Draft Sapphire missing, To
+ **Trigger:** revisit when we have 50+ active products and CH coverage is the rate-limiter, or if CH pricing accuracy 👎 feedback share doesn't drop below 10% after Plans A/B/C/3c.
+ 
+ eBay developer API caps at 5,000 calls/day per Brody's spike during the 2026-05-11 call — that ceiling will likely shape the actual architecture (queue-based per-card refresh rather than synchronous).
++
++---
++
++## Player Trajectory Synthesis Module (parked 2026-05-15)
++
++A research-mode module inside `PlayerDetailDrawer` that pools every signal we have — 90-day CH price trajectory + `breakerz_score` + `breakerz_sentiment_history` + hype tags + risk flags + release context + `/break-price` observations — into a single directional verdict: **Heating Up / Holding / Cooling**, with 3–5 reasoning pills. Includes the original time-decay-curve concept as one input (90-day sales-weighted price chart with min/max + range bracket, sample-size honesty).
++
++Parked because it's the first *prescriptive* surface BreakIQ would ship (today's surfaces are descriptive). The trust foundation isn't built yet — needs `/break-price` capture density, recovery-rate tracking, and sentiment history depth before we can defend prescriptive verdicts empirically. Originated from the 2026-05-15 River call ("you have 7 to 10 days to capitalize").
++
++**Trigger:** 3 of 4 — `/break-price` ≥ 50 captures across ≥ 10 products; recovery-rate tracking live (My Breaks Phase 2); ≥ 1 month of sentiment history from ≥ 5 SMEs; CH matching debug closes Topps Series 2 PSA gap.
++
++Full plan: [docs/plans/2026-05-15-player-trajectory-synthesis.md](plans/2026-05-15-player-trajectory-synthesis.md).
+diff --git a/lib/email.ts b/lib/email.ts
+index c9b4bb5..b056352 100644
+--- a/lib/email.ts
++++ b/lib/email.ts
+@@ -49,8 +49,13 @@ function appBaseUrl(): string {
+   return process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.getbreakiq.com';
+ }
+ 
+-// Shared email-body shell. Dark theme, single 480px container, brand wordmark
++// Shared email-body shell. Dark theme, 600px content table, brand wordmark
+ // at the top. Centralized so subject/CTA are the only per-email decisions.
++//
++// Why nested tables and not <div>s: email clients (Outlook in particular) are
++// inconsistent about CSS background propagation on <div>s. The outer table
++// gets a full-bleed dark background so Gmail/desktop renders the email as a
++// dark email, not a dark card floating on Gmail's white container.
+ function emailShell({
+   bodyHtml,
+   preheader,
+@@ -59,10 +64,20 @@ function emailShell({
+   const safePre = preheader ? escapeHtml(preheader) : '';
+   return `
+     ${preheader ? `<div style="display:none;max-height:0;overflow:hidden">${safePre}</div>` : ''}
+-    <div style="font-family: -apple-system, sans-serif; max-width: 480px; margin: 0 auto; color: #e2e8f0; background: #0a0e1a; padding: 40px 32px; border-radius: 12px;">
+-      <img src="${base}/brand/wordmark-email.png" alt="BreakIQ" width="120" height="30" style="display: block; margin: 0 0 24px; height: 30px; width: auto;" />
+-      ${bodyHtml}
+-    </div>
++    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background: #0a0e1a;">
++      <tr>
++        <td align="center" style="padding: 40px 16px;">
++          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%;">
++            <tr>
++              <td style="font-family: -apple-system, sans-serif; color: #e2e8f0; background: #0a0e1a; padding: 40px 32px;">
++                <img src="${base}/brand/wordmark-email.png" alt="BreakIQ" width="120" height="30" style="display: block; margin: 0 0 24px; height: 30px; width: auto;" />
++                ${bodyHtml}
++              </td>
++            </tr>
++          </table>
++        </td>
++      </tr>
++    </table>
+   `;
+ }
+ 

@@ -1,0 +1,51 @@
+diff --git a/docs/icebox.md b/docs/icebox.md
+index 121c451..2bdd3a9 100644
+--- a/docs/icebox.md
++++ b/docs/icebox.md
+@@ -62,3 +62,46 @@ Long term, if CH coverage gaps keep biting us (Bowman Draft Sapphire missing, To
+ **Trigger:** revisit when we have 50+ active products and CH coverage is the rate-limiter, or if CH pricing accuracy 👎 feedback share doesn't drop below 10% after Plans A/B/C/3c.
+ 
+ eBay developer API caps at 5,000 calls/day per Brody's spike during the 2026-05-11 call — that ceiling will likely shape the actual architecture (queue-based per-card refresh rather than synchronous).
++
++---
++
++## Outlier-player carve-out math (stocks-style)
++
++From the 2026-06-09 Kyle conversation about Wemby dragging the Spurs slot to ~25% of case cost in pre-release Topps Chrome. Current pool-share math (`weight = EV × (1 + effectiveScore)`, slot = `breakCost × weight / Σ weights`) handles this naturally — bump Wemby's multiplier, Spurs gets expensive. But there's a different mental model worth keeping on file:
++
++**Carve-out math:** mark certain players as "outliers" → their slot price = their **standalone market value** (raw EV × markup), then the remaining `breakCost − Σ(outlier slot prices)` gets divided among non-outlier players by standard pool-share. Wemby's price floats free of the case-cost denominator and reflects what his cards are actually worth.
++
++**Why we're not building this now:**
++
++- Breaks the invariant `Σ team slot prices = case cost` — Wemby's slot is no longer a share of the case, it's a market quote. Could lead to weird edges (multiple carve-outs together > case cost; small case with one massive carve-out).
++- The Slice 7 pool-dominance chip from the per-player multiplier plan ([/Users/brody/.claude/plans/player-multiplier-plan.md](/Users/brody/.claude/plans/player-multiplier-plan.md)) covers the transparency need — users see "73% Wemby" and understand why Spurs is expensive — without changing the math.
++- The multiplier knob itself covers the pricing-accuracy need; admin can bump Wemby manually until the slot lands where Kyle's gut says.
++
++**Trigger to revisit:**
++
++- The Slice 7 chip + manual multiplier knob can't keep up with an outlier in motion (e.g. NBA Finals Wemby cards moving 10%+ daily and the manual nudge always lags reality).
++- 👎 feedback on team slots dominated by one player stays elevated even after multiplier-knob adoption.
++- A breaker explicitly asks for "what would the Spurs slot be if I just charged market for Wemby and let the rest divide?"
++
++If we ever build it: small `players.outlier_pricing_mode boolean` flag, branch in `computeTeamSlotPricing`, document the broken invariant clearly. Don't try to be cute.
++
++---
++
++## Intent-aware break analysis (chase vs. value)
++
++From the same 2026-06-09 conversation. The current BUY/WATCH/PASS verdict assumes a "best value for money" intent. Kyle's observation: if you're chasing a specific hit (a Wemby RC out of 2025 Bowman, an Ohtani SuperFractor), "overpaying vs. fair value" doesn't really apply — you're after that card, the price is the price. Different user, different verdict.
++
++**Two paths to consider:**
++
++- **Path A — explicit picker.** Chip selector on the break-analysis form: `"Chasing a specific hit / Hunting value / Just want to break with friends"`. Verdict prompt branches on intent. Cleanest semantics; costs UX surface + a small onboarding tax (users have to know what they're doing to pick).
++- **Path B — implicit context.** Verdict AI gets fed the pool-dominance signal (from Slice 7 of the multiplier plan) and surfaces chase context unprompted: *"FYI: Spurs is 73% Wemby — only worth it if you're chasing him."* No new UX. Already partially landing via Slice 7's prompt splice.
++
++V1 is Path B — basically free, ships with the multiplier work. Path A only becomes worth building if Path B's unprompted hedging reads badly (too wishy-washy, users want a clean BUY/PASS), or if user research surfaces real demand for explicit intent.
++
++**Trigger to revisit:**
++
++- PostHog `break_analysis_run` shows users running the SAME bundle multiple times and getting frustrated with the hedged verdict.
++- 👎 feedback on verdicts clusters around "you said WATCH but I just wanted to chase Wemby."
++- User interviews surface "I wish I could tell you what I'm here for."
++
++Related: this could compose with My Chase (already shipped). If a user has Wemby on their `/chase` list and runs analysis on a Spurs-heavy bundle, the AI could detect the overlap and pre-fill intent as "chase."
