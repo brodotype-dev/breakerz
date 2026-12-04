@@ -19,6 +19,7 @@
     "verify:print-run": "tsx scripts/verify-print-run.ts",
     "verify:topps-launch-parse": "tsx scripts/verify-topps-launch-parse.ts",
     "verify:ch-count-cap": "tsx scripts/verify-ch-count-cap.ts",
+    "verify:insight-prompt": "tsx scripts/verify-insight-prompt.ts",
     "fleet": "tsx scripts/fleet.ts",
     "changelog:collate": "tsx scripts/changelog-collate.ts"
   },

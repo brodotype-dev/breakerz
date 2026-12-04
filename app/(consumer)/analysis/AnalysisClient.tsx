@@ -7,7 +7,7 @@ import type { Database } from '@/lib/database.types';
 import { TrendingUp, Sparkles, ArrowLeft, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
-import { formatCurrency } from '@/lib/engine';
+import { formatCurrency, isFormatPriceable } from '@/lib/engine';
 import type { Signal, BreakFormat } from '@/lib/types';
 import {
   ElevatedCard,
@@ -118,6 +118,8 @@ export default function AnalysisClient() {
     if (!selectedProduct) return [];
     return FORMAT_DEFS
       .map(f => f.key)
+      // Jumbo cannot price — see JUMBO_PRICING_AVAILABLE in lib/engine.ts.
+      .filter(isFormatPriceable)
       .filter(k => effectiveCaseCost(selectedProduct, k) != null);
   }, [selectedProduct]);
 
@@ -276,10 +278,10 @@ export default function AnalysisClient() {
                   <div>
                     <FormLabel>
                       Format mix
-                      <InfoTip text="How many cases of each break type (Hobby / Jumbo / Breaker's Delight)." />
+                      <InfoTip text="How many cases of each break type you're buying." />
                     </FormLabel>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {FORMAT_DEFS.map(({ key, label }) => {
+                      {FORMAT_DEFS.filter(f => isFormatPriceable(f.key)).map(({ key, label }) => {
                         const cost = effectiveCaseCost(selectedProduct, key);
                         const disabled = cost == null;
                         return (

@@ -35,6 +35,18 @@ export interface PromptEntry {
   evalSuite: string | null;
   /** True for output a user reads directly — a regression here is visible. */
   userFacing?: boolean;
+  /**
+   * True when the prompt has an extracted builder, so the admin surface can
+   * render the real text (roster included) via POST /api/admin/evals/prompt.
+   *
+   * Everything else is still a template literal inline at `file:line`. That is
+   * not laziness: rendering one means extracting the template into a leaf
+   * module so there is exactly one code path building it, which is what
+   * lib/prompts/insight-prompt.ts is. A second rendering path would drift from
+   * the one production uses, and then the page would be confidently wrong —
+   * worse than a `file:line` pointer that is at least honest.
+   */
+  renderable?: boolean;
 }
 
 export const PROMPTS: PromptEntry[] = [
@@ -47,6 +59,7 @@ export const PROMPTS: PromptEntry[] = [
     what: 'Discord /insight — turns a narrative or screenshot into sentiment, asking-price, hype and risk-flag updates.',
     note: 'The biggest prompt we have. Every misattribution incident lived here: the roster query cap that hid Wemby, Haiku substituting Sam Darnold for Russell Wilson, and the "3D-37" card code resolving as a player.',
     evalSuite: 'insight_replay',
+    renderable: true,
   },
   {
     id: 'break_price_parse',
