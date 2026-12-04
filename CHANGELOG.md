@@ -5,7 +5,75 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Research: name the page, explain the numbers
+## 2026-12-03 (latest) — See the prompt, and know which prompt a run measured
+
+Brody, on the first look at `/admin/evals`: *"I can't see the actual prompt from
+there — or edit it / create a version to test."* Right on all three. Two were
+design choices; the third was a hole.
+
+**Why the text was not there, and why that only half-held.**
+`lib/evals/prompt-registry.ts` stores metadata and a `file:line` pointer, and
+`docs/prompts.md` explains it: *"This is an index, not a copy… a pasted copy
+here would be wrong within a week."* That argument covers storing the text, not
+showing it — and the thing worth reading is the prompt **as sent**, which no
+file contains. The roster block is assembled per request, and it is where the
+Wemby misattribution lived: a 5,000-row query cap dropped him from the list, so
+the prompt the model got was not the prompt the file describes. Reading the
+source could not have found that.
+
+So `/admin/evals` now renders it, through the builder production calls:
+
+- [lib/prompts/insight-prompt.ts](lib/prompts/insight-prompt.ts) — the template
+  extracted from `insights-parser.ts` **byte-identical** (16,813 chars, verified;
+  the only change is `imageList.length` → an `imageCount` argument). Leaf
+  module, no Supabase, so it is testable — the same split as `grading.ts`.
+- `parseInsights({ renderPromptOnly: true })` does the roster query, builds the
+  prompt, returns it instead of calling Claude. Returning *after* that work is
+  the point; an earlier exit would show a template, not what we send.
+- **View the prompt as sent** on each registry row. One roster query, no tokens.
+
+Only `insight_parse` is renderable. The other eight are still inline template
+literals and the page says so rather than showing something that might not
+match — a second rendering path would drift from production's, and a
+confidently wrong page is worse than an honest pointer.
+
+**No edit box, deliberately.** Prompt versioning is git's job, which is why
+Langfuse was not worth buying; an editable copy in Postgres means the live
+prompt stops going through code review.
+
+**The hole: a run recorded no prompt.** `eval_runs` recorded `model` and
+`effort` — "so a run is evidence about that pair" — and nothing identifying the
+prompt. Run the suite, edit the prompt, run it again, and the two rows differed
+only by `started_at`. Two nullable columns fix it, because neither covers the
+other:
+
+| column | pins | moves when |
+|---|---|---|
+| `prompt_fingerprint` | the wording — sha256 of the template rendered with placeholder inputs | the template is edited |
+| `git_sha` | `max_tokens`, streaming, the grader, the roster query | the deploy changes |
+
+The placeholders are the trick: hashing a real render would change daily as the
+catalog grows and differ per eval case, so every run would look like a
+different prompt — noise that reads as signal. `FINGERPRINT_ARGS` also sets
+`riskOnlyCount: 1` on purpose, since at 0 the entire `TWO-TIER ROSTER` block
+drops out of the template and edits to it would not move the hash. Pre-existing
+runs read **"not recorded"** rather than a backfilled guess; `git_sha` is null
+on a local run.
+
+Tests: `npm run verify:insight-prompt` asserts the invariance *and* the inverse
+— that the render is sensitive to its arguments — without which the invariance
+assertions pass vacuously. Current fingerprint `8ae03824f681`.
+
+Still open, and now scoped in the doc: `promptOverride` beside the existing
+`modelOverride` / `effortOverride`, so a reworded prompt can be A/B'd over the
+same cases without a deploy.
+
+Migration `20261203120000_eval_run_attribution.sql` (applied).
+Docs: [docs/prompt-evals.md](docs/prompt-evals.md), [docs/prompts.md](docs/prompts.md).
+
+---
+
+## 2026-12-03 — Research: name the page, explain the numbers
 
 Two complaints, one cause: the page said one thing while the nav said another,
 and the tables asked you to trust figures they never defined.

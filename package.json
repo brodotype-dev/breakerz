@@ -17,7 +17,8 @@
     "verify:setchecklists": "tsx scripts/verify-setchecklists-parser.ts",
     "verify:player-gate": "tsx scripts/verify-player-gate.ts",
     "verify:print-run": "tsx scripts/verify-print-run.ts",
-    "verify:topps-launch-parse": "tsx scripts/verify-topps-launch-parse.ts"
+    "verify:topps-launch-parse": "tsx scripts/verify-topps-launch-parse.ts",
+    "verify:insight-prompt": "tsx scripts/verify-insight-prompt.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.79.0",
