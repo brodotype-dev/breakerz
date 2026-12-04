@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
-import { formatCurrency, formatPct, computeEffectiveScore } from '@/lib/engine';
+import { formatCurrency, formatPct, computeEffectiveScore, maxPayFor } from '@/lib/engine';
 import { IconPlayerBadge, BullishBadge, BearishBadge, HighVolatilityBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
 import { InfoTip, ProspectRankChip, ProspectRankKey } from '@/components/breakiq/ds';
@@ -316,10 +316,14 @@ export default function TeamSlotsTable({
                     </span>
                   </div>
 
-                  {/* Max pay */}
+                  {/* Max pay — over the format on screen, NOT row.maxPay.
+                      row.maxPay is 1.5x the whole configured mix
+                      (hobby + bd + jumbo), which is the right ceiling for a
+                      bundle ask but reads higher than the Model Value beside
+                      it the moment more than one format is configured. */}
                   <div className="flex items-center">
                     <span className="t-figure-sub text-buy">
-                      {formatCurrency(row.maxPay)}
+                      {formatCurrency(maxPayFor(modelSlotCost))}
                     </span>
                   </div>
 
