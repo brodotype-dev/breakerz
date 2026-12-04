@@ -81,15 +81,57 @@ Full strategy:
 - [lib/insights-parser.ts](./lib/insights-parser.ts) — Discord `/insight` Claude parser rules (the prompt). Edit this when you want to add/change extraction rules — sentiment scoring guidance, new hype-tag categories, new risk flags, anti-substitution rules, etc. Also home of `parseBreakPriceJson` — the deterministic (no-LLM) structured-upload ingest for `/break-price`.
 - [docs/break-price-structured-upload.md](./docs/break-price-structured-upload.md) — `/break-price` **structured `.json` upload** escape hatch for sheets too big for the inline LLM parse: schema (names→ids resolved deterministically against the roster), Apply/Discard flow, and the "run a messy capture through Claude offline → upload the JSON" producer workflow. The inline vision/tabular paths are bounded by output tokens + the 300s function cap (~90 rows); this scales to any size.
 
-Update CHANGELOG.md at the end of every session with what changed and why.
+Record what changed at the end of every session as a **changelog fragment** in
+`docs/changelog/<branch-slug>.md` — not by editing `CHANGELOG.md`. Every session
+editing the top of one file meant every pair of branches conflicted on it. The
+fragments are folded in one commit with `npm run changelog:collate -- --write`.
+See [docs/changelog/README.md](./docs/changelog/README.md).
+
+---
+
+## Working alongside the other sessions
+
+Up to ~20 Claude sessions push to this repo, it squash-merges, and `git` cannot
+tell you what that means: squash-merge erases a branch's own commits, so a
+branch that shipped still reads as "ahead" and `git branch --merged` never sees
+it. Read the state instead of inferring it:
+
+```bash
+npm run fleet            # branch classes, conflict map, merge order
+npm run fleet -- --json  # same, machine-readable
+```
+
+Four rules. One is from a measured failure, the rest are cheap precautions —
+and the sessions colliding with each other, which is what this was built to
+catch, has not actually been observed here:
+
+1. **Never commit to a branch whose PR already merged.** Those commits belong to
+   no open PR and land nowhere. `fleet` flags candidates as ORPHANED, but that
+   is a prompt to read the diff, not a finding: the first run reported 32 such
+   branches and every one had shipped. After your PR merges, branch again from
+   fresh `main`.
+2. **Write a changelog fragment, never `CHANGELOG.md`.** See above. This is the
+   measured one — all 8 live branches had touched that file and no two could
+   merge cleanly.
+3. **Check the conflict map before starting wide work.** `npm run fleet` lists
+   which live branches already edit your files — live meaning an open PR or a
+   recent branch, never one whose PR merged. Two sessions rewriting the same
+   consumer pages is a hand-merge nobody scheduled.
+4. **Land widest-blast-radius first.** Rebasing a narrow branch onto a wide one
+   is cheap; the reverse is not. `fleet` prints the order — take the top one,
+   let the others rebase, re-run it.
+
+`npm run fleet -- --prune` clears branches a merged PR accounts for. It refuses
+to run without the GitHub PR list, and never touches unlanded commits, a branch
+checked out in a worktree, a PR closed unmerged, or a dirty worktree.
 
 **Multi-phase features get four touch-points** (so we can grep them later instead of digging through git history):
 1. **Plan file** in `docs/plans/YYYY-MM-DD-feature.md` — saved at the end of plan mode. Add a status header at the top noting actual shipped scope vs. the original plan.
 2. **Architecture doc** in `docs/feature-name.md` — the live reference for how it works.
-3. **CHANGELOG entry** linking to both.
+3. **Changelog fragment** in `docs/changelog/` linking to both.
 4. **CLAUDE.md** — add to docs index + add a one-line summary to the Current State section.
 
-Single-commit fixes / small features only need the CHANGELOG entry.
+Single-commit fixes / small features only need the changelog fragment.
 
 ---
 
