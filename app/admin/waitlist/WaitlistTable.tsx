@@ -10,7 +10,8 @@ type WaitlistEntry = {
   status: 'pending' | 'approved' | 'rejected' | 'converted';
   invite_code: string | null;
   invite_sent_at: string | null;
-  created_at: string;
+  // Nullable in the schema (it has a default, and no row is null today).
+  created_at: string | null;
   // From auth.users.last_sign_in_at, matched by email. null = never logged in.
   last_login_at?: string | null;
 };
@@ -172,7 +173,7 @@ export default function WaitlistTable({ entries }: { entries: WaitlistEntry[] })
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs font-mono">
-                      {new Date(entry.created_at).toLocaleDateString()}
+                      {entry.created_at ? new Date(entry.created_at).toLocaleDateString() : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-xs font-bold uppercase" style={{ color: STATUS_COLORS[entry.status] }}>

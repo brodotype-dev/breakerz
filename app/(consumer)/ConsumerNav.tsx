@@ -11,6 +11,7 @@ import { Logo } from '@/components/Logo';
 import { DiscordIcon } from '@/components/icons/DiscordIcon';
 import { DISCORD_INVITE_URL, isDiscordInviteConfigured } from '@/lib/community';
 import { logout } from './actions';
+import { Button } from '@/components/ui/button';
 
 /**
  * Four-destination nav from the 2026-09-15 UX rethink handoff:
@@ -58,6 +59,7 @@ export default function ConsumerNav({
   const isActive = useIsActive();
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate hydration guard: `mounted` must start false so SSR and the first client render agree, then flip once on mount. Exactly one cascading render, by design.
   useEffect(() => setMounted(true), []);
 
   // Close the overflow sheet on back/forward so it can't linger over a new page.
@@ -97,12 +99,10 @@ export default function ConsumerNav({
                 key={href}
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
+                className="t-nav flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--sel)' : 'transparent',
                   color: active ? 'var(--ink)' : 'var(--ink2)',
-                  fontWeight: 600,
-                  fontSize: 13,
                 }}
               >
                 <Icon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} />
@@ -117,10 +117,7 @@ export default function ConsumerNav({
           })}
         </nav>
 
-        <div
-          className="mt-6 mb-1.5 px-2.5 font-mono uppercase"
-          style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-        >
+        <div className="t-label mt-6 mb-1.5 px-2.5">
           Tools
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -131,12 +128,10 @@ export default function ConsumerNav({
                 key={href}
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
+                className="t-nav flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--sel)' : 'transparent',
                   color: active ? 'var(--ink)' : 'var(--ink2)',
-                  fontWeight: 600,
-                  fontSize: 13,
                 }}
               >
                 <Icon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} />
@@ -149,10 +144,7 @@ export default function ConsumerNav({
         {/* Footer: plan → Discord → account */}
         <div className="mt-auto pt-4">
           <div className="px-2.5">
-            <div
-              className="font-mono uppercase"
-              style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-            >
+            <div className="t-label">
               {planLabel}
             </div>
             <div className="mt-1 mb-2" style={{ fontSize: 12, color: 'var(--ink2)' }}>
@@ -164,7 +156,7 @@ export default function ConsumerNav({
             {!isPro && (
               <Link
                 href="/subscribe"
-                className="inline-block mt-2 hover:opacity-80"
+                className="focus-ring mt-2 inline-block rounded-sm hover:underline"
                 style={{ fontSize: 12, color: 'var(--accent-key)' }}
               >
                 Go Pro →
@@ -188,7 +180,7 @@ export default function ConsumerNav({
           <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--rule)' }}>
             <Link
               href="/profile"
-              className="flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--subtle)] transition-colors"
+              className="focus-ring flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--subtle)] transition-colors"
               style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink2)' }}
             >
               <User className="w-[15px] h-[15px]" strokeWidth={1.75} />
@@ -197,7 +189,7 @@ export default function ConsumerNav({
             {isAdmin && (
               <Link
                 href="/admin"
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--subtle)] transition-colors"
+                className="focus-ring flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--subtle)] transition-colors"
                 style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink2)' }}
               >
                 <Settings className="w-[15px] h-[15px]" strokeWidth={1.75} />
@@ -207,7 +199,7 @@ export default function ConsumerNav({
             <form action={logout}>
               <button
                 type="submit"
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--subtle)] transition-colors"
+                className="focus-ring w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--subtle)] transition-colors cursor-pointer"
                 style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink3)' }}
               >
                 <LogOut className="w-[15px] h-[15px]" strokeWidth={1.75} />
@@ -233,12 +225,10 @@ export default function ConsumerNav({
         <div className="flex items-center gap-2">
           <Link
             href="/my-breaks?view=new"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-md transition-opacity hover:opacity-90"
+            className="t-button focus-ring flex items-center gap-1.5 rounded-md px-3 py-2 transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--btn-bg)',
               color: 'var(--btn-fg)',
-              fontSize: 13,
-              fontWeight: 600,
             }}
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={2} />
@@ -247,16 +237,15 @@ export default function ConsumerNav({
           {/* The four-item tab bar can't carry Tools or the account actions.
               Without this, mobile users lose Slabs, Chase, Profile, Admin and
               SIGN OUT entirely — they were in the old slide-out sheet. */}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label="More"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
-            className="inline-flex items-center justify-center rounded-md transition-colors hover:bg-[var(--subtle)]"
-            style={{ height: 36, width: 36, color: 'var(--ink2)' }}
           >
-            <Menu className="w-5 h-5" strokeWidth={1.75} />
-          </button>
+            <Menu className="size-5" strokeWidth={1.75} />
+          </Button>
         </div>
       </header>
 
@@ -277,21 +266,12 @@ export default function ConsumerNav({
               className="flex items-center justify-between px-4 py-3"
               style={{ borderBottom: '1px solid var(--rule)' }}
             >
-              <span
-                className="font-mono uppercase"
-                style={{ fontSize: 10, letterSpacing: '0.14em', color: 'var(--ink3)' }}
-              >
+              <span className="t-label">
                 Tools
               </span>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setMenuOpen(false)}
-                className="inline-flex items-center justify-center rounded-md hover:bg-[var(--subtle)]"
-                style={{ height: 36, width: 36, color: 'var(--ink2)' }}
-              >
-                <X className="w-5 h-5" strokeWidth={1.75} />
-              </button>
+              <Button variant="ghost" size="icon" aria-label="Close" onClick={() => setMenuOpen(false)}>
+                <X className="size-5" strokeWidth={1.75} />
+              </Button>
             </div>
 
             <nav className="flex flex-col p-2 gap-0.5">
@@ -300,7 +280,7 @@ export default function ConsumerNav({
                   key={href}
                   href={href}
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
+                  className="focus-ring flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
                   style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}
                 >
                   <Icon className="w-[17px] h-[17px]" strokeWidth={1.75} />
@@ -313,7 +293,7 @@ export default function ConsumerNav({
               <Link
                 href="/profile"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
+                className="focus-ring flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
                 style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}
               >
                 <User className="w-[17px] h-[17px]" strokeWidth={1.75} />
@@ -323,7 +303,7 @@ export default function ConsumerNav({
                 <Link
                   href="/admin"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
+                  className="focus-ring flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
                   style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink2)' }}
                 >
                   <Settings className="w-[17px] h-[17px]" strokeWidth={1.75} />
@@ -336,7 +316,7 @@ export default function ConsumerNav({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
+                  className="focus-ring flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
                   style={{ fontSize: 14, fontWeight: 600, color: '#5865F2' }}
                 >
                   <DiscordIcon size={17} />
@@ -346,7 +326,7 @@ export default function ConsumerNav({
               <form action={logout}>
                 <button
                   type="submit"
-                  className="w-full flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)]"
+                  className="focus-ring w-full flex items-center gap-3 px-3 py-3 rounded-md hover:bg-[var(--subtle)] cursor-pointer"
                   style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink3)' }}
                 >
                   <LogOut className="w-[17px] h-[17px]" strokeWidth={1.75} />
@@ -380,7 +360,7 @@ export default function ConsumerNav({
               style={{ color: active ? 'var(--ink)' : 'var(--ink3)', minHeight: 56 }}
             >
               <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
-              <span style={{ fontSize: 11, fontWeight: 600 }}>{label}</span>
+              <span className="t-tab">{label}</span>
             </Link>
           );
         })}

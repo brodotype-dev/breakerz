@@ -16,6 +16,7 @@
 import { supabaseAdmin } from './supabase';
 import { scrapeEditorial } from './scrapers/editorial';
 import { parseEditorial, type EditorialUpdate } from './editorial-parser';
+import { asJson } from '@/lib/json';
 
 export interface EditorialUrlResult {
   url: string;
@@ -49,7 +50,7 @@ function buildObservationRow(u: EditorialUpdate, sourceUrl: string) {
       scope_id: u.scope_type === 'player' ? (u.scope_player_id ?? null) : null,
       scope_team: null,
       product_id: u.product_id,
-      payload: { tag: u.tag, strength: u.strength, decay_days: u.decay_days },
+      payload: asJson({ tag: u.tag, strength: u.strength, decay_days: u.decay_days }),
       source_user_id: EDITORIAL_SOURCE_USER,
       source_narrative: sourceUrl,
       confidence,
@@ -73,7 +74,7 @@ function buildObservationRow(u: EditorialUpdate, sourceUrl: string) {
     scope_id: null,
     scope_team: isTeamScoped ? (u as { team_name: string }).team_name : null,
     product_id: isProductScoped ? (u as { product_id: string }).product_id : null,
-    payload,
+    payload: asJson(payload),
     source_user_id: EDITORIAL_SOURCE_USER,
     source_narrative: sourceUrl,
     confidence,

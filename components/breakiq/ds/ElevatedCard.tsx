@@ -6,17 +6,19 @@ interface ElevatedCardProps {
 }
 
 /**
- * High-contrast card with thick borders and a theme-aware shadow.
- * Use for forms, configuration panels, and important content sections.
+ * Card for forms, configuration panels, and important content sections.
+ * border-2 -> border and rounded-xl -> rounded-lg in the de-boxing pass:
+ * "borders are always 1px, border: 2px appears nowhere", and the radius
+ * scale tops out at 12px for stroked blocks. --shadow-elevated is now
+ * `none`, so the style entry is kept only to document that.
  */
 export function ElevatedCard({ children, className = '' }: ElevatedCardProps) {
   return (
     <div
-      className={`rounded-xl border-2 p-6 ${className}`}
+      className={`rounded-lg border p-6 ${className}`}
       style={{
-        backgroundColor: 'var(--terminal-surface)',
-        borderColor: 'var(--terminal-border-hover)',
-        boxShadow: 'var(--shadow-elevated)',
+        backgroundColor: 'var(--panel)',
+        borderColor: 'var(--rule)',
       }}
     >
       {children}

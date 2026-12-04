@@ -53,8 +53,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${publicSans.variable} ${robotoMono.variable} antialiased`}>
+    /* The font variables belong on <html>, not <body>.
+       globals.css declares `--font-mono: var(--font-roboto-mono), …` under
+       `:root, [data-theme]`. A custom property containing an unresolvable
+       var() is substituted ONCE, at the element that declares it, and
+       computes to the guaranteed-invalid value — which is then what
+       inherits. With --font-roboto-mono scoped to <body>, --font-mono was
+       invalid at :root and stayed empty all the way down, so `font-mono`,
+       .t-meta, .t-mark and every .t-figure* rendered in the sans fallback.
+       --font-sans was invalid the same way, so Public Sans never loaded
+       either and <body> fell through to Tailwind's ui-sans-serif. */
+    <html lang="en" className={`${publicSans.variable} ${robotoMono.variable}`}>
+      <body className="antialiased">
         {children}
       </body>
     </html>

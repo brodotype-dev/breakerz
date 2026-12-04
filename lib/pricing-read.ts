@@ -23,7 +23,31 @@
 import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from './supabase';
 import { evOverrideFor } from './ev-override';
+import { requiredEmbed, toPlayer, toPlayerProduct } from './types';
 import type { PlayerWithPricing } from './types';
+
+// Both builders below omit `jumboWeight`, `jumboSlotCost` and `jumboPerCase`,
+// which `PlayerWithPricing` declares as required numbers — so those three are
+// `undefined` at runtime on every row these functions return, while the
+// sibling builders in lib/analysis.ts and lib/team-fair-value.ts do set all
+// three to 0 alongside the other placeholders. That asymmetry reads as an
+// oversight here, not a decision.
+//
+// The untyped Supabase client hid it: spreading a loosely-typed row widened
+// the object enough that tsc could not see the three missing properties. With
+// the Database generic the rows are precise and the gap is visible.
+//
+// It is left exactly as-is: this is a typing change, and the placeholders are
+// overwritten by computeSlotPricing in lib/engine.ts before anything reads
+// them, so changing them would alter runtime values for no stated reason. The
+// omission is encoded in `CachedPlayerRow` instead of papered over, and the
+// single assertion at each return is where the contract is broken on purpose.
+// Raised as a follow-up rather than fixed here.
+type CachedPlayerRow = Omit<
+  PlayerWithPricing,
+  'jumboWeight' | 'jumboSlotCost' | 'jumboPerCase'
+>;
+
 
 async function loadCachedRaw(productId: string): Promise<PlayerWithPricing[]> {
   const { data: playerProducts, error } = await supabaseAdmin
@@ -41,7 +65,16 @@ async function loadCachedRaw(productId: string): Promise<PlayerWithPricing[]> {
   // Chunked .in() — 278+ UUIDs exceeds PostgREST's ~8KB URL limit.
   // See CLAUDE.md gotcha #11.
   const IN_CHUNK = 200;
-  const cached: { player_product_id: string; ev_low: number; ev_mid: number; ev_high: number; confidence: number | null }[] = [];
+  // Nullability here is the generated schema's, not a guess: every pricing_cache
+  // column except `id` is nullable. Readers below already coalesce (`c?.ev_mid ?? 0`),
+  // so carrying the nulls through changes nothing at runtime.
+  const cached: {
+    player_product_id: string | null;
+    ev_low: number | null;
+    ev_mid: number | null;
+    ev_high: number | null;
+    confidence: number | null;
+  }[] = [];
   for (let i = 0; i < ids.length; i += IN_CHUNK) {
     const slice = ids.slice(i, i + IN_CHUNK);
     const { data, error: cErr } = await supabaseAdmin
@@ -55,14 +88,15 @@ async function loadCachedRaw(productId: string): Promise<PlayerWithPricing[]> {
 
   const cacheMap = new Map(cached.map(c => [c.player_product_id, c]));
 
-  const players: PlayerWithPricing[] = playerProducts.map(pp => {
+  const players: CachedPlayerRow[] = playerProducts.map(pp => {
     const c = cacheMap.get(pp.id);
     // Manual override wins over the cached modeled EV. Flows through markup /
     // compression / pool weighting at render like any base EV.
     const override = evOverrideFor(pp);
     const evMid = override?.evMid ?? c?.ev_mid ?? 0;
     return {
-      ...pp,
+      ...toPlayerProduct(pp),
+      player: toPlayer(requiredEmbed(pp.player)),
       // HV is player-global now — source it off the player join, not the
       // legacy player_products column (2026-06-02 re-model).
       is_high_volatility: pp.player?.is_high_volatility ?? false,
@@ -77,7 +111,7 @@ async function loadCachedRaw(productId: string): Promise<PlayerWithPricing[]> {
     };
   });
 
-  return players;
+  return players as PlayerWithPricing[];
 }
 
 /**
@@ -92,6 +126,7 @@ async function loadCachedRaw(productId: string): Promise<PlayerWithPricing[]> {
  * products don't collide. Tag is per-product so a future invalidation
  * hook can bust via `revalidateTag` if we wire it up.
  */
+
 export async function loadCached(productId: string): Promise<PlayerWithPricing[]> {
   return unstable_cache(
     () => loadCachedRaw(productId),
@@ -119,14 +154,15 @@ async function loadPreReleaseBaselineRaw(productId: string): Promise<PlayerWithP
   // player with a baseline gets EV from it + source 'pre_release_baseline';
   // one without stays evMid=0 / 'none' (exactly like the old loadCached path
   // for pre-release). The board self-gates on "any baseline present".
-  return playerProducts.map(pp => {
+  const rows: CachedPlayerRow[] = playerProducts.map(pp => {
     // Manual override wins over the synthesized baseline. Derives a low/high
     // band (0.35 / 2.5) so the pre-release board renders a sensible range.
     const override = evOverrideFor(pp);
     const hasBaseline = pp.pre_release_base_ev != null && Number(pp.pre_release_base_ev) > 0;
     const evMid = override?.evMid ?? (hasBaseline ? Number(pp.pre_release_base_ev) : 0);
     return {
-      ...pp,
+      ...toPlayerProduct(pp),
+      player: toPlayer(requiredEmbed(pp.player)),
       is_high_volatility: pp.player?.is_high_volatility ?? false,
       evLow: override?.evLow ?? evMid, evMid, evHigh: override?.evHigh ?? evMid,
       hobbyEVPerBox: evMid,
@@ -136,6 +172,7 @@ async function loadPreReleaseBaselineRaw(productId: string): Promise<PlayerWithP
       confidence: null,
     };
   });
+  return rows as PlayerWithPricing[];
 }
 
 export async function loadPreReleaseBaseline(productId: string): Promise<PlayerWithPricing[]> {

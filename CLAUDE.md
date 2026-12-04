@@ -34,6 +34,7 @@ Full strategy:
 - [lib/upper-deck-parser.ts](./lib/upper-deck-parser.ts) — Upper Deck / O-Pee-Chee checklist parser. Two surfaces: `parseUpperDeckXlsx(buffer)` (preferred — Beckett-published `Master Card List` sheet) and `parseUpperDeckUrl(url)` (Firecrawl markdown scrape of upperdeck.com/checklist/…). Shared `rowsToResult` transform + Claude Haiku odds normalization. Shipped 2026-05-21. See [docs/manufacturer-rules/upper-deck.md](./docs/manufacturer-rules/upper-deck.md).
 - [lib/waxstat.ts](./lib/waxstat.ts) + [lib/waxstat-importer.ts](./lib/waxstat-importer.ts) — WaxStat box-pricing scraper. Per-product `waxstat_hobby_url` / `waxstat_bd_url` / `waxstat_jumbo_url` columns drive a Sunday 04:00 UTC cron that pulls aggregated sealed-box pricing via Firecrawl JSON extract and overwrites `*_am_case_cost`. Per-fetch snapshots (incl. error rows) accumulate in `waxstat_pricing_snapshots` for "stale ≠ broken" admin visibility. Shipped 2026-05-21.
 - [docs/break-feed.md](./docs/break-feed.md) — **Break Feed** architecture: the two market shapes (shop storefronts pre-list breaks with spot prices; live platforms publish no break list before a show starts, by design), Alexandria-on-our-Firecrawl-key ingest, the strict title→product matcher and why it is tuned to miss rather than over-claim, and the coverage-gap read.
+- [docs/prompt-evals.md](./docs/prompt-evals.md) — **Prompts & Evals** (`/admin/evals`): the prompt registry as data (9 prompts, which `MODELS` key each uses, which are measured) + the `/insight` replay eval built on `pending_insights`, which has stored input -> output -> human verdict since 2026-04-30. Why grading compares ENTITY RESOLUTION and deliberately ignores note wording / confidence / order; why `discarded` rows invert the scoring (reproducing output a human rejected is the bad outcome); which rows cannot be replayed (expired Discord CDN URLs, URLs whose content has changed) and why that is shown rather than hidden. Built to answer the Haiku-5.5-vs-Sonnet question `lib/models.ts` flags as untested.
 - [docs/breaker-asks.md](./docs/breaker-asks.md) — **Breaker storefront asks**: the automated per-slot market-pricing ingest. Why a break storefront on Shopify hands us a per-team price vector for free (`/collections/{handle}/products.json` + `/products/{handle}.js`), the `.js`-vs-`.json` cents trap, why the raw table is NOT match-gated while the `market_observations` projection is (and is change-gated on top), why resolution is exact-match only, and the two-request qualification screen for adding another shop. Market data, never catalog truth — CardHedger stays the pricing source of truth.
 - [docs/waxstat.md](./docs/waxstat.md) — WaxStat scraper architecture doc: schema, pipeline, Firecrawl details, admin UX, out-of-scope queue.
 - [lib/ch-coverage.ts](./lib/ch-coverage.ts) — Per-product CH coverage helpers powering `/admin/data-health`. `getCHCoverageForActiveProducts()` builds the dashboard rows (distinct cards, with-prices, all-null, never-fetched, fresh vs stale, pricing_cache state, avg confidence, last priced). `probeCHForProduct()` is the on-demand live probe — one `getCardsBySet` call comparing CH's set count to our `ch_set_cache`. Shipped 2026-05-26.
@@ -288,7 +289,7 @@ Supabase Vercel integration injects both `NEXT_PUBLIC_SUPABASE_URL` and `SUPABAS
 
 **Before any checklist import, variant hydrate, re-match, player merge, team edit
 or bulk data change: read [docs/data-semantics.md](./docs/data-semantics.md), then
-run `npx tsx scripts/verify-data-invariants.ts`.**
+run `npm run verify:data`.**
 
 Eight rules live there, none inferable from the schema, each from a real defect:
 `players.team` is the team as of the product's **release date** (Kyle, 2026-12-01);
@@ -310,7 +311,32 @@ moves server-side. Five of the eight are asserted nightly by
 1. **PDF parsing** — use `pdf2json` not `pdf-parse` (canvas crash on Vercel). Lazy `require()` inside handler + `export const dynamic = 'force-dynamic'`. See `app/api/admin/parse-odds/route.ts`.
 2. **Resend lazy init** — `new Resend(key)` must be inside a function, not module-level, or builds fail when `RESEND_API_KEY` is absent.
 3. **hobbyEVPerBox not cached** — pricing_cache stores ev_low/mid/high but not odds-weighted EV. Cached GET falls back to evMid. Schema change needed to fix (in backlog).
-4. **Supabase migrations** — CLI linked to production. To push: `supabase db push`. To repair a failed migration: `supabase migration repair --status reverted <timestamp>`. Files in `supabase/migrations/`.
+4. **Supabase migrations — `supabase db push` does not work on this project, and `migration repair` will make it worse.** Apply migrations with the Supabase **MCP** (`apply_migration`), and keep the file in `supabase/migrations/` as the traceability record. That is what has actually been happening for months; `db push` was aspirational and the two have drifted far apart.
+
+    Measured 2026-12-03, prod (`zucuzhtiitibsvryenpi`) against the repo:
+
+    | | count |
+    |---|---|
+    | versions in remote `supabase_migrations.schema_migrations` | 109 |
+    | files in `supabase/migrations/` | 106 |
+    | **remote versions with no local file** | **68** |
+    | **local files whose version was never recorded remotely** | **65** |
+    | versions present on both sides | 41 |
+
+    The MCP stamps its own timestamp when it applies, so a migration lands in the remote history under a version the repo has never heard of. Both directions have drifted; barely a third of the ~110 line up.
+
+    **The second row is the dangerous one, and it is counter-intuitive: those 65 local files HAVE been applied — their schema is live — the remote history just does not record their version.** Spot-checked: `20260509220000_ch_price_cache.sql`, `20260506180000_pricing_cache_confidence.sql`, `20260512170000_products_live_since.sql`, `20260511180000_product_anchor_strategy.sql` — every one of those tables/columns exists in prod right now. So `supabase db push` would try to re-run 65 migrations whose effects are already there. The `IF NOT EXISTS` ones no-op; anything else errors or double-applies.
+
+    **Do not run the `migration repair --status reverted <68 versions>` that `db push` suggests.** It marks 68 genuinely-applied migrations as not-applied, after which a push tries to run them for real. The CLI prints this advice because it assumes its history table is the truth; here it is an incomplete log. `supabase db pull` is also wrong — it writes a fresh schema snapshot and buries the drift instead of fixing it.
+
+    **So the working flow is:**
+    1. write the migration file into `supabase/migrations/` (traceability, review, and the only readable record of intent — several files say as much in their own headers, e.g. `20260521120000_waxstat_pricing.sql`)
+    2. apply it with the Supabase MCP `apply_migration`, or by pasting into the SQL editor
+    3. verify with a read query that the columns/indexes/grants landed — never assume
+
+    Treat `supabase/migrations/` as **documentation, not a replayable history**. A file being present does not mean it ran, and its absence does not mean it didn't. Guard every statement with `IF NOT EXISTS` so re-running is harmless, since you cannot tell from the directory what state prod is in.
+
+    Reconciling the two histories properly is a real piece of work and nobody should attempt it mid-task — it needs the 68 unmatched remote versions mapped to the files that actually produced them.
 5. **Stripe webhook** — raw body required for signature verification. Route uses `request.text()` + `export const dynamic = 'force-dynamic'`. Webhook endpoint: `/api/webhooks/stripe`.
 6. **Stripe SDK types** — v22+ uses `2026-03-25.dahlia` API version. Webhook event data objects cast to local interfaces to avoid SDK type drift.
 7. **Dev mode auth bypass** — consumer API routes (`my-breaks`, `onboarding`) fall back to first profile in dev mode when no auth session. Never deploy with `NODE_ENV=development`.

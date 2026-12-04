@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
+import type { Database } from '@/lib/database.types';
 
 /**
  * Shared Google + Discord OAuth buttons used by both /auth/signup and
@@ -46,7 +47,7 @@ export function OAuthButtons({
     setPending(provider);
     const label = provider === 'google' ? 'Google' : 'Discord';
     try {
-      const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+      const supabase = createBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo: getRedirectTo() },

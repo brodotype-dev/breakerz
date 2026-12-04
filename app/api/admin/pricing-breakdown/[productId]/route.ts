@@ -43,8 +43,6 @@ export async function GET(_req: NextRequest, { params }: PageProps) {
     if (ppError) throw ppError;
     if (!playerProducts?.length) return NextResponse.json({ rows: [] });
 
-    const ppIds = playerProducts.map(pp => pp.id);
-
     // 2. Pricing cache (non-expired) — join via player_products to avoid .in() URL length limit
     const { data: cache, error: cacheError } = await supabaseAdmin
       .from('pricing_cache')
@@ -60,7 +58,13 @@ export async function GET(_req: NextRequest, { params }: PageProps) {
 
     // 3. Variants — join via player_products, paginated
     const PAGE = 1000;
-    let allVariants: Array<{ player_product_id: string; hobby_odds: number | null }> = [];
+    // `hobby_odds` is a TEXT column (see lib/analysis.ts), so it arrives as a
+    // string. The arithmetic below relied on JS coercing it; Number() is
+    // exactly equivalent and reads the same values.
+    let allVariants: Array<{
+      player_product_id: string | null;
+      hobby_odds: string | null;
+    }> = [];
     let from = 0;
     while (true) {
       const { data, error } = await supabaseAdmin
@@ -81,18 +85,19 @@ export async function GET(_req: NextRequest, { params }: PageProps) {
     // Aggregate variants per player_product
     const variantAggMap = new Map<string, { count: number; oddsCount: number; sumInverseOdds: number }>();
     for (const v of allVariants) {
+      if (!v.player_product_id) continue;
       const agg = variantAggMap.get(v.player_product_id) ?? { count: 0, oddsCount: 0, sumInverseOdds: 0 };
       agg.count++;
-      if (v.hobby_odds != null && v.hobby_odds > 0) {
+      if (v.hobby_odds != null && Number(v.hobby_odds) > 0) {
         agg.oddsCount++;
-        agg.sumInverseOdds += 1 / v.hobby_odds;
+        agg.sumInverseOdds += 1 / Number(v.hobby_odds);
       }
       variantAggMap.set(v.player_product_id, agg);
     }
 
     // 4. Assemble rows
     const rows: PricingBreakdownRow[] = playerProducts.map(pp => {
-      const player = pp.player as unknown as { id: string; name: string; team: string; is_icon: boolean; is_rookie: boolean } | null;
+      const player = pp.player;
       const cached = cacheMap.get(pp.id);
       const agg = variantAggMap.get(pp.id) ?? { count: 0, oddsCount: 0, sumInverseOdds: 0 };
 
@@ -103,9 +108,9 @@ export async function GET(_req: NextRequest, { params }: PageProps) {
         playerTeam: player?.team ?? '',
         isIcon: player?.is_icon ?? false,
         isRookie: player?.is_rookie ?? false,
-        insertOnly: pp.insert_only,
-        hobbySets: pp.hobby_sets,
-        bdOnlySets: pp.bd_only_sets,
+        insertOnly: pp.insert_only ?? false,
+        hobbySets: pp.hobby_sets ?? 0,
+        bdOnlySets: pp.bd_only_sets ?? 0,
         buzzScore: pp.buzz_score,
         breakerzScore: pp.breakerz_score,
         variantCount: agg.count,

@@ -25,8 +25,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No players found in database' }, { status: 404 });
     }
 
-    const rosterLines = players
-      .map((p: any) => `- ${p.name} (${p.team || 'N/A'}, ${(p.sport as any)?.name ?? ''}) [id: ${p.id}]`)
+    const roster = players;
+
+    const rosterLines = roster
+      .map(p => `- ${p.name} (${p.team || 'N/A'}, ${p.sport?.name ?? ''}) [id: ${p.id}]`)
       .join('\n');
 
     const prompt = `You are analyzing a sports card market debrief for ALL players across ALL products.
@@ -87,8 +89,8 @@ IMPORTANT: Only include players explicitly mentioned. If no players are clearly 
     }
 
     // Validate player_ids are real
-    const validIds = new Set(players.map((p: any) => p.id));
-    const nameMap = new Map(players.map((p: any) => [p.id, p.name]));
+    const validIds = new Set(roster.map(p => p.id));
+    const nameMap = new Map(roster.map(p => [p.id, p.name] as const));
 
     const validated = parsed
       .filter(r => validIds.has(r.player_id))

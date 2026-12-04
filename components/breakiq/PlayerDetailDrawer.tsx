@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react';
 import ChaseHeartButton from '@/components/breakiq/ChaseHeartButton';
 import WhyThisPriceCard, { type WhyThisPriceProps } from '@/components/breakiq/WhyThisPriceCard';
-import { ProspectRankChip } from '@/components/breakiq/ds';
+import { ProspectRankChip, Spinner } from '@/components/breakiq/ds';
 import type { VariantWithPrices } from '@/lib/types';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface PlayerCompsData {
   player_id: string | null;
@@ -33,15 +36,10 @@ interface Props {
 function GradeBadge({ grade }: { grade: string }) {
   const isPsa10 = grade === 'PSA 10' || grade === '10';
   const isPsa9 = grade === 'PSA 9' || grade === '9';
-  const color = isPsa10 ? 'var(--buy)' : isPsa9 ? 'var(--accent-blue)' : 'var(--text-secondary)';
-  const bg = isPsa10 ? 'rgba(26, 128, 67, 0.12)' : isPsa9 ? 'rgba(127,168,201,0.12)' : 'var(--terminal-surface-hover)';
   return (
-    <span
-      className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded"
-      style={{ color, backgroundColor: bg }}
-    >
+    <Badge tone={isPsa10 ? 'buy' : isPsa9 ? 'key' : 'neutral'} size="xs">
       {grade}
-    </span>
+    </Badge>
   );
 }
 
@@ -59,6 +57,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
 
   useEffect(() => {
     if (!playerProductId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing fetched comps when the drawer closes. The state belongs to an async fetch keyed on playerProductId, so it cannot be derived during render.
       setData(null);
       setError(null);
       return;
@@ -111,8 +110,8 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
           height: `calc(100vh - ${topOffset}px)`,
           width: 'min(480px, 100vw)',
           transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
-          backgroundColor: 'var(--terminal-bg)',
-          borderLeft: '1px solid var(--terminal-border)',
+          backgroundColor: 'var(--bg)',
+          borderLeft: '1px solid var(--rule)',
           boxShadow: 'var(--shadow-drawer)',
         }}
         role="dialog"
@@ -121,13 +120,13 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
         {/* Header */}
         <div
           className="flex items-start justify-between px-5 pt-5 pb-4 border-b"
-          style={{ borderColor: 'var(--terminal-border)' }}
+          style={{ borderColor: 'var(--rule)' }}
         >
           <div>
             {loading ? (
               <div className="space-y-2">
-                <div className="h-5 w-36 rounded animate-pulse" style={{ backgroundColor: 'var(--terminal-surface-hover)' }} />
-                <div className="h-3 w-20 rounded animate-pulse" style={{ backgroundColor: 'var(--terminal-surface-hover)' }} />
+                <div className="h-5 w-36 rounded animate-pulse" style={{ backgroundColor: 'var(--subtle)' }} />
+                <div className="h-3 w-20 rounded animate-pulse" style={{ backgroundColor: 'var(--subtle)' }} />
               </div>
             ) : data ? (
               <div>
@@ -137,9 +136,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                     {data.player_name}
                   </h2>
                   {data.is_rookie && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>
-                      RC
-                    </span>
+                    <Badge tone="key" size="xs">RC</Badge>
                   )}
                   <ProspectRankChip
                     rank={data.prospect_rank}
@@ -154,26 +151,16 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
               <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>Player Detail</h2>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg transition-colors hover:bg-[var(--terminal-surface-hover)]"
-            style={{ color: 'var(--text-tertiary)' }}
-            aria-label="Close"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-            </svg>
-          </button>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+            <X />
+          </Button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+        <div className="flex-1 overflow-y-auto px-5 py-4 stack-section">
           {loading && (
             <div className="flex flex-col items-center justify-center py-16 gap-3">
-              <div
-                className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin"
-                style={{ borderColor: 'var(--accent-blue)', borderTopColor: 'transparent' }}
-              />
+              <Spinner className="size-8 text-accent-key" />
               <p className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>
                 Pulling most recent data…
               </p>
@@ -181,7 +168,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
           )}
 
           {error && (
-            <p className="text-sm text-center py-8" style={{ color: '#ef4444' }}>{error}</p>
+            <p className="text-sm text-center py-8" style={{ color: 'var(--pass)' }}>{error}</p>
           )}
 
           {!loading && data && (
@@ -208,27 +195,27 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                 </p>
                 <div
                   className="rounded-lg overflow-x-auto"
-                  style={{ border: '1px solid var(--terminal-border)' }}
+                  style={{ border: '1px solid var(--rule)' }}
                 >
                   <table className="w-full min-w-[460px] text-xs">
                     <thead>
-                      <tr style={{ backgroundColor: 'var(--terminal-surface)', borderBottom: '1px solid var(--terminal-border)' }}>
+                      <tr style={{ backgroundColor: 'var(--panel)', borderBottom: '1px solid var(--rule)' }}>
                         <th className="text-left px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
                           Variant
                         </th>
                         <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider whitespace-nowrap" style={{ color: 'var(--text-tertiary)' }}>
                           Odds
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--text-tertiary)' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           Raw
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: '#ef4444' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           PSA 8
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--accent-blue)' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           PSA 9
                         </th>
-                        <th className="text-right px-2 sm:px-3 py-2 font-bold uppercase tracking-wider" style={{ color: 'var(--buy)' }}>
+                        <th className="t-label text-right px-2 sm:px-3 py-2">
                           PSA 10
                         </th>
                       </tr>
@@ -285,15 +272,15 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                             key={v.id}
                             className="border-t"
                             style={{
-                              borderColor: 'var(--terminal-border)',
-                              backgroundColor: i % 2 === 0 ? 'var(--terminal-surface)' : 'var(--terminal-bg)',
+                              borderColor: 'var(--rule)',
+                              backgroundColor: i % 2 === 0 ? 'var(--panel)' : 'var(--bg)',
                             }}
                           >
                             <td className="px-2 sm:px-3 py-2" style={{ color: 'var(--text-primary)' }}>
                               <div>
                                 <span className="font-medium">{v.variant_name}</span>
                                 {!v.cardhedger_card_id && (
-                                  <span className="ml-1.5 text-[9px]" style={{ color: 'var(--text-disabled)' }}>no match</span>
+                                  <span className="ml-1.5 text-[9px]" style={{ color: 'var(--ink3)' }}>no match</span>
                                 )}
                               </div>
                             </td>
@@ -316,7 +303,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                             </td>
                             <td
                               className="px-2 sm:px-3 py-2 text-right font-mono font-semibold"
-                              style={cellStyle(cells.psa9.estimate, 'var(--accent-blue)')}
+                              style={cellStyle(cells.psa9.estimate, 'var(--accent-key)')}
                               title={cells.psa9.tooltip || undefined}
                             >
                               {cells.psa9.text}
@@ -356,7 +343,7 @@ export default function PlayerDetailDrawer({ playerProductId, onClose, topOffset
                       <div
                         key={i}
                         className="flex items-center justify-between px-2 sm:px-3 py-2 rounded-lg"
-                        style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}
+                        style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}
                       >
                         <div className="flex items-center gap-2">
                           <GradeBadge grade={comp.grade} />

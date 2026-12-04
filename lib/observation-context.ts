@@ -11,6 +11,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase';
 import type { SlotComposition, ObservationSourceType } from '@/lib/types';
+import { fromJson } from '@/lib/json';
 import {
   OBSERVATION_LOOKBACK_DAYS,
   compositionSimilarity,
@@ -84,13 +85,13 @@ export async function getRecentObservationsForVerdict(
 
   const now = new Date();
   const ranked: ObservationForVerdict[] = rows
-    .map((r: { id: string; observed_at: string; payload: Record<string, unknown> }) => {
-      const payload = (r.payload ?? {}) as Record<string, unknown>;
+    .map((r) => {
+      const payload = fromJson<Record<string, unknown>>(r.payload) ?? {};
 
       // Read composition with fallback to legacy `format` for any rows
       // that slipped through pre-backfill. Defense in depth — backfill
       // ran on prod but new envs / staging may lag.
-      let composition: SlotComposition = {};
+      const composition: SlotComposition = {};
       const compRaw = payload.composition as Record<string, unknown> | undefined;
       if (compRaw && typeof compRaw === 'object') {
         for (const k of ['hobby', 'bd', 'jumbo'] as const) {

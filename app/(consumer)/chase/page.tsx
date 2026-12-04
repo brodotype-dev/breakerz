@@ -8,6 +8,8 @@ import { IconPlayerBadge, BullishBadge, BearishBadge, RiskFlagBadge } from '@/co
 import { InfoTip } from '@/components/breakiq/ds';
 import { computeEffectiveScore, formatCurrency } from '@/lib/engine';
 import type { ChaseListEntry } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 function formatRelativeDate(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
@@ -99,16 +101,18 @@ export default function ChasePage() {
   }, [entries, hits]);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, #ef4444 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #ef4444 0%, #ec4899 100%)', boxShadow: '0 0 24px rgba(194,112,95,0.35)' }}>
-            <Heart className="w-5 h-5 text-white" fill="currentColor" />
+          <div
+            className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}
+          >
+            <Heart className="w-5 h-5" fill="currentColor" style={{ color: 'var(--pass)' }} />
           </div>
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>My Chase</h1>
@@ -120,7 +124,7 @@ export default function ChasePage() {
       </div>
 
       <ChaseSetProvider playerIds={playerIds}>
-        <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto space-y-5">
+        <div className="px-4 sm:px-6 py-4 sm:py-6 max-w-5xl mx-auto stack-section">
           {/* Search */}
           <div className="space-y-2">
             <div className="relative">
@@ -133,28 +137,28 @@ export default function ChasePage() {
                 placeholder="Search any player to add — name match, all sports"
                 className="w-full pl-10 pr-9 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2"
                 style={{
-                  border: '1px solid var(--terminal-border)',
-                  backgroundColor: 'var(--terminal-surface)',
+                  border: '1px solid var(--rule)',
+                  backgroundColor: 'var(--panel)',
                   color: 'var(--text-primary)',
                 }}
               />
               {query && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-[var(--terminal-surface-hover)]"
-                  style={{ color: 'var(--text-tertiary)' }}
+                  className="absolute top-1/2 right-2 -translate-y-1/2"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  <X />
+                </Button>
               )}
             </div>
 
             {query.trim().length >= 2 && (
               <div
                 className="rounded-lg border overflow-hidden"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
               >
                 {searching && hits.length === 0 && (
                   <div className="px-4 py-4 text-sm text-center" style={{ color: 'var(--text-tertiary)' }}>
@@ -167,7 +171,7 @@ export default function ChasePage() {
                   </div>
                 )}
                 {hits.length > 0 && (
-                  <ul className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
+                  <ul className="divide-y" style={{ borderColor: 'var(--rule)' }}>
                     {hits.map(h => (
                       <li key={h.id} className="flex items-center gap-2 px-3 py-2.5">
                         <ChaseHeartButton playerId={h.id} size="md" onToggled={() => reload()} />
@@ -175,7 +179,7 @@ export default function ChasePage() {
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>{h.name}</span>
                             {h.is_rookie && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
+                              <Badge tone="key" size="xs">RC</Badge>
                             )}
                             {h.is_icon && <IconPlayerBadge />}
                           </div>
@@ -199,13 +203,13 @@ export default function ChasePage() {
           )}
 
           {error && (
-            <div className="text-center py-12 text-sm" style={{ color: '#ef4444' }}>
+            <div className="text-center py-12 text-sm" style={{ color: 'var(--pass)' }}>
               {error}
             </div>
           )}
 
           {!loading && !error && entries.length === 0 && (
-            <div className="rounded-xl border-2 border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--terminal-border)' }}>
+            <div className="rounded-lg border border-dashed p-10 sm:p-12 text-center" style={{ borderColor: 'var(--rule)' }}>
               <Heart className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
               <p className="text-base sm:text-lg font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>No players in your chase list yet</p>
               <p className="text-xs sm:text-sm max-w-md mx-auto mb-6" style={{ color: 'var(--text-secondary)' }}>
@@ -213,8 +217,8 @@ export default function ChasePage() {
               </p>
               <Link
                 href="/analysis"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors hover:bg-[var(--terminal-surface-hover)]"
-                style={{ backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)', border: '1px solid var(--terminal-border)' }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors hover:bg-[var(--subtle)]"
+                style={{ backgroundColor: 'var(--panel)', color: 'var(--text-primary)', border: '1px solid var(--rule)' }}
               >
                 Browse breaks
               </Link>
@@ -242,8 +246,8 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
   return (
     <Link
       href={`/player/${entry.player_id}`}
-      className="rounded-xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors hover:bg-[var(--terminal-surface-hover)]"
-      style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+      className="rounded-xl border p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-colors hover:bg-[var(--subtle)]"
+      style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <div onClick={e => { e.stopPropagation(); e.preventDefault(); }}>
@@ -258,9 +262,7 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
             <span className="text-sm sm:text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
               {entry.player_name}
             </span>
-            {entry.is_rookie && (
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0" style={{ backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }}>RC</span>
-            )}
+            {entry.is_rookie && <Badge tone="key" size="xs">RC</Badge>}
             {entry.is_icon && <IconPlayerBadge />}
             {score > 0.1  && <BullishBadge />}
             {score < -0.1 && <BearishBadge />}
@@ -278,12 +280,12 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
       {entry.market ? (
         <div
           className="flex items-center justify-between sm:justify-end gap-3 sm:min-w-[260px] rounded-lg px-3 py-2"
-          style={{ border: '1px solid var(--terminal-border)' }}
+          style={{ border: '1px solid var(--rule)' }}
         >
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-tertiary)' }}>
               Latest EV Mid
-              <InfoTip text="Estimated value at PSA 9 — the most-traded grade for modern cards." placement="top" />
+              <InfoTip text="Estimated value at PSA 9, the most-traded grade." placement="top" />
             </div>
             <div className="text-sm font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
               {formatCurrency(entry.market.ev_mid)}
@@ -297,7 +299,7 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
           </div>
         </div>
       ) : (
-        <div className="text-[11px] italic px-3 py-2 rounded-lg sm:min-w-[260px] text-center" style={{ color: 'var(--text-tertiary)', border: '1px solid var(--terminal-border)' }}>
+        <div className="text-[11px] italic px-3 py-2 rounded-lg sm:min-w-[260px] text-center" style={{ color: 'var(--text-tertiary)', border: '1px solid var(--rule)' }}>
           No pricing yet
         </div>
       )}

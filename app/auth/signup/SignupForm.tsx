@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
+import type { Database } from '@/lib/database.types';
 import { Logo } from '@/components/Logo';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { TERMS_VERSION, PRIVACY_VERSION, TERMS_PATH, PRIVACY_PATH } from '@/lib/legal';
@@ -12,7 +13,7 @@ const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 function getSupabase() {
-  return createBrowserClient(supabaseUrl, supabaseAnonKey);
+  return createBrowserClient<Database>(supabaseUrl, supabaseAnonKey);
 }
 
 /**
@@ -89,7 +90,7 @@ export default function SignupForm({
       <div className="space-y-2">
         <Logo variant="wordmark" height={20} width={96} className="h-5 w-auto" />
         <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          Hey {firstName}, you're in.
+          Hey {firstName}, you&apos;re in.
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Create your account. Takes 10 seconds — your break record starts today.
@@ -112,11 +113,11 @@ export default function SignupForm({
               onClick={resendConfirmation}
               disabled={resending}
               className="underline disabled:opacity-50"
-              style={{ color: 'var(--accent-blue)' }}
+              style={{ color: 'var(--accent-key)' }}
             >
               {resending ? 'Resending…' : "Didn't get it? Resend"}
             </button>
-            <span style={{ color: 'var(--text-disabled)' }}>·</span>
+            <span style={{ color: 'var(--ink3)' }}>·</span>
             <button
               onClick={() => { setEmailSent(false); setResendMsg(null); }}
               className="underline"
@@ -145,7 +146,7 @@ export default function SignupForm({
                 if (e.target.checked) setShowAcceptError(false);
               }}
               className="mt-0.5 h-4 w-4 cursor-pointer"
-              style={{ accentColor: 'var(--accent-blue)' }}
+              style={{ accentColor: 'var(--accent-key)' }}
             />
             <span className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
               I&apos;m 18 or older and I agree to the{' '}
@@ -154,7 +155,7 @@ export default function SignupForm({
                 target="_blank"
                 rel="noopener"
                 className="underline"
-                style={{ color: 'var(--accent-blue)' }}
+                style={{ color: 'var(--accent-key)' }}
               >
                 Terms &amp; Conditions
               </a>
@@ -164,7 +165,7 @@ export default function SignupForm({
                 target="_blank"
                 rel="noopener"
                 className="underline"
-                style={{ color: 'var(--accent-blue)' }}
+                style={{ color: 'var(--accent-key)' }}
               >
                 Privacy Policy
               </a>
@@ -189,9 +190,9 @@ export default function SignupForm({
 
           {/* Divider */}
           <div className="flex items-center gap-3">
-            <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
-            <span className="text-xs" style={{ color: 'var(--text-disabled)' }}>or</span>
-            <div className="flex-1 border-t" style={{ borderColor: 'var(--terminal-border)' }} />
+            <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
+            <span className="text-xs" style={{ color: 'var(--ink3)' }}>or</span>
+            <div className="flex-1 border-t" style={{ borderColor: 'var(--rule)' }} />
           </div>
 
           {!showEmail ? (
@@ -199,9 +200,9 @@ export default function SignupForm({
               onClick={() => setShowEmail(true)}
               className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-all"
               style={{
-                backgroundColor: 'var(--terminal-surface)',
+                backgroundColor: 'var(--panel)',
                 color: 'var(--text-secondary)',
-                border: '1px solid var(--terminal-border)',
+                border: '1px solid var(--rule)',
               }}
             >
               Sign up with email
@@ -214,7 +215,7 @@ export default function SignupForm({
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
               <input
                 type="password"
@@ -223,7 +224,7 @@ export default function SignupForm({
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') signUpWithEmail(); }}
                 className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
               />
               {emailError && (
                 <p className="text-xs" style={{ color: 'var(--signal-pass)' }}>{emailError}</p>
@@ -232,7 +233,7 @@ export default function SignupForm({
                 onClick={signUpWithEmail}
                 disabled={emailLoading || !email || password.length < 6}
                 className="w-full px-4 py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{ background: 'var(--gradient-blue)' }}
+                style={{ background: 'var(--accent-key)' }}
               >
                 {emailLoading ? 'Creating account…' : 'Create account'}
               </button>
@@ -241,7 +242,7 @@ export default function SignupForm({
         </>
       )}
 
-      <p className="text-xs text-center" style={{ color: 'var(--text-disabled)' }}>
+      <p className="text-xs text-center" style={{ color: 'var(--ink3)' }}>
         Your invite code is pre-validated.
       </p>
     </div>

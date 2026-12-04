@@ -1,7 +1,7 @@
 /**
  * Regression cases for break-title -> product matching.
  *
- *   npx tsx scripts/verify-break-title-match.ts
+ *   npm run verify:titles
  *   npm run verify:titles
  *
  * Pure function tests, no database and no network — `matchBreakTitle` takes

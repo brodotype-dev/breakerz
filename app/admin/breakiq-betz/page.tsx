@@ -20,8 +20,9 @@ export default async function BreakIQBetsPage() {
       .limit(20),
   ]);
 
-  const bullishCount = (recentBets ?? []).filter((b: any) => (b.breakerz_score ?? 0) > 0).length;
-  const bearishCount = (recentBets ?? []).filter((b: any) => (b.breakerz_score ?? 0) < 0).length;
+  const bets = recentBets ?? [];
+  const bullishCount = bets.filter(b => (b.breakerz_score ?? 0) > 0).length;
+  const bearishCount = bets.filter(b => (b.breakerz_score ?? 0) < 0).length;
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -100,8 +101,8 @@ export default async function BreakIQBetsPage() {
         <div className="relative">
           <div className="flex items-start gap-4 mb-5">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--gradient-purple)', boxShadow: '0 0 20px rgba(141,134,184,0.3)' }}
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+              style={{ background: 'var(--gradient-purple)' }}
             >
               <Sparkles className="w-5 h-5 text-white" />
             </div>
@@ -110,7 +111,7 @@ export default async function BreakIQBetsPage() {
                 Market Debrief
               </h2>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Tell Claude what you're seeing in the market. Scores update across every product each player appears in.
+                Tell Claude what you&apos;re seeing in the market. Scores update across every product each player appears in.
               </p>
             </div>
           </div>
@@ -150,7 +151,7 @@ export default async function BreakIQBetsPage() {
             </div>
 
             <div className="divide-y" style={{ borderColor: 'var(--terminal-border)' }}>
-              {(recentBets ?? []).map((bet: any, i: number) => {
+              {bets.map((bet, i) => {
                 const score = bet.breakerz_score ?? 0;
                 const isPositive = score > 0;
                 const scoreColor = isPositive ? 'var(--signal-buy)' : 'var(--signal-pass)';
@@ -164,15 +165,15 @@ export default async function BreakIQBetsPage() {
                   >
                     <div className="col-span-3">
                       <p className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
-                        {(bet.player as any)?.name ?? '—'}
+                        {bet.player?.name ?? '—'}
                       </p>
                       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                        {(bet.player as any)?.team ?? ''}
+                        {bet.player?.team ?? ''}
                       </p>
                     </div>
                     <div className="col-span-4">
                       <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                        {(bet.product as any)?.name ?? '—'}
+                        {bet.product?.name ?? '—'}
                       </p>
                     </div>
                     <div className="col-span-3">

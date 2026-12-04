@@ -316,7 +316,7 @@ export default async function MarketDeltaPage({
     .limit(2000);
 
   const deltas: DeltaRow[] = (rows ?? [])
-    .map((r: any) => {
+    .map(r => {
       const fair = Number(r.snapshot_fair_value);
       const ask = Number(r.ask_price);
       if (!fair || !ask) return null;
@@ -374,8 +374,8 @@ export default async function MarketDeltaPage({
   // rosters). Avoids N+1 over the captures map below.
   const captureProductIds = Array.from(
     new Set(
-      [...(obsRows ?? []), ...(aggObsRows ?? [])]
-        .map((r: any) => r.product_id)
+      ([...(obsRows ?? []), ...(aggObsRows ?? [])] as Array<{ product_id: string | null }>)
+        .map(r => r.product_id)
         .filter(Boolean) as string[],
     ),
   );
@@ -384,8 +384,8 @@ export default async function MarketDeltaPage({
   const playerScopeIds = Array.from(
     new Set(
       (obsRows ?? [])
-        .filter((r: any) => (r.scope_type === 'player' || r.scope_type === 'variant') && r.scope_id)
-        .map((r: any) => r.scope_id as string),
+        .filter(r => (r.scope_type === 'player' || r.scope_type === 'variant') && r.scope_id)
+        .map(r => r.scope_id as string),
     ),
   );
   const playerNameById = new Map<string, string>();
@@ -397,12 +397,12 @@ export default async function MarketDeltaPage({
     for (const p of playerRows ?? []) playerNameById.set(p.id, p.name);
   }
 
-  const allCaptures: BreakPriceCapture[] = (obsRows ?? []).map((r: any) => {
+  const allCaptures: BreakPriceCapture[] = (obsRows ?? []).map(r => {
     const payload = (r.payload ?? {}) as Record<string, unknown>;
     let scopeLabel = '—';
     if (r.scope_type === 'team') scopeLabel = r.scope_team ?? '—';
-    else if (r.scope_type === 'player') scopeLabel = playerNameById.get(r.scope_id) ?? '(player)';
-    else if (r.scope_type === 'variant') scopeLabel = `${playerNameById.get(r.scope_id) ?? '(player)'} · ${payload.variant_name ?? 'variant'}`;
+    else if (r.scope_type === 'player') scopeLabel = playerNameById.get(r.scope_id ?? '') ?? '(player)';
+    else if (r.scope_type === 'variant') scopeLabel = `${playerNameById.get(r.scope_id ?? '') ?? '(player)'} · ${payload.variant_name ?? 'variant'}`;
     else if (r.scope_type === 'product') scopeLabel = '(entire product)';
 
     const composition = parseCompositionFromPayload(payload);
@@ -971,7 +971,7 @@ export default async function MarketDeltaPage({
             })}
           </div>
           <div className="mt-3 px-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Δ vs model uses a 1-case-equivalent per-team fair value (matches the consumer page math; applies lifecycle-aware market markup). Mixed-composition captures show "—" until per-mix engine reference math ships.
+            Δ vs model uses a 1-case-equivalent per-team fair value (matches the consumer page math; applies lifecycle-aware market markup). Mixed-composition captures show &quot;—&quot; until per-mix engine reference math ships.
           </div>
         </Section>
       )}

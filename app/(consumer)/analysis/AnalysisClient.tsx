@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
-import { TrendingUp, Sparkles, Zap, ArrowLeft, X, Plus, Search } from 'lucide-react';
+import type { Database } from '@/lib/database.types';
+import { TrendingUp, Sparkles, ArrowLeft, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { formatCurrency } from '@/lib/engine';
@@ -15,13 +16,15 @@ import {
   CounterInput,
   LargeCTAButton,
   InfoTip,
+  RemovableToken,
+  PickerOption,
 } from '@/components/breakiq/ds';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
 import BetaBanner from '@/components/breakiq/BetaBanner';
 import type { AnalysisResult as AnalysisResultShape } from '@/lib/analysis';
 
-const supabase = createClient(
+const supabase = createClient<Database>(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
@@ -45,6 +48,7 @@ interface PlayerOption {
   team: string;
   is_rookie: boolean;
 }
+
 
 // AnalysisResult shape + result-panel UI live in shared modules now —
 // see lib/analysis.ts + components/breakiq/AnalysisResultPanel.tsx.
@@ -97,7 +101,7 @@ export default function AnalysisClient() {
       .eq('insert_only', false)
       .then(({ data }) => {
         const rows = (data ?? [])
-          .map((r: any) => r.player ? { id: r.id, name: r.player.name, team: r.player.team, is_rookie: r.player.is_rookie } : null)
+          .map(r => r.player ? { id: r.id, name: r.player.name, team: r.player.team, is_rookie: r.player.is_rookie } : null)
           .filter((r): r is PlayerOption => !!r && !!r.team);
         rows.sort((a, b) => a.name.localeCompare(b.name));
         setAllPlayers(rows);
@@ -197,52 +201,48 @@ export default function AnalysisClient() {
     // NOT min-h-screen: this renders as the top SECTION of the Research page,
     // with Active Products below it. Forcing a viewport of height here pushed
     // that section off-screen and made it undiscoverable.
-    <div style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div style={{ backgroundColor: 'var(--bg)' }}>
       {/* Hero */}
       <div
         className="relative overflow-hidden border-b"
-        style={{ background: 'var(--gradient-hero)', borderColor: 'var(--terminal-border)' }}
+        style={{ background: 'var(--bg)', borderColor: 'var(--rule)' }}
       >
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, var(--accent-blue) 1px, transparent 0)', backgroundSize: '40px 40px' }} />
         <div className="relative px-6 py-8 max-w-7xl mx-auto">
           <div className="mb-5">
             <BetaBanner surface="analysis" />
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold mb-6 px-3 py-1.5 rounded-lg backdrop-blur-sm hover:opacity-70 transition-opacity"
-            style={{ color: 'var(--text-primary)', backgroundColor: 'rgba(127,168,201,0.1)', border: '1px solid rgba(127,168,201,0.3)' }}
+            className="focus-ring mb-6 inline-flex items-center gap-2 rounded-md border border-rule-strong bg-sel px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-subtle"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Home
           </Link>
-          <div className="flex items-center justify-center gap-4 mb-4">
-            <div className="w-14 h-14 rounded-xl flex items-center justify-center" style={{ background: 'var(--gradient-blue)', boxShadow: 'var(--glow-blue)' }}>
-              <TrendingUp className="w-7 h-7 text-white" />
+          {/* Left-aligned, and titled what the nav calls this route.
+              "BreakIQ Insights" names the thing you BUY -- "3 BreakIQ Insights
+              analyses", "10 / mo", "Unlimited" -- so it still earns its place
+              in pricing, on /waitlist and on the player page. It was never a
+              page name, and using it as one put the H1 in disagreement with
+              the nav item pointing at it, which is what made this header read
+              as its own detached object rather than the top of Research.
+
+              Also gone: the pulsing sparkle beside the title and the three
+              rounded pill chips below it. The handoff's Avoid list names pill
+              chips for status directly, and the de-boxing pass already removed
+              the same two patterns from the product cards -- these survived
+              only because they live on a different route. */}
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 shrink-0 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}>
+              <TrendingUp className="w-7 h-7" style={{ color: 'var(--accent-key)' }} />
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-4xl font-bold" style={{ background: 'linear-gradient(135deg, var(--text-primary) 0%, var(--accent-blue) 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                  BreakIQ Insights
-                </h1>
-                <Sparkles className="w-6 h-6 animate-pulse" style={{ color: 'var(--badge-icon)' }} />
-              </div>
-              <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Research any break before you buy in — we read the comps, you make the call.
+              <h1 className="t-page-title">
+                Research
+              </h1>
+              <p className="t-subhead mt-1" style={{ maxWidth: '62ch' }}>
+                Value a spot before you buy it, then browse everything we&rsquo;re pricing.
               </p>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
-            {[
-              { icon: <Zap className="w-4 h-4" style={{ color: 'var(--signal-buy)' }} />, label: 'Mixed Format' },
-              { icon: <TrendingUp className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />, label: 'Multi-Team' },
-              { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--badge-icon)' }} />, label: 'Player Slots' },
-            ].map(pill => (
-              <div key={pill.label} className="flex items-center gap-2 px-3 py-1.5 rounded-full border backdrop-blur-sm" style={{ backgroundColor: 'var(--panel)', borderColor: 'var(--rule)' }}>
-                {pill.icon}
-                <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{pill.label}</span>
-              </div>
-            ))}
           </div>
         </div>
       </div>
@@ -254,15 +254,15 @@ export default function AnalysisClient() {
           <div className="flex flex-col">
             <StepHeader stepNumber={1} title="Configure Your Bundle" className="mb-6" />
             <ElevatedCard className="flex-1">
-              <div className="space-y-6">
+              <div className="stack-section">
                 {/* Product */}
                 <div>
                   <FormLabel>Product</FormLabel>
                   <select
                     value={productId}
                     onChange={e => setProductId(e.target.value)}
-                    className="w-full h-12 text-base font-medium rounded-lg border-2 px-4 focus:outline-none transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', borderColor: productId ? 'var(--accent-blue)' : 'var(--terminal-border)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
+                    className="w-full h-12 text-base font-medium rounded-md border px-4 focus:outline-none transition-all"
+                    style={{ backgroundColor: 'var(--bg)', borderColor: productId ? 'var(--accent-key)' : 'var(--rule)', color: productId ? 'var(--text-primary)' : 'var(--text-tertiary)' }}
                   >
                     <option value="">Select product…</option>
                     {products.map(p => (
@@ -287,8 +287,8 @@ export default function AnalysisClient() {
                             key={key}
                             className="rounded-lg border p-3"
                             style={{
-                              backgroundColor: 'var(--terminal-bg)',
-                              borderColor: 'var(--terminal-border)',
+                              backgroundColor: 'var(--bg)',
+                              borderColor: 'var(--rule)',
                               opacity: disabled ? 0.4 : 1,
                             }}
                           >
@@ -344,26 +344,13 @@ export default function AnalysisClient() {
                           const p = allPlayers.find(x => x.id === id);
                           if (!p) return null;
                           return (
-                            <span
+                            <RemovableToken
                               key={id}
-                              className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-semibold border"
-                              style={{
-                                backgroundColor: 'rgba(127,168,201,0.12)',
-                                color: 'var(--text-primary)',
-                                borderColor: 'rgba(127,168,201,0.4)',
-                              }}
-                            >
-                              {p.name}
-                              <span className="opacity-60 text-[10px] font-normal">{p.team}</span>
-                              <button
-                                onClick={() => removePlayer(id)}
-                                className="w-4 h-4 inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-                                style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                                aria-label="Remove player"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </span>
+                              label={p.name}
+                              meta={p.team}
+                              removeLabel={`Remove ${p.name}`}
+                              onRemove={() => removePlayer(id)}
+                            />
                           );
                         })}
                       </div>
@@ -376,27 +363,19 @@ export default function AnalysisClient() {
                         value={playerSearch}
                         onChange={e => setPlayerSearch(e.target.value)}
                         className="w-full h-10 text-sm rounded-lg border pl-9 pr-3 focus:outline-none"
-                        style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                        style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                       />
                     </div>
                     {playerSearch.trim().length > 0 && filteredPlayers.length > 0 && (
-                      <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
+                      <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--rule)' }}>
                         {filteredPlayers.map(p => (
-                          <button
+                          <PickerOption
                             key={p.id}
-                            onClick={() => addPlayer(p.id)}
-                            className="w-full flex items-center justify-between px-3 py-2 text-sm hover:opacity-80 transition-opacity border-b last:border-b-0"
-                            style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
-                          >
-                            <span className="flex items-center gap-2">
-                              <Plus className="w-3 h-3 opacity-60" />
-                              <span>{p.name}</span>
-                              {p.is_rookie && (
-                                <span className="text-[9px] px-1 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>
-                              )}
-                            </span>
-                            <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.team}</span>
-                          </button>
+                            name={p.name}
+                            meta={p.team}
+                            badge={p.is_rookie ? <span className="t-mark text-accent-key">rc</span> : null}
+                            onSelect={() => addPlayer(p.id)}
+                          />
                         ))}
                       </div>
                     )}
@@ -414,8 +393,8 @@ export default function AnalysisClient() {
                       value={askPrice}
                       onChange={e => setAskPrice(e.target.value)}
                       disabled={!hasSelection}
-                      className="w-full h-16 text-2xl font-mono font-bold rounded-lg border-2 pl-10 pr-4 focus:outline-none transition-all disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: askPrice ? 'var(--accent-blue)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                      className="w-full h-16 text-2xl font-mono font-bold rounded-md border pl-10 pr-4 focus:outline-none transition-all disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--bg)', borderColor: askPrice ? 'var(--accent-key)' : 'var(--rule)', color: 'var(--text-primary)' }}
                     />
                   </div>
                   <p className="text-[10px] mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
@@ -446,7 +425,7 @@ export default function AnalysisClient() {
                   productSlug={products.find(p => p.id === productId)?.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') ?? null}
                 />
               ) : (
-                <div className="rounded-lg p-12 h-full min-h-[280px] flex items-center justify-center border" style={{ borderColor: 'var(--terminal-border)' }}>
+                <div className="rounded-lg p-12 h-full min-h-[280px] flex items-center justify-center border" style={{ borderColor: 'var(--rule)' }}>
                   <div className="text-center">
                     <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-20" style={{ color: 'var(--text-secondary)' }} />
                     <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>

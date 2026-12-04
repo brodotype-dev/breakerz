@@ -30,7 +30,7 @@ export default async function SigninPage({
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4"
-      style={{ backgroundColor: 'var(--terminal-bg)' }}
+      style={{ backgroundColor: 'var(--bg)' }}
     >
       <SigninForm initialError={error ?? null} />
     </div>

@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     const roster = playerProducts
-      .map((pp: any) => ({
+      .map(pp => ({
         player_product_id: pp.id,
         name: pp.player?.name ?? '',
         team: pp.player?.team ?? '',

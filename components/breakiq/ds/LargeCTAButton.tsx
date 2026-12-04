@@ -1,6 +1,9 @@
 'use client';
 
 import { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+
+import { Spinner } from './Spinner';
 
 interface LargeCTAButtonProps {
   children: ReactNode;
@@ -13,15 +16,27 @@ interface LargeCTAButtonProps {
 }
 
 /**
- * Prominent CTA button with glow effects and scale animation.
- * Use for primary page actions: Analyze, Submit, Continue.
+ * Full-width CTA for primary page actions: Analyze, Submit, Continue.
  *
- * Variants:
- *   primary   — accent-blue bg + glow-blue
- *   success   — signal-buy green + glow-green
- *   danger    — signal-pass red + red glow
- *   secondary — terminal-surface bg + border, no glow
+ * This is now a thin shim over `components/ui/button.tsx` rather than a
+ * second button implementation. It kept its own fills, sizes, focus
+ * behaviour and press animation, which is how the app ended up with two
+ * answers to "what does a button look like" and neither of them the
+ * handoff's. The props stay as they were so the two call sites
+ * (/analysis and /break/[slug]) do not change.
+ *
+ * `primary` maps to the default variant, which is the high-contrast
+ * neutral — not the blue this used to paint. `success` maps there too:
+ * a filled green CTA was signal colour used as decoration, and the
+ * handoff reserves buy/hold/pass for verdicts.
  */
+const VARIANT_MAP = {
+  primary: 'default',
+  secondary: 'outline',
+  success: 'default',
+  danger: 'destructive',
+} as const;
+
 export function LargeCTAButton({
   children,
   onClick,
@@ -31,34 +46,23 @@ export function LargeCTAButton({
   type = 'button',
   className = '',
 }: LargeCTAButtonProps) {
-  const isDisabled = disabled || loading;
-
-  const variantStyles = (): React.CSSProperties => {
-    if (isDisabled) return { backgroundColor: 'var(--terminal-border)', color: 'var(--text-tertiary)' };
-    switch (variant) {
-      case 'primary':   return { backgroundColor: 'var(--accent-blue)',  color: 'white', boxShadow: 'var(--glow-blue)' };
-      case 'success':   return { backgroundColor: 'var(--signal-buy)',   color: 'white', boxShadow: 'var(--glow-green)' };
-      case 'danger':    return { backgroundColor: 'var(--signal-pass)',  color: 'white', boxShadow: '0 0 20px rgba(194,112,95,0.4)' };
-      case 'secondary': return { backgroundColor: 'var(--terminal-surface)', color: 'var(--text-primary)', border: '2px solid var(--terminal-border-hover)' };
-    }
-  };
-
   return (
-    <button
+    <Button
       type={type}
+      size="cta"
+      variant={VARIANT_MAP[variant]}
       onClick={onClick}
-      disabled={isDisabled}
-      className={`w-full h-14 text-lg font-bold rounded-lg transition-all flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-[0.98] disabled:hover:scale-100 disabled:cursor-not-allowed ${className}`}
-      style={variantStyles()}
+      disabled={disabled || loading}
+      className={className}
     >
       {loading ? (
         <>
-          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          <span>Loading...</span>
+          <Spinner />
+          <span>Loading…</span>
         </>
       ) : (
         children
       )}
-    </button>
+    </Button>
   );
 }

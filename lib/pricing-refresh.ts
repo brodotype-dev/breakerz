@@ -24,7 +24,8 @@ import { aggregatePlayerEV, type AnchorStrategy } from '@/lib/pricing-anchors';
 import { lifecycleEvMultiplier } from '@/lib/market-markup';
 import { isFeatureFlagEnabled, PROSPECT_RANK_FLAG } from '@/lib/feature-flags';
 import { computeFallbackBaseEV } from '@/lib/pre-release-base-ev';
-import type { ProductLifecycle } from '@/lib/types';
+import { requiredEmbed, type ProductLifecycle } from '@/lib/types';
+import type { Json } from '@/lib/json';
 
 const CACHE_TTL_HOURS = 24;
 /**
@@ -533,7 +534,8 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
     variants_priced: number | null;
     /** Aggregatable variants that existed, priced or not. */
     variants_total: number | null;
-    raw_comps: Record<string, unknown>;
+    /** jsonb column — see lib/json.ts on why this is `Json`, not a Record. */
+    raw_comps: Json;
     fetched_at: string;
     expires_at: string;
   };
@@ -650,12 +652,6 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
 
   // Narrowed shape of the Supabase join — `player` comes back as an object,
   // not an array, when the FK is unique.
-  type PP = {
-    id: string;
-    player_id: string;
-    cardhedger_card_id: string | null;
-    player: { id: string; name: string; is_rookie: boolean; prospect_rank: number | null } | null;
-  };
 
   // Prior cached EV + the coverage it was computed from. The guard below needs
   // both: a price that halves while coverage holds is a real market move and
@@ -665,7 +661,7 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
   // until one clean run records coverage - it can only protect, never invent.
   const priorByPp = new Map<string, { evMid: number; variantsPriced: number | null }>();
   {
-    const priorIds = (playerProducts as unknown as PP[]).map(x => x.id);
+    const priorIds = playerProducts.map(x => x.id);
     const PRIOR_CHUNK = 200; // gotcha #11: Kong rejects .in() URLs past ~8KB
     for (let i = 0; i < priorIds.length; i += PRIOR_CHUNK) {
       const { data: priorRows, error: priorErr } = await supabaseAdmin
@@ -677,16 +673,15 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
         console.warn('[pricing-refresh] prior-coverage read failed, guard inert this run: ' + priorErr.message);
         break;
       }
-      type PR = { player_product_id: string; ev_mid: number | null; variants_priced: number | null };
-      for (const r of (priorRows ?? []) as PR[]) {
-        if (r.ev_mid != null && r.ev_mid > 0) {
+      for (const r of priorRows ?? []) {
+        if (r.player_product_id && r.ev_mid != null && r.ev_mid > 0) {
           priorByPp.set(r.player_product_id, { evMid: r.ev_mid, variantsPriced: r.variants_priced });
         }
       }
     }
   }
 
-  await mapLimit(playerProducts as unknown as PP[], OUTER_CONCURRENCY, async pp => {
+  await mapLimit(playerProducts, OUTER_CONCURRENCY, async pp => {
     // Hard deadline: bail out and at least preserve what we've collected.
     if (Date.now() - started > HARD_DEADLINE_MS) {
       hardDeadlineHit = true;
@@ -764,7 +759,7 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
 
       // All variant prices came back 0 → Level 3 → Level 4 (skip Level 2 search)
       const siblingMap = await loadSiblingPricing();
-      const sibling = siblingMap.get(pp.player_id);
+      const sibling = siblingMap.get(requiredEmbed(pp.player_id));
       if (sibling && sibling.ev_mid > 0) {
         cacheRows.push({
           player_product_id: pp.id,
@@ -844,7 +839,7 @@ export async function refreshProductPricing(productId: string): Promise<RefreshS
     } catch { /* continue */ }
 
     const siblingMap = await loadSiblingPricing();
-    const sibling = siblingMap.get(pp.player_id);
+    const sibling = siblingMap.get(requiredEmbed(pp.player_id));
     if (sibling && sibling.ev_mid > 0) {
       cacheRows.push({
         player_product_id: pp.id,

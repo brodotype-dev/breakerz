@@ -33,12 +33,12 @@ export async function POST(req: NextRequest) {
 
   if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
 
-  let chSetName = product.ch_set_name as string | null;
+  let chSetName: string | null = product.ch_set_name;
 
   // Auto-resolve canonical name if the product doesn't have one stored.
   if (!chSetName) {
     const productName = product.name ?? '';
-    const sportName = ((product as unknown as { sport: { name?: string } | null }).sport)?.name;
+    const sportName = product.sport?.name;
     const yearMatch = productName.match(/^(\d{4})/);
     const year = yearMatch?.[1] ?? '';
     const shortSetName = productName

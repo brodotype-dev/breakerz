@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { formatCurrency, computeEffectiveScore, confidenceTier } from '@/lib/engine';
 import { RISK_ADJUSTMENTS } from '@/lib/score-modulation';
 import {
@@ -46,7 +47,7 @@ function signed(n: number, digits = 2): string {
 
 function colorForAdj(n: number): string {
   if (n > 0.05) return 'var(--buy)';
-  if (n < -0.05) return '#ef4444';
+  if (n < -0.05) return 'var(--pass)';
   return 'var(--text-secondary)';
 }
 
@@ -150,7 +151,7 @@ export default function WhyThisPriceCard({
       {/* Slot summary */}
       <div
         className="rounded-lg p-4 mb-3"
-        style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+        style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
       >
         <div className="flex items-baseline justify-between mb-1">
           <span className="text-[10px] uppercase tracking-widest" style={{ color: 'var(--text-tertiary)' }}>
@@ -177,7 +178,7 @@ export default function WhyThisPriceCard({
       {/* Decomposition */}
       <div
         className="rounded-lg overflow-hidden"
-        style={{ border: '1px solid var(--terminal-border)' }}
+        style={{ border: '1px solid var(--rule)' }}
       >
         {/* Baseline */}
         <Row
@@ -186,7 +187,7 @@ export default function WhyThisPriceCard({
             ? 'Manual override — base EV set by BreakIQ'
             : 'CardHedger sales aggregate · raw → PSA 9 → PSA 10'}
           value={formatCurrency(showLifecycleLine ? baseEv : row.evMid)}
-          valueColor={isOverride ? 'var(--accent-blue)' : 'var(--text-primary)'}
+          valueColor={isOverride ? 'var(--accent-key)' : 'var(--text-primary)'}
         />
 
         {showLifecycleLine && (
@@ -198,7 +199,7 @@ export default function WhyThisPriceCard({
                 : `Up to +${(FRESHNESS_PREMIUM * 100).toFixed(0)}% at launch, halflife ${FRESHNESS_HALFLIFE_DAYS}d, settles past 30d`
             }
             value={`×${lifecycleMath.toFixed(3)}`}
-            valueColor="var(--accent-blue)"
+            valueColor="var(--accent-key)"
           />
         )}
 
@@ -213,7 +214,7 @@ export default function WhyThisPriceCard({
         )}
 
         {scoreRows.length > 0 && (
-          <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--terminal-border)' }}>
+          <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--rule)' }}>
             Score modulation (folds into pool weight)
           </div>
         )}
@@ -238,7 +239,7 @@ export default function WhyThisPriceCard({
         )}
 
         {/* How it becomes a slot */}
-        <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--terminal-border)' }}>
+        <div className="px-3 pt-3 pb-1 text-[10px] uppercase tracking-widest border-t" style={{ color: 'var(--text-tertiary)', borderColor: 'var(--rule)' }}>
           Pool allocation
         </div>
         <Row
@@ -265,42 +266,24 @@ export default function WhyThisPriceCard({
       {/* Confidence + source */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {isEstimated && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
-            title={`Pricing source: ${row.pricingSource}`}
-            style={{
-              backgroundColor: 'rgba(168,144,96,0.1)',
-              color: 'var(--accent-orange)',
-              borderColor: 'rgba(168,144,96,0.3)',
-            }}
-          >
+          <Badge tone="hold" className="normal-case" title={`Pricing source: ${row.pricingSource}`}>
             estimated · {row.pricingSource}
-          </span>
+          </Badge>
         )}
         {confInfo && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
+          <Badge
+            tone={confInfo.tone}
+            className="normal-case"
             title={`CardHedger confidence: ${(row.confidence! * 100).toFixed(0)}%`}
-            style={{ backgroundColor: confInfo.bg, color: confInfo.fg, borderColor: confInfo.border }}
           >
             confidence · {confInfo.label}
-          </span>
+          </Badge>
         )}
         {row.player?.is_icon && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
-            style={{ backgroundColor: 'rgba(141,134,184,0.1)', color: '#a855f7', borderColor: 'rgba(141,134,184,0.3)' }}
-          >
-            icon player
-          </span>
+          <Badge tone="purple" className="normal-case">icon player</Badge>
         )}
         {row.is_high_volatility && (
-          <span
-            className="text-[10px] font-medium px-2 py-1 rounded border"
-            style={{ backgroundColor: 'rgba(168,144,96,0.1)', color: '#eab308', borderColor: 'rgba(168,144,96,0.3)' }}
-          >
-            high volatility
-          </span>
+          <Badge tone="hold" className="normal-case">high volatility</Badge>
         )}
       </div>
 
@@ -328,8 +311,8 @@ function Row({
     <div
       className="flex items-start justify-between gap-3 px-3 py-2 border-b last:border-b-0"
       style={{
-        borderColor: 'var(--terminal-border)',
-        backgroundColor: emphasis ? 'var(--terminal-surface-hover)' : 'transparent',
+        borderColor: 'var(--rule)',
+        backgroundColor: emphasis ? 'var(--subtle)' : 'transparent',
       }}
     >
       <div className="min-w-0">

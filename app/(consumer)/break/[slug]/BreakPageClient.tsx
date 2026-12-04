@@ -1,7 +1,7 @@
 'use client';
 
 import { use, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, Search, Plus, X } from 'lucide-react';
+import { Sparkles, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import PlayerTable from '@/components/breakiq/PlayerTable';
 import TeamSlotsTable from '@/components/breakiq/TeamSlotsTable';
@@ -11,7 +11,8 @@ import PlayerDetailDrawer from '@/components/breakiq/PlayerDetailDrawer';
 import PreReleaseLayout from '@/components/breakiq/PreReleaseLayout';
 import TeamChip from '@/components/breakiq/TeamChip';
 import AnalysisResultPanel from '@/components/breakiq/AnalysisResultPanel';
-import { SegmentedControl, CounterInput, LargeCTAButton, InfoTip } from '@/components/breakiq/ds';
+import { SegmentedControl, CounterInput, LargeCTAButton, InfoTip, RemovableToken, PickerOption } from '@/components/breakiq/ds';
+import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 import { computeSlotPricing, computeTeamSlotPricing, formatCurrency } from '@/lib/engine';
 import { getSportStyle } from '@/lib/sport-style';
 import { computePlayerPyp } from '@/lib/player-pyp-pricing';
@@ -125,7 +126,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
   // signal; Panini / odds-less products skip it cleanly. Recomputes
   // reactively as the user changes hobby case count.
   const variantsMap = useMemo(() => {
-    const m = new Map<string, Array<{ hobby_odds: number | null }>>();
+    const m = new Map<string, Array<{ hobby_odds: string | null }>>();
     for (const [ppId, variants] of Object.entries(variantsByPlayerProductId)) m.set(ppId, variants);
     return m;
   }, [variantsByPlayerProductId]);
@@ -175,7 +176,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
     // baseline → just the chase layout, exactly as before (self-gating).
     const hasBoard = players.some(p => p.pricingSource === 'pre_release_baseline');
     return (
-      <div className="space-y-5">
+      <div className="stack-section">
         <PreReleaseLayout
           product={product}
           chaseCards={chaseCards}
@@ -195,20 +196,18 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                 Estimated from last cycle + our read — there are no live sales yet. Refines to real pricing the moment the product releases. Our sentiment and market shaping are already baked in.
               </p>
             </div>
-            <div className="flex gap-1">
+            <div role="tablist" aria-label="Projected slot view" className={segmentedTrack}>
               {(['teams', 'players'] as const).map(tab => (
-                <button
+                <ToggleChip
                   key={tab}
+                  variant="segment"
+                  state="selected"
+                  selected={activeTab === tab}
+                  tabIndex={activeTab === tab ? 0 : -1}
                   onClick={() => setActiveTab(tab)}
-                  className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
-                  style={
-                    activeTab === tab
-                      ? { backgroundColor: 'rgba(127,168,201,0.15)', color: 'var(--accent-blue)' }
-                      : { color: 'var(--text-t-secondary)', border: '1px solid var(--terminal-border)' }
-                  }
                 >
                   {tab === 'teams' ? 'Teams' : 'Players'}
-                </button>
+                </ToggleChip>
               ))}
             </div>
             {activeTab === 'teams' ? (
@@ -243,20 +242,20 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
 
   // ─── LIVE / DORMANT PATH ──────────────────────────────────────────────
   return (
-    <div ref={mainRef} className="space-y-5">
+    <div ref={mainRef} className="stack-section">
       {/* Data-driven status banners — moved from the hero so the hero can
           stay server-rendered. Live/dormant content depends on pricing
           data (estimated count, has-pricing) so these live in the client. */}
       {estimatedCount > 0 && (
         <div className="px-3 sm:px-4 py-2 flex items-center gap-2 rounded" style={{ backgroundColor: 'rgba(168,144,96,0.06)', border: '1px solid rgba(168,144,96,0.2)' }}>
-          <span className="text-[10px]" style={{ color: '#f59e0b' }}>▲</span>
+          <span className="text-[10px]" style={{ color: 'var(--hold)' }}>▲</span>
           <p className="text-xs" style={{ color: 'var(--text-t-secondary)' }}>
             {estimatedCount} player{estimatedCount !== 1 ? 's' : ''} using estimated pricing — approximations based on historical comps.
           </p>
         </div>
       )}
       {hasPricing && (
-        <div className="px-3 sm:px-4 py-2 flex items-center gap-2 rounded" style={{ backgroundColor: 'rgba(148,163,184,0.05)', border: '1px solid var(--terminal-border)' }}>
+        <div className="flex items-center gap-2 rounded-md border border-rule bg-subtle px-3 py-2 sm:px-4">
           <span className="text-[10px]" style={{ color: 'var(--text-t-tertiary)' }}>◎</span>
           <p className="text-[11px]" style={{ color: 'var(--text-t-tertiary)' }}>
             EV values reflect <strong>raw</strong> card sale prices. Graded (PSA 9 / PSA 10) comps are not included — per-player graded drilldown coming soon.
@@ -269,7 +268,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {hasPricing && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md" style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}>
               <span className="h-1.5 w-1.5 rounded-full inline-block" style={{ backgroundColor: 'var(--signal-buy)' }} />
               <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>{pricedCount}/{players.length} priced</span>
             </div>
@@ -280,6 +279,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             View Format
           </div>
           <SegmentedControl
+            label="View format"
             value={viewFormat}
             onChange={v => setViewFormat(v as BreakFormat)}
             options={FORMAT_DEFS
@@ -295,7 +295,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
       {!hasPricing && (
         <div
           className="rounded-lg border border-dashed p-6"
-          style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--panel)' }}
         >
           <p className="font-semibold text-sm mb-0.5" style={{ color: 'var(--text-t-primary)' }}>
             Pricing not yet available
@@ -412,12 +412,12 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
 
         return (
           <div
-            className="px-4 py-4 rounded-lg space-y-5"
-            style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}
+            className="px-4 py-4 rounded-lg stack-sub"
+            style={{ backgroundColor: 'var(--panel)', border: '1px solid var(--rule)' }}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-blue)' }} />
+                <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />
                 <span className="text-sm font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
                   Break Analysis
                 </span>
@@ -440,7 +440,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   const m = formatMeta[key];
                   const priceLabel = m.amPrice != null ? 'market' : m.msrp != null ? 'MSRP' : null;
                   return (
-                    <div key={key} className="flex items-center justify-between gap-2 px-3 py-2 rounded border" style={{ borderColor: 'var(--terminal-border)' }}>
+                    <div key={key} className="flex items-center justify-between gap-2 px-3 py-2 rounded border" style={{ borderColor: 'var(--rule)' }}>
                       <div className="flex flex-col">
                         <span className="text-[11px] font-bold uppercase" style={{ color: 'var(--text-tertiary)' }}>{short}</span>
                         {m.cost > 0 && (
@@ -485,26 +485,13 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                     const p = rawPlayers.find(x => x.id === id);
                     if (!p) return null;
                     return (
-                      <span
+                      <RemovableToken
                         key={id}
-                        className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs font-semibold border"
-                        style={{
-                          backgroundColor: 'rgba(127,168,201,0.12)',
-                          color: 'var(--text-primary)',
-                          borderColor: 'rgba(127,168,201,0.4)',
-                        }}
-                      >
-                        {p.player.name}
-                        <span className="opacity-60 text-[10px] font-normal">{p.player.team}</span>
-                        <button
-                          onClick={() => removePlayer(id)}
-                          className="w-4 h-4 inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-70"
-                          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                          aria-label="Remove player"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
+                        label={p.player.name}
+                        meta={p.player.team}
+                        removeLabel={`Remove ${p.player.name}`}
+                        onRemove={() => removePlayer(id)}
+                      />
                     );
                   })}
                 </div>
@@ -517,27 +504,19 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   value={analysisPlayerSearch}
                   onChange={e => setAnalysisPlayerSearch(e.target.value)}
                   className="w-full h-10 text-sm rounded-lg border pl-9 pr-3 focus:outline-none"
-                  style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                  style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--rule)', color: 'var(--text-primary)' }}
                 />
               </div>
               {q.length > 0 && filteredPlayers.length > 0 && (
-                <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
+                <div className="mt-2 border rounded-lg overflow-hidden" style={{ borderColor: 'var(--rule)' }}>
                   {filteredPlayers.map(p => (
-                    <button
+                    <PickerOption
                       key={p.id}
-                      onClick={() => addPlayer(p.id)}
-                      className="w-full flex items-center justify-between px-3 py-2 text-sm hover:opacity-80 transition-opacity border-b last:border-b-0"
-                      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="w-3 h-3 opacity-60" />
-                        <span>{p.player.name}</span>
-                        {p.player.is_rookie && (
-                          <span className="text-[9px] px-1 py-0.5 rounded font-bold" style={{ backgroundColor: 'var(--accent-blue)', color: 'white' }}>RC</span>
-                        )}
-                      </span>
-                      <span className="text-[10px] uppercase" style={{ color: 'var(--text-tertiary)' }}>{p.player.team}</span>
-                    </button>
+                      name={p.player.name}
+                      meta={p.player.team}
+                      badge={p.player.is_rookie ? <span className="t-mark text-accent-key">rc</span> : null}
+                      onSelect={() => addPlayer(p.id)}
+                    />
                   ))}
                 </div>
               )}
@@ -554,8 +533,8 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
                   value={analysisAskPrice}
                   onChange={e => setAnalysisAskPrice(e.target.value)}
                   disabled={!hasSelection}
-                  className="w-full h-12 text-xl font-mono font-bold rounded-lg border-2 pl-9 pr-3 focus:outline-none transition-all disabled:opacity-40"
-                  style={{ backgroundColor: 'var(--terminal-bg)', borderColor: analysisAskPrice ? 'var(--accent-blue)' : 'var(--terminal-border)', color: 'var(--text-primary)' }}
+                  className="w-full h-12 text-xl font-mono font-bold rounded-md border pl-9 pr-3 focus:outline-none transition-all disabled:opacity-40"
+                  style={{ backgroundColor: 'var(--bg)', borderColor: analysisAskPrice ? 'var(--accent-key)' : 'var(--rule)', color: 'var(--text-primary)' }}
                 />
               </div>
             </div>
@@ -572,7 +551,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
               </div>
             )}
             {analysisResult && !analysisRunning && (
-              <div className="pt-2 border-t" style={{ borderColor: 'var(--terminal-border)' }}>
+              <div className="pt-2 border-t" style={{ borderColor: 'var(--rule)' }}>
                 <AnalysisResultPanel result={analysisResult} productId={product.id} />
               </div>
             )}
@@ -581,35 +560,27 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
       })()}
 
       {/* Tab bar */}
-      <div className="flex gap-1 p-1 rounded-lg" style={{ backgroundColor: 'var(--terminal-surface)', border: '1px solid var(--terminal-border)' }}>
+      <div role="tablist" aria-label="Slot view" className={segmentedTrack}>
         {(['teams', 'players'] as const).map(tab => {
           const label = tab === 'teams' ? 'Team Slots' : 'Player Slots';
           const count = tab === 'teams' ? teamSlots.length : players.length;
           const active = activeTab === tab;
           return (
-            <button
+            <ToggleChip
               key={tab}
+              variant="segment"
+              size="lg"
+              state="selected"
+              selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => setActiveTab(tab)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-semibold transition-all"
-              style={{
-                backgroundColor: active ? 'var(--terminal-surface-hover)' : 'transparent',
-                color: active ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                border: active ? '1px solid var(--terminal-border-hover)' : '1px solid transparent',
-              }}
             >
               {label}
-              {count !== null && (
-                <span
-                  className="text-[10px] font-mono px-1.5 py-0.5 rounded-full"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-blue)' : 'var(--terminal-border)',
-                    color: active ? 'white' : 'var(--text-tertiary)',
-                  }}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
+              {/* The count was a filled pill that turned accent-blue when
+                  active. It is a quantity, not a signal, so it reads as a mono
+                  figure beside the label. */}
+              <span className="t-meta text-ink3">{count}</span>
+            </ToggleChip>
           );
         })}
       </div>

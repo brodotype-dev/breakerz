@@ -66,7 +66,16 @@ export async function getTeamFairValuesForProduct(productId: string): Promise<Pr
   if (!pps?.length) return { productId, lifecycle: prod.lifecycle_status, marketMarkup: 1, teams: new Map() };
 
   const ids = pps.map(p => p.id);
-  const cached: { player_product_id: string; ev_low: number; ev_mid: number; ev_high: number; confidence: number | null }[] = [];
+  // Nullability here is the generated schema's, not a guess: every pricing_cache
+  // column except `id` is nullable. Readers below already coalesce (`c?.ev_mid ?? 0`),
+  // so carrying the nulls through changes nothing at runtime.
+  const cached: {
+    player_product_id: string | null;
+    ev_low: number | null;
+    ev_mid: number | null;
+    ev_high: number | null;
+    confidence: number | null;
+  }[] = [];
   const IN_CHUNK = 200;
   for (let i = 0; i < ids.length; i += IN_CHUNK) {
     const slice = ids.slice(i, i + IN_CHUNK);

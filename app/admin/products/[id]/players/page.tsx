@@ -42,7 +42,9 @@ export default async function AdminPlayersPage({ params }: PageProps) {
       .from('pricing_cache')
       .select('player_product_id, ev_mid')
       .in('player_product_id', slice);
-    for (const c of data ?? []) if (c.ev_mid != null) modeledEvById.set(c.player_product_id, c.ev_mid);
+    for (const c of data ?? [])
+      if (c.ev_mid != null && c.player_product_id != null)
+        modeledEvById.set(c.player_product_id, c.ev_mid);
   }
 
   // Player-global attributes (icon / HV / risk flags) moved to /admin/players

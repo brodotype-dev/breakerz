@@ -28,6 +28,7 @@ import BreakPageClient from './BreakPageClient';
 import BreakPageSkeleton from './BreakPageSkeleton';
 import { isFeatureFlagEnabled, COMPRESSION_MARKUP_FLAG } from '@/lib/feature-flags';
 import { COMPRESSION_GAMMA } from '@/lib/market-markup';
+import { ArrowLeft } from 'lucide-react';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -58,24 +59,24 @@ export default async function BreakPage({ params }: PageProps) {
     : undefined;
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)' }}>
       <BreakHero product={product} />
 
       {/* Product-driven banners — render immediately, no data dependency.
           The data-driven banners (estimated count, EV-only) live inside
           BreakPageClient since they need the streamed-in pricing data. */}
       {isPreRelease && (
-        <div className="border-b px-4 sm:px-6 py-3" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'rgba(141,134,184,0.08)' }}>
+        <div className="border-b px-4 sm:px-6 py-3" style={{ borderColor: 'var(--rule)', backgroundColor: 'rgba(141,134,184,0.08)' }}>
           <p className="text-xs font-semibold" style={{ color: 'var(--purple)' }}>
             Pre-release · {product.release_date ? `${product.name} launches ${formatReleaseDate(product.release_date)}` : `${product.name} hasn't launched yet`}
           </p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-t-secondary)' }}>
-            No live pricing yet — the secondary market hasn't established. Below: chase cards we're watching plus historical comps from these players' existing cards.
+            No live pricing yet — the secondary market hasn&apos;t established. Below: chase cards we&apos;re watching plus historical comps from these players&apos; existing cards.
           </p>
         </div>
       )}
       {isDormant && (
-        <div className="border-b px-4 sm:px-6 py-3" style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'rgba(148,163,184,0.08)' }}>
+        <div className="border-b border-rule bg-subtle px-4 py-3 sm:px-6">
           <p className="text-xs font-semibold" style={{ color: 'var(--ink2)' }}>
             Dormant · {product.name} is no longer actively tracked
           </p>
@@ -85,7 +86,7 @@ export default async function BreakPage({ params }: PageProps) {
         </div>
       )}
 
-      <main className="px-3 sm:px-4 md:px-6 py-4 sm:py-6 space-y-5 max-w-[1400px] mx-auto">
+      <main className="px-3 sm:px-4 md:px-6 py-4 sm:py-6 stack-section max-w-[1400px] mx-auto">
         <BetaBanner surface="break_page" />
         <Suspense fallback={<BreakPageSkeleton />}>
           <BreakPageClient product={product} dataPromise={dataPromise} compressionGamma={compressionGamma} />
@@ -99,33 +100,26 @@ export default async function BreakPage({ params }: PageProps) {
 
 function BreakHero({ product }: { product: ProductWithSport }) {
   const sportName = product.sport?.name ?? '';
-  const { primary, gradient } = getSportStyle(sportName);
+  const { gradient } = getSportStyle(sportName);
 
   return (
-    <div className="relative overflow-hidden border-b" style={{ background: gradient, borderColor: 'var(--terminal-border)' }}>
-      {/* Dot pattern */}
-      <div
-        className="absolute inset-0 opacity-5"
-        style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '32px 32px' }}
-      />
-      {/* Glow */}
-      <div
-        className="absolute top-0 right-0 w-80 h-80 blur-3xl opacity-25"
-        style={{ background: `radial-gradient(circle, ${primary} 0%, transparent 70%)` }}
-      />
-
+    /* The sport gradient stays — Brody's call, 2026-09-27, and it is a single
+       hue stepping to a deeper shade of itself rather than a cross-hue ramp.
+       See lib/sport-style.ts. What came off is what sat ON TOP of it: a white
+       dot grid at 5% and a 320px blurred radial glow at 25%. "No shadows
+       anywhere in the system" and "glow shadows: remove entirely" are the
+       handoff's words, and a blurred colour blob is a glow whether it is
+       spelled box-shadow or a div. The hue already identifies the sport; the
+       glow only decorated it. */
+    <div className="relative overflow-hidden border-b" style={{ background: gradient, borderColor: 'var(--rule)' }}>
       <div className="relative px-4 sm:px-6 py-4 sm:py-6">
         {/* Back nav */}
-        <Link href="/analysis">
-          <button
-            className="flex items-center gap-2 text-xs font-semibold mb-3 sm:mb-5 px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
-            style={{ color: 'white', backgroundColor: 'rgba(255,255,255,0.15)' }}
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <path d="M9 2L4 7L9 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Products
-          </button>
+        <Link
+          href="/analysis"
+          className="focus-ring mb-3 inline-flex items-center gap-2 rounded-md bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/25 sm:mb-5"
+        >
+          <ArrowLeft className="size-3.5" />
+          Products
         </Link>
 
         <div className="flex items-start justify-between flex-wrap gap-4 sm:gap-5">
@@ -158,12 +152,13 @@ function OddsTooltip() {
   return (
     <div className="relative group ml-auto shrink-0">
       <button
-        className="flex items-center justify-center w-4 h-4 rounded-full border border-amber-400 text-amber-600 text-[10px] font-bold leading-none hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
+        type="button"
+        className="focus-ring flex size-4 cursor-pointer items-center justify-center rounded-full border border-hold/50 text-[10px] leading-none font-bold text-hold transition-colors hover:bg-hold/10"
         aria-label="How slot costs are calculated without odds"
       >
         ?
       </button>
-      <div className="absolute right-0 top-6 z-20 w-64 rounded border border-amber-200 bg-white dark:bg-zinc-900 dark:border-amber-800 shadow-lg p-3 text-xs text-amber-900 dark:text-amber-200 leading-relaxed hidden group-hover:block">
+      <div className="absolute top-6 right-0 z-20 hidden w-64 rounded-md border border-rule bg-panel p-3 text-xs leading-relaxed text-ink2 shadow-[var(--shadow-pop)] group-hover:block">
         <p className="font-semibold mb-1">No odds available</p>
         <p>
           When pull-rate odds aren{"'"}t published, slot costs are weighted by each player{"'"}s market value (EV) only — not by how likely you are to pull their card. Once odds are imported, weighting automatically accounts for actual pull rates.

@@ -46,29 +46,32 @@ export async function POST(req: Request) {
     }
 
     // Resolve product (need sport name for CH search) + roster
-    const { data: product } = await supabaseAdmin
+    const { data: productRow } = await supabaseAdmin
       .from('products')
       .select('id, lifecycle_status, sport:sports(name)')
       .eq('id', productId)
       .single();
-    if (!product) {
+    if (!productRow) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
+    const product = productRow;
     if (product.lifecycle_status !== 'pre_release') {
       // Endpoint is pre-release-only — once a product is live, the regular
       // pricing engine takes over.
       return NextResponse.json({ snapshots: [] });
     }
-    const sportName = (product.sport as any)?.name as string | undefined;
+    const sportName = product.sport?.name ?? undefined;
 
-    const { data: roster } = await supabaseAdmin
+    const { data: rosterRows } = await supabaseAdmin
       .from('player_products')
       .select('id, player:players(id, name, is_rookie)')
       .eq('product_id', productId);
 
-    if (!roster?.length) {
+    if (!rosterRows?.length) {
       return NextResponse.json({ snapshots: [] });
     }
+
+    const roster = rosterRows;
 
     // Pull existing fresh cache rows in one query
     const ppIds = roster.map(r => r.id);
@@ -76,7 +79,7 @@ export async function POST(req: Request) {
       .from('pre_release_player_snapshots')
       .select('*')
       .in('player_product_id', ppIds);
-    const cacheByPP = new Map<string, any>();
+    const cacheByPP = new Map<string, NonNullable<typeof cached>[number]>();
     for (const row of cached ?? []) cacheByPP.set(row.player_product_id, row);
 
     const cutoff = Date.now() - TTL_MS;
@@ -104,7 +107,7 @@ export async function POST(req: Request) {
     // Hit CH for stale rows in parallel (capped concurrency).
     if (stale.length > 0) {
       const fresh = await runWithConcurrency(stale, CONCURRENCY, async (r) => {
-        const player = r.player as any;
+        const player = r.player;
         const playerName: string = player?.name ?? '';
         const isRookie: boolean = !!player?.is_rookie;
 

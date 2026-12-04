@@ -8,6 +8,8 @@ import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { TERMS_VERSION, PRIVACY_VERSION, TERMS_PATH, PRIVACY_PATH } from '@/lib/legal';
 import { logout } from '@/app/(consumer)/actions';
+import { Button } from '@/components/ui/button';
+import { ToggleChip } from '@/components/ui/toggle';
 
 type Step = 1 | 2 | 3;
 
@@ -164,14 +166,14 @@ export default function OnboardingPage() {
   // doesn't see the legal checkbox pop in after first paint (audit P2).
   if (probing) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: 'var(--bg)' }}>
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--terminal-bg)' }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12" style={{ backgroundColor: 'var(--bg)' }}>
       <div className="w-full max-w-lg">
         {/* Header */}
         <div className="text-center mb-8">
@@ -192,7 +194,7 @@ export default function OnboardingPage() {
                 className="h-1 rounded-full transition-all"
                 style={{
                   width: s <= step ? '40px' : '24px',
-                  backgroundColor: s <= step ? 'var(--accent-blue)' : 'var(--terminal-border)',
+                  backgroundColor: s <= step ? 'var(--accent-key)' : 'var(--rule)',
                 }}
               />
             ))}
@@ -202,19 +204,18 @@ export default function OnboardingPage() {
         {/* Card */}
         <div
           className="rounded-xl overflow-hidden"
-          style={{ border: '1px solid var(--terminal-border)', backgroundColor: 'var(--terminal-surface)' }}
+          style={{ border: '1px solid var(--rule)', backgroundColor: 'var(--panel)' }}
         >
-          <div className="h-1" style={{ background: 'var(--gradient-blue)' }} />
           <div className="p-6">
 
             {/* ── Step 1: Age Gate ──────────────────────────────── */}
             {step === 1 && (
-              <div className="space-y-6">
+              <div className="stack-section">
                 <div className="text-center">
                   <p className="text-[11px] leading-relaxed mb-4" style={{ color: 'var(--text-tertiary)' }}>
                     BreakIQ is your break terminal — research, decide, log, learn. Let&rsquo;s set you up.
                   </p>
-                  <ShieldCheck className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--accent-blue)' }} />
+                  <ShieldCheck className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--accent-key)' }} />
                   <p className="text-base font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
                     Are you 18 years or older?
                   </p>
@@ -243,15 +244,15 @@ export default function OnboardingPage() {
                         if (e.target.checked) setLegalError(false);
                       }}
                       className="mt-0.5 h-4 w-4 cursor-pointer"
-                      style={{ accentColor: 'var(--accent-blue)' }}
+                      style={{ accentColor: 'var(--accent-key)' }}
                     />
                     <span className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
                       I agree to the{' '}
-                      <a href={TERMS_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-blue)' }}>
+                      <a href={TERMS_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-key)' }}>
                         Terms &amp; Conditions
                       </a>
                       {' '}and{' '}
-                      <a href={PRIVACY_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-blue)' }}>
+                      <a href={PRIVACY_PATH} target="_blank" rel="noopener" className="underline" style={{ color: 'var(--accent-key)' }}>
                         Privacy Policy
                       </a>
                       .
@@ -270,18 +271,20 @@ export default function OnboardingPage() {
                   // reversed) and there was no way out — the only live control
                   // was the one that lies (audit #11). Offer the honest exit.
                   <form action={logout}>
-                    <button
+                    <Button
                       type="submit"
+                      variant="outline"
+                      size="cta"
                       onClick={() => { try { posthog.reset(); } catch { /* swallow */ } }}
-                      className="w-full py-3 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
-                      style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
                     >
                       Sign out
-                    </button>
+                    </Button>
                   </form>
                 ) : (
                   <div className="flex gap-3">
-                    <button
+                    <Button
+                      size="cta"
+                      className="flex-1"
                       onClick={() => {
                         // Surface the reason instead of silently disabling the
                         // button (the hidden-reason pattern is audit finding #5).
@@ -289,18 +292,17 @@ export default function OnboardingPage() {
                         setIsOver18(true);
                         setStep(2);
                       }}
-                      className="flex-1 py-3 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90"
-                      style={{ background: 'var(--gradient-blue)' }}
                     >
-                      Yes, I'm 18+
-                    </button>
-                    <button
+                      Yes, I&apos;m 18+
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="cta"
+                      className="flex-1"
                       onClick={() => setIsOver18(false)}
-                      className="flex-1 py-3 rounded-lg text-sm font-semibold transition-all"
-                      style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
                     >
                       No
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -308,24 +310,22 @@ export default function OnboardingPage() {
 
             {/* ── Step 2: About You ────────────────────────────── */}
             {step === 2 && (
-              <div className="space-y-5">
+              <div className="stack-section">
                 {/* Experience */}
                 <div>
                   <Label>Experience Level</Label>
-                  <div className="space-y-2">
+                  <div role="radiogroup" aria-label="Experience level" className="space-y-2">
                     {EXPERIENCE_OPTIONS.map(o => (
-                      <button
+                      <ToggleChip
                         key={o.value}
+                        variant="card"
+                        state="checked"
+                        selected={experience === o.value}
                         onClick={() => setExperience(o.value)}
-                        className="w-full text-left px-4 py-3 rounded-lg transition-all"
-                        style={{
-                          backgroundColor: experience === o.value ? 'rgba(127,168,201,0.12)' : 'var(--terminal-bg)',
-                          border: `2px solid ${experience === o.value ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-                        }}
                       >
-                        <p className="text-sm font-semibold" style={{ color: experience === o.value ? 'var(--accent-blue)' : 'var(--text-primary)' }}>{o.label}</p>
-                        <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{o.desc}</p>
-                      </button>
+                        <span className="t-row-title">{o.label}</span>
+                        <span className="t-card-sub text-ink3">{o.desc}</span>
+                      </ToggleChip>
                     ))}
                   </div>
                 </div>
@@ -382,47 +382,41 @@ export default function OnboardingPage() {
                 <div>
                   <Label>Do you run breaks yourself?</Label>
                   <Why>Breakers get the pricing math and a break-even sheet; buyers get the deal check.</Why>
-                  <div className="space-y-2">
+                  <div role="radiogroup" aria-label="Do you run breaks yourself?" className="space-y-2">
                     {RUNS_BREAKS_OPTIONS.map(o => (
-                      <button
+                      <ToggleChip
                         key={String(o.value)}
+                        variant="card"
+                        state="checked"
+                        selected={runsBreaks === o.value}
                         onClick={() => setRunsBreaks(o.value)}
-                        className="w-full text-left px-4 py-3 rounded-lg transition-all"
-                        style={{
-                          backgroundColor: runsBreaks === o.value ? 'rgba(127,168,201,0.12)' : 'var(--terminal-bg)',
-                          border: `2px solid ${runsBreaks === o.value ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-                        }}
                       >
-                        <p className="text-sm font-semibold" style={{ color: runsBreaks === o.value ? 'var(--accent-blue)' : 'var(--text-primary)' }}>{o.label}</p>
-                        <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>{o.desc}</p>
-                      </button>
+                        <span className="t-row-title">{o.label}</span>
+                        <span className="t-card-sub text-ink3">{o.desc}</span>
+                      </ToggleChip>
                     ))}
                   </div>
                 </div>
 
                 <div className="flex gap-3 pt-2">
-                  <button
-                    onClick={() => setStep(1)}
-                    className="px-4 py-2.5 rounded-lg text-sm font-semibold transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-                  >
+                  <Button variant="outline" size="lg" onClick={() => setStep(1)}>
                     Back
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="flex-1"
                     onClick={() => setStep(3)}
                     disabled={!canProceedStep2}
-                    className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
-                    style={{ background: 'var(--gradient-blue)' }}
                   >
                     Next
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
 
             {/* ── Step 3: Quick Hits ───────────────────────────── */}
             {step === 3 && (
-              <div className="space-y-5">
+              <div className="stack-section">
                 {/* Referral */}
                 <div>
                   <Label>How did you hear about BreakIQ?</Label>
@@ -443,28 +437,24 @@ export default function OnboardingPage() {
                     onChange={e => setBestPull(e.target.value)}
                     placeholder="e.g., 2023 Bowman Chrome Wemby Auto /25"
                     className="w-full rounded-lg border px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    style={{ borderColor: 'var(--terminal-border)', backgroundColor: 'var(--terminal-bg)', color: 'var(--text-primary)' }}
+                    style={{ borderColor: 'var(--rule)', backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
                   />
                 </div>
 
                 {error && <p className="text-sm" style={{ color: 'var(--signal-pass)' }}>{error}</p>}
 
                 <div className="flex gap-3 pt-2">
-                  <button
-                    onClick={() => setStep(2)}
-                    className="px-4 py-2.5 rounded-lg text-sm font-semibold transition-all"
-                    style={{ backgroundColor: 'var(--terminal-bg)', color: 'var(--text-secondary)', border: '1px solid var(--terminal-border)' }}
-                  >
+                  <Button variant="outline" size="lg" onClick={() => setStep(2)}>
                     Back
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="flex-1"
                     onClick={handleSubmit}
                     disabled={!canProceedStep3 || submitting}
-                    className="flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2"
-                    style={{ background: 'var(--gradient-blue)' }}
                   >
                     {submitting ? 'Saving…' : <><Sparkles className="w-4 h-4" /> Pick your plan</>}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -480,7 +470,7 @@ function Label({ children, optional }: { children: React.ReactNode; optional?: b
   return (
     <p className="text-xs font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-tertiary)' }}>
       {children}
-      {optional && <span className="font-normal normal-case tracking-normal ml-1" style={{ color: 'var(--text-disabled)' }}>(optional)</span>}
+      {optional && <span className="font-normal normal-case tracking-normal ml-1" style={{ color: 'var(--ink3)' }}>(optional)</span>}
     </p>
   );
 }
@@ -495,18 +485,13 @@ function Why({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Thin wrapper so the ~40 call sites below keep reading as `<Chip label … />`.
+// The 1.5px accent border and the accent fill are gone; so is the missing
+// `aria-pressed` — multi-select chips announce their state now.
 function Chip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className="px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
-      style={{
-        backgroundColor: selected ? 'rgba(127,168,201,0.15)' : 'var(--terminal-bg)',
-        border: `1.5px solid ${selected ? 'var(--accent-blue)' : 'var(--terminal-border)'}`,
-        color: selected ? 'var(--accent-blue)' : 'var(--text-secondary)',
-      }}
-    >
+    <ToggleChip size="lg" selected={selected} onClick={onClick}>
       {label}
-    </button>
+    </ToggleChip>
   );
 }

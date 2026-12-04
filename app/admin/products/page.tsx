@@ -6,10 +6,10 @@ import CronStatusPanel from '@/components/admin/CronStatusPanel';
 
 export const dynamic = 'force-dynamic';
 
-async function getAllPlayerProducts(): Promise<{ product_id: string }[]> {
+async function getAllPlayerProducts(): Promise<{ product_id: string | null }[]> {
   // Paginate past PostgREST's 1000-row default since hydrated products push
   // total player_products well past that.
-  const rows: { product_id: string }[] = [];
+  const rows: { product_id: string | null }[] = [];
   const pageSize = 1000;
   let from = 0;
   while (true) {
@@ -55,14 +55,15 @@ export default async function AdminProductsPage() {
   // Player counts (all players, including insert_only)
   const playerCountMap = new Map<string, number>();
   for (const row of playerProductRows) {
+    if (!row.product_id) continue;
     playerCountMap.set(row.product_id, (playerCountMap.get(row.product_id) ?? 0) + 1);
   }
 
   // Last priced (max fetched_at per product)
   const lastPricedMap = new Map<string, string>();
   for (const row of cacheRows ?? []) {
-    const productId = (row.player_products as any)?.product_id as string | undefined;
-    if (!productId) continue;
+    const productId = row.player_products?.product_id;
+    if (!productId || !row.fetched_at) continue;
     const existing = lastPricedMap.get(productId);
     if (!existing || row.fetched_at > existing) lastPricedMap.set(productId, row.fetched_at);
   }
@@ -74,7 +75,7 @@ export default async function AdminProductsPage() {
     if (!lastCatalogMap.has(row.product_id)) lastCatalogMap.set(row.product_id, row.completed_at);
   }
 
-  const products: ProductRow[] = (rawProducts ?? []).map((p: any) => {
+  const products: ProductRow[] = (rawProducts ?? []).map(p => {
     const lastPriced = lastPricedMap.get(p.id) ?? null;
     const lastCatalog = lastCatalogMap.get(p.id) ?? null;
     return {

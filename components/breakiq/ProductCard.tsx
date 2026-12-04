@@ -21,6 +21,34 @@ const HYPE_LABELS: Record<string, string> = {
   underhyped: 'Underhyped',
 };
 
+/**
+ * MIGRATED to the type roles + token utilities, then de-boxed.
+ *
+ * Typography pass: five font sizes in a 9-16px band collapsed onto four
+ * roles, so the title outranks its metadata instead of sitting 4px above
+ * it; two hand-tuned letterSpacing literals became one `.t-label`; ~15
+ * inline style objects became token utilities, which is what makes the
+ * hover and focus states expressible at all. hover:scale-[1.02] plus a
+ * radial-gradient glow wash became a border and background shift, and the
+ * focus-visible ring was added - a <Link> wrapping a <div> previously gave
+ * keyboard users no indication of focus whatsoever.
+ *
+ * De-boxing pass removed the four things the handoff names directly:
+ *   - the drop shadow ("no shadows anywhere in the system")
+ *   - the full-width sport gradient bar ("gradient fills on thumbnails,
+ *     logos, or cards"). Sport identity moves to a 7px dot beside the
+ *     name, which is how the handoff spends colour: to identify, not to
+ *     decorate.
+ *   - the filled lifecycle pills and the pulsing LIVE dot ("rounded pill
+ *     chips for status"). Status is now a lowercase mono text mark, the
+ *     same `buy`/`hold` vocabulary the verdicts use.
+ *   - the two bordered signal chips. They were card-on-card: a bordered,
+ *     filled box inside a bordered card. Now one meta line under the
+ *     footer rule, which is also where a scanning eye already is.
+ *
+ * Stray #eab308 (leftover Tailwind yellow-500) became var(--hold) in the
+ * typography pass and stays gone.
+ */
 export default function ProductCard({
   product,
   signal,
@@ -28,9 +56,9 @@ export default function ProductCard({
   product: Product & { sport: Sport };
   signal?: ProductSignal;
 }) {
-  // Literal hex, not var(): the chip + wash below append alpha suffixes
-  // (`${primary}20`), which a var() reference can't take.
-  const { primary, gradient } = getSportStyle(product.sport?.name);
+  // Literal hex, not var(): the sport key is per-sport data, not a theme
+  // token. `gradient` is deliberately unread - the bar it filled is gone.
+  const { primary } = getSportStyle(product.sport?.name);
   const preRelease = isPreRelease(product.release_date);
 
   const breakCount = signal?.breakCount7d ?? 0;
@@ -38,110 +66,38 @@ export default function ProductCard({
   const hasSignals = breakCount > 0 || hype !== null;
 
   return (
-    <Link href={`/break/${product.slug}`}>
-      <div
-        className="relative overflow-hidden rounded-xl border transition-all cursor-pointer group hover:scale-[1.02]"
-        style={{
-          borderColor: 'var(--terminal-border)',
-          backgroundColor: 'var(--terminal-surface)',
-          boxShadow: 'var(--shadow-md)',
-        }}
-      >
-        <div className="absolute top-0 left-0 right-0 h-1" style={{ background: gradient }} />
-        <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-          style={{ background: `radial-gradient(circle at center, ${primary}15 0%, transparent 70%)` }}
-        />
-
-        <div className="relative p-4 pt-5 flex flex-col gap-2.5">
-          {/* Header row: sport chip + year + lifecycle pill */}
+    <Link
+      href={`/break/${product.slug}`}
+      className="group block rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-accent-key/40"
+    >
+      <div className="relative overflow-hidden rounded-lg border border-rule bg-panel transition-colors group-hover:border-rule-strong group-hover:bg-sel">
+        <div className="relative p-4 flex flex-col gap-2.5">
+          {/* Header row: sport + year + lifecycle mark */}
           <div className="flex items-center gap-2">
             <span
-              className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded"
-              style={{ letterSpacing: '0.05em', backgroundColor: `${primary}20`, color: primary }}
-            >
-              {product.sport?.name}
-            </span>
-            <span className="text-[11px] font-semibold" style={{ color: 'var(--text-tertiary)' }}>
-              {product.year}
-            </span>
+              className="h-[7px] w-[7px] shrink-0 rounded-full"
+              style={{ backgroundColor: primary }}
+              aria-hidden
+            />
+            <span className="t-label">{product.sport?.name}</span>
+            <span className="t-meta">{product.year}</span>
             <div className="flex-1" />
-            {preRelease ? (
-              <span
-                className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded"
-                style={{
-                  backgroundColor: 'var(--signal-watch-bg)',
-                  color: 'var(--signal-watch)',
-                  letterSpacing: '0.06em',
-                }}
-              >
-                Pre-release
-              </span>
-            ) : (
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full" style={{ backgroundColor: 'var(--signal-buy-bg)' }}>
-                <div
-                  className="w-1.5 h-1.5 rounded-full animate-pulse"
-                  style={{ backgroundColor: 'var(--signal-buy)', boxShadow: 'var(--glow-green)' }}
-                />
-                <span className="text-[9px] font-bold uppercase" style={{ color: 'var(--signal-buy)', letterSpacing: '0.06em' }}>
-                  LIVE
-                </span>
-              </div>
-            )}
+            <span className={`t-mark ${preRelease ? 'text-hold' : 'text-buy'}`}>
+              {preRelease ? 'pre-release' : 'live'}
+            </span>
           </div>
 
           {/* Title + manufacturer */}
           <div>
-            <h3 className="text-base font-bold leading-snug truncate" style={{ color: 'var(--text-primary)' }}>
-              {product.name}
-            </h3>
-            <div className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              {product.manufacturer}
-            </div>
+            <h3 className="t-card-title truncate">{product.name}</h3>
+            <div className="t-card-sub">{product.manufacturer}</div>
           </div>
 
-          {/* Signal chips: activity + hype */}
-          {hasSignals && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {breakCount > 0 && (
-                <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                  style={{
-                    backgroundColor: 'rgba(26, 128, 67, 0.10)',
-                    color: 'var(--signal-buy)',
-                    border: '1px solid rgba(26, 128, 67, 0.25)',
-                  }}
-                  title={`${breakCount} break${breakCount === 1 ? '' : 's'} logged in the last 7 days`}
-                >
-                  <Activity className="w-3 h-3" />
-                  {breakCount} this week
-                </span>
-              )}
-              {hype && (
-                <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                  style={{
-                    backgroundColor: 'rgba(168,144,96,0.10)',
-                    color: '#eab308',
-                    border: '1px solid rgba(168,144,96,0.25)',
-                  }}
-                  title={`Community signal: ${HYPE_LABELS[hype.tag] ?? hype.tag}`}
-                >
-                  <Flame className="w-3 h-3" />
-                  {HYPE_LABELS[hype.tag] ?? hype.tag}
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Footer line: case costs + chevron */}
-          <div
-            className="flex items-center justify-between mt-1 pt-2.5 -mx-4 px-4 -mb-4 pb-3"
-            style={{ borderTop: '1px solid var(--terminal-border)' }}
-          >
-            <div className="text-[11px] font-mono truncate" style={{ color: 'var(--text-tertiary)' }}>
+          <div className="flex items-center justify-between mt-1 pt-2.5 -mx-4 px-4 border-t border-rule">
+            <div className="t-meta truncate">
               {product.hobby_case_cost != null && (
-                <span style={{ color: 'var(--text-secondary)' }}>
+                <span className="text-ink2">
                   Hobby ${product.hobby_case_cost.toLocaleString()}
                 </span>
               )}
@@ -153,10 +109,35 @@ export default function ProductCard({
               )}
             </div>
             <ChevronRight
-              className="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0 ml-2"
+              className="w-4 h-4 shrink-0 ml-2 transition-transform group-hover:translate-x-0.5"
               style={{ color: primary }}
             />
           </div>
+
+          {/* Signals: text marks, not chips. Only rendered when present, so
+              a quiet product stays a two-line card. */}
+          {hasSignals && (
+            <div className="-mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 pb-3">
+              {breakCount > 0 && (
+                <span
+                  className="t-meta inline-flex items-center gap-1 text-buy"
+                  title={`${breakCount} break${breakCount === 1 ? '' : 's'} logged in the last 7 days`}
+                >
+                  <Activity className="h-3 w-3" />
+                  {breakCount} this week
+                </span>
+              )}
+              {hype && (
+                <span
+                  className="t-meta inline-flex items-center gap-1 text-hold"
+                  title={`Community signal: ${HYPE_LABELS[hype.tag] ?? hype.tag}`}
+                >
+                  <Flame className="h-3 w-3" />
+                  {HYPE_LABELS[hype.tag] ?? hype.tag}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Link>

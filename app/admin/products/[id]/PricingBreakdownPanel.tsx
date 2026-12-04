@@ -6,13 +6,16 @@ import type { PricingBreakdownRow } from '@/app/api/admin/pricing-breakdown/[pro
 
 interface Props {
   productId: string;
-  hobbyCaseCost: number;
+  // Both are `products.hobby_case_cost` / `bd_case_cost`, which are nullable
+  // (12 of 38 products have no hobby MSRP). The nulls were already arriving
+  // here; only the type was wrong.
+  hobbyCaseCost: number | null;
   bdCaseCost: number | null;
 }
 
 interface Config {
   hobbyCases: number;
-  hobbyCaseCost: number;
+  hobbyCaseCost: number | null;
   bdCases: number;
   bdCaseCost: number;
 }
@@ -62,7 +65,7 @@ function computeRows(rows: PricingBreakdownRow[], config: Config): ComputedRow[]
 
   const totalHobbyWeight = computed.reduce((s, r) => s + r.hobbyWeight, 0);
   const totalBdEV = computed.reduce((s, r) => s + (r.evMid ?? 0), 0);
-  const hobbyBreakCost = config.hobbyCases * config.hobbyCaseCost;
+  const hobbyBreakCost = config.hobbyCases * (config.hobbyCaseCost ?? 0);
   const bdBreakCost = config.bdCases * config.bdCaseCost;
 
   return computed.map(r => ({
@@ -123,6 +126,7 @@ export default function PricingBreakdownPanel({ productId, hobbyCaseCost, bdCase
 
   useEffect(() => {
     if (!open || rows.length) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-open loading flag; the panel only fetches once, when first expanded.
     setLoading(true);
     fetch(`/api/admin/pricing-breakdown/${productId}`)
       .then(r => r.json())
@@ -151,7 +155,7 @@ export default function PricingBreakdownPanel({ productId, hobbyCaseCost, bdCase
           <input
             type="number"
             min={0}
-            value={config[key]}
+            value={config[key] ?? ''}
             onChange={e => setConfig(c => ({ ...c, [key]: Number(e.target.value) }))}
             className="w-20 rounded border bg-transparent px-2 py-1 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-blue-500"
             style={{ borderColor: 'var(--terminal-border)', color: 'var(--text-primary)' }}

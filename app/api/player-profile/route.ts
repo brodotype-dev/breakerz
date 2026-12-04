@@ -44,15 +44,7 @@ export async function GET(req: NextRequest) {
   }
   if (!player) return NextResponse.json({ error: 'Player not found' }, { status: 404 });
 
-  type PlayerRow = {
-    id: string;
-    name: string;
-    team: string | null;
-    is_rookie: boolean | null;
-    is_icon: boolean | null;
-    sports: { name: string } | null;
-  };
-  const p = player as unknown as PlayerRow;
+  const p = player;
 
   // 2. Products + per-product EV + breakerz/buzz signals + breakerz_note
   const { data: ppRows, error: ppErr } = await supabaseAdmin
@@ -73,27 +65,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to load products' }, { status: 500 });
   }
 
-  type PriceCacheShape = { ev_low: number | null; ev_mid: number | null; ev_high: number | null; fetched_at: string | null };
-  type PpRow = {
-    id: string;
-    cardhedger_card_id: string | null;
-    buzz_score: number | null;
-    breakerz_score: number | null;
-    breakerz_note: string | null;
-    products: {
-      id: string;
-      name: string;
-      slug: string;
-      year: string | null;
-      manufacturer: string | null;
-      lifecycle_status: 'pre_release' | 'live' | 'dormant';
-      is_active: boolean | null;
-      sports: { name: string } | null;
-    } | null;
-    // PostgREST returns a unique-constrained one-to-one as a single object,
-    // but a non-unique join as an array. Handle both shapes defensively.
-    pricing_cache: PriceCacheShape | PriceCacheShape[] | null;
-  };
+  type PpRow = NonNullable<typeof ppRows>[number];
+  // The `pricing_cache` embed is unique-constrained one-to-one, so PostgREST
+  // returns a single object and the generated Relationships metadata types it
+  // that way. pickCache keeps its runtime Array.isArray branch as a guard.
+  type PriceCacheShape = NonNullable<PpRow['pricing_cache']>;
 
   function pickCache(raw: PpRow['pricing_cache']): PriceCacheShape | null {
     if (!raw) return null;
@@ -103,7 +79,7 @@ export async function GET(req: NextRequest) {
 
   const lifecycleRank = { live: 0, pre_release: 1, dormant: 2 } as const;
 
-  const products = ((ppRows ?? []) as unknown as PpRow[])
+  const products = (ppRows ?? [])
     .filter(r => r.products != null)
     .map(r => {
       const cache = pickCache(r.pricing_cache);
@@ -154,7 +130,7 @@ export async function GET(req: NextRequest) {
   //      2. Then shortest variant_name as before.
   //    Take top 3 per pp to keep a safety net if the heuristic is wrong.
   //    Capped at 15 unique IDs total.
-  const playerProductIds = ((ppRows ?? []) as unknown as PpRow[]).map(r => r.id);
+  const playerProductIds = (ppRows ?? []).map(r => r.id);
   let candidateCardIds: string[] = [];
   if (playerProductIds.length > 0) {
     const { data: variantRows } = await supabaseAdmin
@@ -163,12 +139,7 @@ export async function GET(req: NextRequest) {
       .in('player_product_id', playerProductIds)
       .not('cardhedger_card_id', 'is', null);
 
-    type VRow = {
-      player_product_id: string;
-      variant_name: string | null;
-      card_number: string | null;
-      cardhedger_card_id: string;
-    };
+    type VRow = NonNullable<typeof variantRows>[number];
 
     const numericNumber = /^\d+$/;
     const score = (v: VRow): number => {
@@ -179,7 +150,7 @@ export async function GET(req: NextRequest) {
 
     // Bucket by pp; keep the 3 best-scoring variants per pp.
     const byPp = new Map<string, VRow[]>();
-    for (const v of ((variantRows ?? []) as VRow[])) {
+    for (const v of variantRows ?? []) {
       const list = byPp.get(v.player_product_id) ?? [];
       list.push(v);
       byPp.set(v.player_product_id, list);
@@ -189,6 +160,9 @@ export async function GET(req: NextRequest) {
     for (const list of byPp.values()) {
       list.sort((a, b) => score(a) - score(b));
       for (const v of list.slice(0, 3)) {
+        // The query filters `cardhedger_card_id is not null`, so this never
+        // skips a row; the guard is here because the column is schema-nullable.
+        if (!v.cardhedger_card_id) continue;
         if (!seen.has(v.cardhedger_card_id)) seen.add(v.cardhedger_card_id);
         if (seen.size >= 15) break;
       }
@@ -276,34 +250,10 @@ export async function GET(req: NextRequest) {
     .order('observed_at', { ascending: false })
     .limit(10);
 
-  type FlagRow = { player_id: string; flag_type: string; note: string | null; created_at: string };
-  type SentimentRow = {
-    id: string;
-    prev_score: number | null;
-    new_score: number | null;
-    prev_note: string | null;
-    new_note: string | null;
-    source: string;
-    source_narrative: string | null;
-    created_at: string;
-  };
-  type ObsRow = {
-    id: string;
-    observation_type: string;
-    scope_type: string;
-    scope_id: string | null;
-    payload: Record<string, unknown> | null;
-    source_narrative: string | null;
-    observed_at: string;
-    expires_at: string | null;
-    superseded_at: string | null;
-    products: { name: string; slug: string } | null;
-  };
-
   // Risk flags are player-global now — no product attribution. Dedup the
   // legacy fan-out (same type+note repeated across the player's products).
   const seenFlagKey = new Set<string>();
-  const riskFlags = ((flagsResp.data ?? []) as FlagRow[])
+  const riskFlags = (flagsResp.data ?? [])
     .filter(f => {
       const k = `${f.flag_type}|${f.note ?? ''}`;
       if (seenFlagKey.has(k)) return false;
@@ -322,11 +272,10 @@ export async function GET(req: NextRequest) {
 
   // Normalize the supabase select-with-FK shape — `products(...)` may come
   // back as an array even though it's a one-to-one for these rows.
-  const observations = ((obsRows ?? []) as unknown as Array<Omit<ObsRow, 'products'> & { products: ObsRow['products'] | { name: string; slug: string }[] | null }>)
-    .map(o => ({
-      ...o,
-      products: Array.isArray(o.products) ? (o.products[0] ?? null) : o.products,
-    })) as ObsRow[];
+  const observations = (obsRows ?? []).map(o => ({
+    ...o,
+    products: Array.isArray(o.products) ? (o.products[0] ?? null) : o.products,
+  }));
 
   return NextResponse.json({
     player: {
@@ -354,7 +303,7 @@ export async function GET(req: NextRequest) {
     recent_comps: recentComps,
     insights: {
       risk_flags: riskFlags,
-      sentiment: (sentimentRows ?? []) as SentimentRow[],
+      sentiment: sentimentRows ?? [],
       observations,
     },
   });

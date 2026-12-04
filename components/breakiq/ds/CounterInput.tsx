@@ -1,48 +1,67 @@
 'use client';
 
+import { Minus, Plus } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+
 interface CounterInputProps {
   value: number;
   onChange: (value: number) => void;
   min?: number;
   max?: number;
   className?: string;
+  /** Accessible name for the stepper, e.g. "Hobby cases". */
+  label?: string;
 }
 
 /**
- * Numeric stepper with animated +/- buttons.
- * Use for case counts and other bounded numeric inputs.
+ * Numeric stepper for bounded counts (cases, quantities).
+ *
+ * The two steppers used to be bare glyphs — a literal `−` and `+` in accent
+ * blue with `hover:scale-125`, the last `hover:scale` in the tree. Scaling text
+ * on hover was standing in for an affordance the controls didn't otherwise
+ * have: no border, no hit area beyond the glyph, no focus ring, and no
+ * accessible name. They are now real icon buttons with a 28px target.
  */
-export function CounterInput({ value, onChange, min = 1, max, className = '' }: CounterInputProps) {
-  const decrement = () => { if (min === undefined || value > min) onChange(value - 1); };
-  const increment = () => { if (max === undefined || value < max) onChange(value + 1); };
+export function CounterInput({
+  value,
+  onChange,
+  min = 1,
+  max,
+  className = '',
+  label,
+}: CounterInputProps) {
+  const atMin = min !== undefined && value <= min;
+  const atMax = max !== undefined && value >= max;
 
   return (
     <div
-      className={`flex gap-3 rounded-lg px-4 py-2.5 border justify-center items-center ${className}`}
-      style={{ backgroundColor: 'var(--terminal-bg)', borderColor: 'var(--terminal-border)' }}
+      className={`flex items-center justify-center gap-3 rounded-lg border border-rule bg-subtle px-3 py-2 ${className}`}
     >
-      <button
-        onClick={decrement}
-        disabled={min !== undefined && value <= min}
-        className="font-mono font-bold text-xl hover:scale-125 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:scale-100"
-        style={{ color: 'var(--accent-blue)' }}
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={label ? `Decrease ${label}` : 'Decrease'}
+        disabled={atMin}
+        onClick={() => { if (!atMin) onChange(value - 1); }}
       >
-        −
-      </button>
-      <span
-        className="font-mono font-bold text-2xl min-w-[3ch] text-center"
-        style={{ color: 'var(--text-primary)' }}
+        <Minus />
+      </Button>
+      <output
+        aria-label={label}
+        className="t-figure min-w-[3ch] text-center text-ink"
       >
         {value}
-      </span>
-      <button
-        onClick={increment}
-        disabled={max !== undefined && value >= max}
-        className="font-mono font-bold text-xl hover:scale-125 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:scale-100"
-        style={{ color: 'var(--accent-blue)' }}
+      </output>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        aria-label={label ? `Increase ${label}` : 'Increase'}
+        disabled={atMax}
+        onClick={() => { if (!atMax) onChange(value + 1); }}
       >
-        +
-      </button>
+        <Plus />
+      </Button>
     </div>
   );
 }

@@ -20,6 +20,9 @@ import type { SlotComposition, AskingPriceSource, BreakFormat } from '@/lib/type
 // keep working without an external rename. Canonical home is lib/types.ts.
 export type { AskingPriceSource } from '@/lib/types';
 
+/** The effort values the Anthropic SDK accepts for output_config. */
+export type ClaudeEffort = 'low' | 'medium' | 'high' | 'max';
+
 // Validate a parser-emitted composition map. At least one valid format key,
 // values must be null or a positive integer ≤ 50 (sanity bound). Returns
 // `{ ok, comp }` on success or `{ ok: false, reason }` on validation
@@ -215,6 +218,18 @@ export type ParsedUpdate =
 
 export interface ParseInput {
   /**
+   * Override the model for this one call, instead of MODELS.matcher.
+   *
+   * Exists for the eval harness. lib/models.ts states that the Sonnet-vs-Haiku
+   * choice and the 'low' EFFORT setting are "judgement calls, not measurements"
+   * and that Haiku 5.5 "has never been tested under correct conditions" — you
+   * cannot measure that without being able to run the same cases against a
+   * different pair. Production call sites pass neither and are unaffected.
+   */
+  modelOverride?: string;
+  /** Override EFFORT.matcher for this one call. See modelOverride. */
+  effortOverride?: ClaudeEffort;
+  /**
    * Free-form market debrief. Optional only when at least one image is
    * supplied — the parser short-circuits with an empty result when both
    * narrative and images are absent.
@@ -272,6 +287,12 @@ export interface ParseResult {
     droppedReasons: string[];
     hadImage: boolean;
     hadNarrative: boolean;
+    /** Model + effort actually used, and real token counts off the API reply.
+     *  Absent on the short-circuit paths that never call the API. */
+    model?: string;
+    effort?: ClaudeEffort;
+    inputTokens?: number;
+    outputTokens?: number;
   };
 }
 
@@ -282,6 +303,8 @@ export async function parseInsights({
   maxPlayers = 5000,
   refineCorrection,
   webSource = false,
+  modelOverride,
+  effortOverride,
 }: ParseInput): Promise<ParseResult> {
   const narrativeText = narrative?.trim() ?? '';
   const imageList = images ?? [];
@@ -634,9 +657,11 @@ CRITICAL:
   // doesn't truncate or trip a short timeout + retry pile-up. Text-only stays
   // on the fast non-streaming path (2048 / 25s) — same behavior as before.
   const isHeavy = hadImage || webSource;
+  const usedModel = modelOverride ?? MODELS.matcher;
+  const usedEffort = effortOverride ?? EFFORT.matcher;
   const createParams = {
-    model: MODELS.matcher,
-    output_config: { effort: EFFORT.matcher },
+    model: usedModel,
+    output_config: { effort: usedEffort },
     max_tokens: isHeavy ? 16000 : 2048,
     messages: [{ role: 'user' as const, content: userContent }],
   };
@@ -654,6 +679,10 @@ CRITICAL:
     rawResponseExcerpt: raw.slice(0, 600),
     hadImage,
     hadNarrative,
+    model: usedModel,
+    effort: usedEffort,
+    inputTokens: message.usage?.input_tokens,
+    outputTokens: message.usage?.output_tokens,
   };
 
   // Use the robust salvage walker (same as parseBreakPrice) — tolerant of
@@ -671,17 +700,17 @@ CRITICAL:
 
   // Validate: drop anything referencing an unknown id and clamp score/strength.
   const validProductIds = new Set(products.map(p => p.id));
-  const playerById = new Map(players.map((p: any) => [p.id, { name: p.name, team: p.team }]));
+  const playerById = new Map(players.map(p => [p.id, { name: p.name, team: p.team }] as const));
   const productById = new Map(products.map(p => [p.id, p.name]));
   // Cascade sentiment kinds reference a team by string. Build a case-insensitive
   // set of valid teams from the roster so we drop rows whose team_name doesn't
   // match anything in the DB (those rows would write but never affect any
   // player_product at engine-read time).
   const validTeamsLower = new Set(
-    players.map((p: any) => (p.team ?? '').trim().toLowerCase()).filter((t: string) => t.length > 0),
+    players.map(p => (p.team ?? '').trim().toLowerCase()).filter(t => t.length > 0),
   );
   const canonicalTeamByLower = new Map<string, string>();
-  for (const p of players as any[]) {
+  for (const p of players) {
     const t = (p.team ?? '').trim();
     if (!t) continue;
     const lower = t.toLowerCase();
@@ -1411,15 +1440,7 @@ export async function parseBreakPrice(input: BreakPriceInput): Promise<BreakPric
   // like Bowman Best are hobby-only by convention). Lets Claude reason
   // about "JUMBO" titled breaks on hobby-only products without flipping
   // composition to jumbo when no jumbo SKU exists.
-  const productLines = products.map((p: {
-    id: string;
-    name: string;
-    year: string;
-    product_line: string | null;
-    hobby_case_cost: number | null;
-    bd_case_cost: number | null;
-    jumbo_case_cost: number | null;
-  }) => {
+  const productLines = products.map((p) => {
     const formats: string[] = [];
     if (p.hobby_case_cost != null) formats.push('hobby');
     if (p.bd_case_cost != null)    formats.push('bd');
@@ -1608,10 +1629,15 @@ RULES:
   const matchCheckText = [input.tabularText, input.narrative, input.notes].filter(Boolean).join('  ');
 
   for (const u of parsed) {
-    if (!u || typeof u !== 'object' || (u as any).kind !== 'asking_price') {
+    if (!u || typeof u !== 'object') {
       dropped.push('not an asking_price update'); continue;
     }
+    // `salvageJsonArrayObjects` returns `object[]`, so read `kind` off the
+    // record view rather than asserting a shape the parse can't guarantee.
     const row = u as Record<string, unknown>;
+    if (row.kind !== 'asking_price') {
+      dropped.push('not an asking_price update'); continue;
+    }
     if (!validProductIds.has(row.product_id as string)) {
       dropped.push(`unknown product_id=${row.product_id}`); continue;
     }

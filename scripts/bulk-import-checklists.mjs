@@ -20,7 +20,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const ROOT = process.argv[2];
 const HOST = process.env.HOST ?? 'https://www.getbreakiq.com';

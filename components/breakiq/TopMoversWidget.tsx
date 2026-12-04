@@ -1,6 +1,7 @@
 'use client';
 
 import type { PlayerWithPricing } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 
 interface Props {
   players: PlayerWithPricing[];
@@ -21,7 +22,7 @@ export default function TopMoversWidget({ players }: Props) {
     <div
       className="rounded-lg border px-4 py-3 flex items-center gap-3 flex-wrap"
       style={{
-        borderColor: 'var(--terminal-border)',
+        borderColor: 'var(--rule)',
         backgroundColor: 'rgba(26, 128, 67, 0.06)',
       }}
     >
@@ -34,7 +35,7 @@ export default function TopMoversWidget({ players }: Props) {
       </div>
 
       {/* Divider */}
-      <div className="w-px h-4 shrink-0" style={{ backgroundColor: 'var(--terminal-border)' }} />
+      <div className="w-px h-4 shrink-0" style={{ backgroundColor: 'var(--rule)' }} />
 
       {/* Mover list */}
       <div className="flex items-center gap-3 flex-wrap">
@@ -48,12 +49,7 @@ export default function TopMoversWidget({ players }: Props) {
               <span className="text-xs font-semibold" style={{ color: 'var(--text-t-primary)' }}>
                 {p.player?.name ?? 'Unknown'}
               </span>
-              <span
-                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
-                style={{ backgroundColor: 'var(--signal-buy-bg)', color: 'var(--buy)' }}
-              >
-                +{pct}%
-              </span>
+              <Badge variant="mark" tone="buy" size="sm">+{pct}%</Badge>
             </div>
           );
         })}

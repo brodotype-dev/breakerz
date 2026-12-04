@@ -1,7 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import type { Product, Sport } from '@/lib/types';
 import OddsUpload from './OddsUpload';
 import RefreshCatalogButton from './RefreshCatalogButton';
 import RefreshPricingButton from './RefreshPricingButton';
@@ -199,7 +198,7 @@ export default async function ProductDashboardPage({ params }: PageProps) {
     .from('products')
     .select('*, sport:sports(*)')
     .eq('id', id)
-    .single<Product & { sport: Sport }>();
+    .single();
 
   if (!product) notFound();
 
@@ -299,11 +298,6 @@ export default async function ProductDashboardPage({ params }: PageProps) {
   const lastFetched = lastFetchedRow?.fetched_at;
 
   const waxstatSnapshots = await getLatestWaxstatSnapshots(id);
-  const productAny = product as unknown as {
-    waxstat_hobby_url: string | null;
-    waxstat_bd_url: string | null;
-    waxstat_jumbo_url: string | null;
-  };
 
   const autoEligible = autoEligibleCount ?? 0;
   const ppTotalSafe = ppTotal ?? 0;
@@ -663,9 +657,9 @@ export default async function ProductDashboardPage({ params }: PageProps) {
           <WaxstatPanel
             productId={id}
             initialUrls={{
-              hobby: productAny.waxstat_hobby_url,
-              bd: productAny.waxstat_bd_url,
-              jumbo: productAny.waxstat_jumbo_url,
+              hobby: product.waxstat_hobby_url,
+              bd: product.waxstat_bd_url,
+              jumbo: product.waxstat_jumbo_url,
             }}
             initialSnapshots={waxstatSnapshots}
           />
@@ -686,7 +680,7 @@ export default async function ProductDashboardPage({ params }: PageProps) {
         {/* Product details */}
         <Section title="Product Details" accent="var(--gradient-blue)">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {[
+            {([
               { label: 'Manufacturer', value: product.manufacturer },
               { label: 'Year', value: String(product.year) },
               { label: 'Sport', value: product.sport?.name ?? '—' },
@@ -697,10 +691,10 @@ export default async function ProductDashboardPage({ params }: PageProps) {
               ...(product.jumbo_case_cost ? [{ label: 'Jumbo / Case (MSRP)', value: `$${product.jumbo_case_cost.toLocaleString()}` }] : []),
               ...(product.jumbo_am_case_cost ? [{ label: 'Jumbo AM / Case', value: `$${product.jumbo_am_case_cost.toLocaleString()}` }] : []),
               { label: 'Status', value: product.is_active ? 'Active' : 'Inactive', highlight: product.is_active ? 'var(--signal-buy)' : undefined },
-            ].map(field => (
+            ] as Array<{ label: string; value: string; highlight?: string }>).map(field => (
               <div key={field.label}>
                 <p className="terminal-label-muted mb-1">{field.label}</p>
-                <p className="text-sm font-medium font-mono" style={{ color: (field as any).highlight ?? 'var(--text-primary)' }}>
+                <p className="text-sm font-medium font-mono" style={{ color: field.highlight ?? 'var(--text-primary)' }}>
                   {field.value}
                 </p>
               </div>

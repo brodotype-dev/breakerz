@@ -145,8 +145,8 @@ export default function GlobalBreakIQBetsDebrief() {
           <button
             onClick={handleParse}
             disabled={!narrative.trim()}
-            className="px-5 py-2.5 rounded-lg text-white text-sm font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{ background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)', boxShadow: '0 0 20px rgba(141,134,184,0.3)' }}
+            className="t-button px-5 py-2.5 rounded-md text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--gradient-purple)' }}
           >
             Parse with Claude →
           </button>
@@ -173,7 +173,7 @@ export default function GlobalBreakIQBetsDebrief() {
       {status === 'reviewing' && rows.length > 0 && (
         <div className="space-y-3">
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Review Claude's interpretation. These scores will be applied across all products each player appears in.
+            Review Claude&apos;s interpretation. These scores will be applied across all products each player appears in.
           </p>
           <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'var(--terminal-border)' }}>
             <table className="w-full text-xs">
