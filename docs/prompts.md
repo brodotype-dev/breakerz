@@ -4,6 +4,14 @@ Every place BreakIQ sends text to Claude, what it is for, and where to read the 
 
 **This is an index, not a copy.** The prompts stay inline next to the code that builds them — most are template literals that interpolate a roster, a product list or a break config, so a pasted copy here would be wrong within a week. Follow the `file:line` to read the real thing.
 
+**To read a prompt as actually sent**, including the interpolated roster, use
+**View the prompt as sent** on `/admin/evals`. That renders through the builder
+production calls, so it cannot drift from what we send — which matters because
+the roster block is the part no file contains, and it is where the Wemby
+misattribution lived. Today only the `/insight` prompt has an extracted builder
+([lib/prompts/insight-prompt.ts](../lib/prompts/insight-prompt.ts)); the rest
+are still inline and the page says so instead of guessing.
+
 Model and effort both come from [`lib/models.ts`](../lib/models.ts): one `MODELS` key and one `EFFORT` key per task. Changing a model or a thinking budget is an edit there, never at a call site.
 
 Everything runs **Sonnet 5.5 at `low` effort** as of 2026-11-20. Low because this work is extraction and classification against tight output budgets, not reasoning. The two worth re-checking if quality dips are `verdict` and `configurator` — they produce prose, the rest fill in fields.
@@ -48,7 +56,15 @@ Reads a breaker's price sheet — usually screenshots — into one `asking_price
 
 ---
 
-## No evals
+## Evals
+
+One suite, over the `/insight` prompt — see
+[docs/prompt-evals.md](./prompt-evals.md) and `/admin/evals`. Each run records
+the model, the effort, a fingerprint of the prompt's wording and the deploy's
+git sha, so a pass rate is attributable to a prompt version.
+
+The eight other prompts are unmeasured. What follows is the original note, which
+still describes them:
 
 There is no automated eval suite. Every prompt change has been validated by running real captures through it and reading the output. That has been adequate at current volume and will not stay adequate — the failure mode it misses is the quiet one, where a prompt gets *slightly* worse at a rare case and nobody notices until a user does.
 
