@@ -103,11 +103,11 @@ export default function ActiveProductsBrowser({
           <div className="t-label mb-1.5">
             Browse all products
           </div>
-          <h2 className="t-page-title">
-            Active Products
+          <h2 className="t-section-title">
+            Deep Dives
           </h2>
           <p className="t-card-sub mt-1">
-            Every product we&rsquo;re pricing right now — pick one to value a spot in it.
+            Every product we&rsquo;re pricing right now — open one for the full breakdown.
           </p>
         </div>
         <div className="flex items-baseline gap-2 font-mono" style={{ fontSize: 12, color: 'var(--ink3)' }}>

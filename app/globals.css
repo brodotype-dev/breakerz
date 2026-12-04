@@ -501,6 +501,17 @@ html {
 }
 @media (min-width: 1024px) { .t-page-title { font-size: 27px; } }
 
+/* The rung between a page title and a card title, and the one the scale was
+   missing. Section headings were being improvised two different ways:
+   StepHeader hardcoded `text-xl font-bold`, and ActiveProductsBrowser reached
+   for .t-page-title — which tied a section with the H1 above it, so the page
+   title stopped reading as the page title. 20px sits a clear step under
+   t-page-title's 27px and a clear step over t-card-title's 16px. */
+.t-section-title {
+  font-size: 20px; font-weight: 600; line-height: 1.25;
+  letter-spacing: -0.015em; color: var(--ink);
+}
+
 .t-subhead { font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--ink2); }
 .t-body    { font-size: 14px; font-weight: 400; line-height: 1.55; }
 

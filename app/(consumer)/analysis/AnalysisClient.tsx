@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
-import { TrendingUp, Sparkles, Zap, ArrowLeft, Search } from 'lucide-react';
+import { TrendingUp, Sparkles, ArrowLeft, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import { formatCurrency } from '@/lib/engine';
@@ -218,36 +218,31 @@ export default function AnalysisClient() {
             <ArrowLeft className="w-4 h-4" />
             Back to Home
           </Link>
-          <div className="flex items-center justify-center gap-4 mb-4">
-            <div className="w-14 h-14 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}>
+          {/* Left-aligned, and titled what the nav calls this route.
+              "BreakIQ Insights" names the thing you BUY -- "3 BreakIQ Insights
+              analyses", "10 / mo", "Unlimited" -- so it still earns its place
+              in pricing, on /waitlist and on the player page. It was never a
+              page name, and using it as one put the H1 in disagreement with
+              the nav item pointing at it, which is what made this header read
+              as its own detached object rather than the top of Research.
+
+              Also gone: the pulsing sparkle beside the title and the three
+              rounded pill chips below it. The handoff's Avoid list names pill
+              chips for status directly, and the de-boxing pass already removed
+              the same two patterns from the product cards -- these survived
+              only because they live on a different route. */}
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 shrink-0 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--sel)', border: '1px solid var(--rule-strong)' }}>
               <TrendingUp className="w-7 h-7" style={{ color: 'var(--accent-key)' }} />
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                {/* Was gradient-clipped text, ink fading into the accent. A
-                    gradient fill on the product's own name, and the one place
-                    in the app where a heading was not a flat colour. */}
-                <h1 className="t-page-title">
-                  BreakIQ Insights
-                </h1>
-                <Sparkles className="w-6 h-6 animate-pulse" style={{ color: 'var(--badge-icon)' }} />
-              </div>
-              <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Research any break before you buy in — we read the comps, you make the call.
+              <h1 className="t-page-title">
+                Research
+              </h1>
+              <p className="t-subhead mt-1" style={{ maxWidth: '62ch' }}>
+                Value a spot before you buy it, then browse everything we&rsquo;re pricing.
               </p>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
-            {[
-              { icon: <Zap className="w-4 h-4" style={{ color: 'var(--signal-buy)' }} />, label: 'Mixed Format' },
-              { icon: <TrendingUp className="w-4 h-4" style={{ color: 'var(--accent-key)' }} />, label: 'Multi-Team' },
-              { icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--badge-icon)' }} />, label: 'Player Slots' },
-            ].map(pill => (
-              <div key={pill.label} className="flex items-center gap-2 px-3 py-1.5 rounded-full border backdrop-blur-sm" style={{ backgroundColor: 'var(--panel)', borderColor: 'var(--rule)' }}>
-                {pill.icon}
-                <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{pill.label}</span>
-              </div>
-            ))}
           </div>
         </div>
       </div>

@@ -75,6 +75,8 @@ type ColumnDef = {
   align: 'left' | 'center' | 'right';
   hide?: string;
   tip?: string;
+  /** Right-anchor the tip bubble so a right-hand column doesn't clip. */
+  tipAlign?: 'left' | 'right';
 };
 
 // Explicit map, not `text-${col.align}`: Tailwind scans source for literal
@@ -90,12 +92,12 @@ const BASE_COLUMNS: ColumnDef[] = [
   { key: 'rank',     label: '#',         align: 'left',  hide: HIDE_BELOW_SM },
   { key: 'player',   label: 'Player',    align: 'left'  },
   { key: 'team',     label: 'Team',      align: 'left',  hide: HIDE_BELOW_MD },
-  { key: 'sets',     label: 'Sets',      align: 'center',hide: HIDE_BELOW_MD },
-  { key: 'evLow',    label: 'EV Low',    align: 'right', hide: HIDE_BELOW_MD, tip: 'Estimated value at Raw / Ungraded — what the card sells for ungraded.' },
-  { key: 'evMid',    label: 'EV Mid',    align: 'right', hide: HIDE_BELOW_SM, tip: 'Estimated value at PSA 9 — the most-traded grade for modern cards.' },
-  { key: 'evHigh',   label: 'EV High',   align: 'right', hide: HIDE_BELOW_MD, tip: 'Estimated value at PSA 10 — the upside case if the card grades clean.' },
-  { key: 'slotCost', label: 'Slot Cost', align: 'right' },
-  { key: 'maxPay',   label: 'Max Pay',   align: 'right', hide: HIDE_BELOW_SM, tip: "Highest price we'd call a fair buy — slot cost × 1.5." },
+  { key: 'sets',     label: 'Sets',      align: 'center',hide: HIDE_BELOW_MD, tip: 'Different cards this player appears on.' },
+  { key: 'evLow',    label: 'EV Low',    align: 'right', hide: HIDE_BELOW_MD, tip: 'Estimated value raw / ungraded.' },
+  { key: 'evMid',    label: 'EV Mid',    align: 'right', hide: HIDE_BELOW_SM, tip: 'Estimated value at PSA 9, the most-traded grade.' },
+  { key: 'evHigh',   label: 'EV High',   align: 'right', hide: HIDE_BELOW_MD, tip: 'Estimated value at PSA 10, the clean-grade upside.' },
+  { key: 'slotCost', label: 'Slot Cost', align: 'right', tip: "This player's share of the break cost." },
+  { key: 'maxPay',   label: 'Max Pay',   align: 'right', hide: HIDE_BELOW_SM, tip: "Our fair-buy ceiling: 1.5× slot cost.", tipAlign: 'right' },
   { key: 'feedback', label: '',          align: 'right' },
 ];
 
@@ -103,8 +105,7 @@ const PYP_COLUMN: ColumnDef = {
   key: 'pyp',
   label: 'PYP',
   align: 'right',
-  tip:
-    "Pick-Your-Player slot price. Fair-value: expected $ of this player's autograph pulls across your configured break, marked up for the live-product window. The chip shows P(zero hits) — anything ≳25% is a real lottery, anything ≲5% is near-certainty.",
+  tip: 'Pick-Your-Player slot price. The chip is the chance of zero hits.',
 };
 
 /** Insert the PYP column right after Slot Cost when active. */
@@ -166,7 +167,7 @@ export default function PlayerTable({
                   className={`${CELL} t-label whitespace-nowrap ${ALIGN[col.align]} ${col.hide ?? ''}`}
                 >
                   {col.label}
-                  {col.tip && <InfoTip text={col.tip} placement="bottom" />}
+                  {col.tip && <InfoTip text={col.tip} placement="bottom" align={col.tipAlign} />}
                 </th>
               ))}
             </tr>
