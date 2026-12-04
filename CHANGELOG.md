@@ -5,7 +5,65 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — CardHedger started capping counts at 10,000, and we believed it
+## 2026-12-03 (latest) — College logos on basketball team slots
+
+Every basketball product carries college teams — a 2025-26 Topps Chrome
+Basketball roster has Duke and Kentucky slots next to Lakers and Celtics
+slots — and the colleges rendered as plain text while the pro teams got
+logos. 53 of the 86 live basketball labels were colleges.
+
+### Why it wasn't just another map entry
+
+[lib/team-logos.ts](lib/team-logos.ts) built every URL from one template:
+ESPN keys pro logos by lowercase abbreviation (`/teamlogos/nba/500/lal.png`).
+College logos are keyed by a **numeric ESPN team id** (`/teamlogos/ncaa/500/150.png`
+= Duke), so the map value can't be a string abbreviation. `NCAA_ID` therefore
+holds numbers, and the URL is now built per source rather than from one
+template. Basketball resolves NBA first, then NCAA; baseball and football are
+unchanged (all 40 live football labels are NFL).
+
+Every id was read from ESPN's own team API — their `location` /
+`shortDisplayName` matched our label exactly — and **every URL was fetched
+before being committed: 83/83 returned 200 image/png**, 53 of them college.
+
+The labels that look ambiguous to us are not ambiguous to ESPN, which uses the
+same shorthand breakers do: `Miami` is the Hurricanes (Miami of Ohio is its own
+entry, "Miami (OH)"), `Washington` the Huskies, `Indiana` the Hoosiers,
+`California` the Golden Bears. Verbose and punctuated variants
+(`The University of Oklahoma`, `St. John's` / `St John's`) are separate keys,
+following the existing `st. louis cardinals` / `st louis cardinals` pattern,
+so the lookup stays one map read. **Nothing was left unmapped** — all 86 live
+basketball labels resolve, including `Maine` and the bundled
+`Golden State Warriors/Phoenix Suns` slots.
+
+### The slots table had no logos at all
+
+Not just colleges: [TeamSlotsTable](components/breakiq/TeamSlotsTable.tsx)
+never called the resolver, so no league's logo had ever rendered in a team row.
+It now takes `sport` and renders the logo before the label, which is new for
+pro teams too. Surfaces that don't pass `sport` render exactly as before.
+
+The disc markup, the 80% logo inset and the hide-on-error fallback moved out of
+TeamChip into [TeamLogoStack](components/breakiq/ds/TeamLogoStack.tsx), so the
+two callers share one definition instead of the row re-deriving the chip's.
+That error state is the reason the component exists: a 404 can only be known
+after the request fails, so "fall back to text" can't be decided in the
+caller's render.
+
+Rows use a 16px disc against the picker's 20px. Row height is unchanged either
+way (45px, measured) — at 20px the disc simply out-weighs the 14px label.
+
+Verified in a browser: 170 ESPN images on one page, 0 broken, discs measuring
+20/16px with 16/13px logos inside. Local dev could not reach prod Supabase
+(the machine's `.env.local` carries staging keys and that project is
+unreachable), so the check ran against the real components with the real prod
+labels as fixtures rather than against `/break/[slug]`.
+
+No schema change, no engine change, no new dependency.
+
+---
+
+## 2026-12-03 — CardHedger started capping counts at 10,000, and we believed it
 
 Brody noticed the Refresh CH Catalog button always reporting the same numbers
 — "10,000 cards, 100 pages, 10,000 of 10,000 matched" — on 2026 Panini

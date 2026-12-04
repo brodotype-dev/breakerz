@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, TrendingDown, TrendingUp } from 'lucide-reac
 import { formatCurrency, formatPct, computeEffectiveScore, maxPayFor } from '@/lib/engine';
 import { IconPlayerBadge, BullishBadge, BearishBadge, HighVolatilityBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
-import { InfoTip, ProspectRankChip, ProspectRankKey } from '@/components/breakiq/ds';
+import { InfoTip, ProspectRankChip, ProspectRankKey, TeamLogoStack } from '@/components/breakiq/ds';
 import { compositionSimilarity, recencyWeight, renderComposition } from '@/lib/observation-ranking';
 import { compressionMarkups } from '@/lib/market-markup';
 import type { AskingPriceObsRow, BreakFormat, SlotComposition, TeamSlot } from '@/lib/types';
@@ -17,6 +17,10 @@ interface Props {
   viewFormat: BreakFormat;
   riskFlagMap?: Map<string, RiskFlagEntry[]>;
   productId?: string | null;
+  // Sport name (`product.sport.name`), only used to pick which logo map a team
+  // label is looked up in. Omitted on surfaces that don't know the sport; the
+  // row then renders the label alone, as it did before logos.
+  sport?: string;
   // Plan B: lifecycle-aware market markup. Model value × markup = the
   // market price a breaker should be charging. 1 = no markup.
   marketMarkup?: number;
@@ -138,6 +142,7 @@ export default function TeamSlotsTable({
   viewFormat,
   riskFlagMap = new Map(),
   productId = null,
+  sport,
   marketMarkup = 1,
   compressionGamma,
   askObservations,
@@ -252,6 +257,11 @@ export default function TeamSlotsTable({
                       ? <ChevronDown className="w-3.5 h-3.5 shrink-0 text-ink3" />
                       : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-ink3" />
                     }
+                    {/* 16px, not the picker's 20px. Row height is unchanged
+                        either way (45px, measured) — this is about weight:
+                        a 20px disc out-sizes the 14px team label and the
+                        figures beside it, and the row reads as a logo list. */}
+                    <TeamLogoStack team={row.team} sport={sport} size={16} />
                     <span className="t-row-title truncate">{row.team}</span>
                     <div className="flex items-center gap-0.5 shrink-0">
                       {hasIcon    && <IconPlayerBadge />}
