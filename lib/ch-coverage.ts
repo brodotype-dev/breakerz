@@ -12,7 +12,7 @@
 // have data for" — independent of catalog rows for cards we don't track.
 
 import { supabaseAdmin } from '@/lib/supabase';
-import { getCardsBySet } from '@/lib/cardhedger';
+import { getSetCardCount } from '@/lib/cardhedger';
 
 export type CHCoverageRow = {
   productId: string;
@@ -162,9 +162,10 @@ export type CHProbeResult = {
   productId: string;
   productName: string;
   chSetName: string | null;
-  chCount: number;         // CH's view (response.count)
+  chCount: number;         // CH's TRUE total (uncapped, see getSetCardCount)
+  chCountCapped: boolean;  // true = even the uncapped mode hit a ceiling; chCount is a floor
   ourCount: number;        // ch_set_cache rows for this set name
-  cardsDelta: number;      // chCount - ourCount (positive = CH grew)
+  cardsDelta: number;      // chCount - ourCount (positive = our catalog is short)
   probedAt: string;        // ISO timestamp
 };
 
@@ -180,10 +181,17 @@ export async function probeCHForProduct(productId: string): Promise<CHProbeResul
     throw new Error('Product has no ch_set_name — set one via Find on CH before probing.');
   }
 
-  // CH's count is the authoritative ground truth. page_size=1 keeps the
-  // response payload tiny (we only care about the `count` field).
-  const chResponse = await getCardsBySet(product.ch_set_name, 1, 1, { timeoutMs: 15_000 });
-  const chCount = (chResponse as { count?: number }).count ?? 0;
+  // CH's count is ground truth only when it isn't capped.
+  //
+  // This used to call getCardsBySet (pure-filter mode), which CH caps at
+  // 10,000. Since the catalog pull was capped at the same 10,000, the probe
+  // compared 10,000 to 10,000 and reported cardsDelta 0 -- "match" -- on
+  // exactly the products missing 34-80% of their cards. getSetCardCount sends
+  // a search term, which lifts the cap and agrees with filter mode below it.
+  const { count: chCount, capped: chCountCapped } = await getSetCardCount(
+    product.ch_set_name,
+    { timeoutMs: 15_000 },
+  );
 
   // Our mirror — count rows in ch_set_cache matching this set name.
   const { count: ourCount, error: cacheErr } = await supabaseAdmin
@@ -197,6 +205,7 @@ export async function probeCHForProduct(productId: string): Promise<CHProbeResul
     productName: product.name,
     chSetName: product.ch_set_name,
     chCount,
+    chCountCapped,
     ourCount: ourCount ?? 0,
     cardsDelta: chCount - (ourCount ?? 0),
     probedAt: new Date().toISOString(),

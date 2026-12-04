@@ -116,6 +116,13 @@ async function runConcurrent<T>(tasks: (() => Promise<T>)[], limit: number): Pro
 // Real single sets max out around 250–400 pages (Topps Chrome Basketball is
 // ~280). Anything between this threshold and the corpus size is a bug we want
 // to refuse, not silently truncate.
+//
+// NOTE (2026-12-03): while CH is capping `count` at 10,000 in pure-filter mode,
+// `pages` can never exceed 100 at PAGE_SIZE 100, so this guard is unreachable
+// from the fetch below -- a corpus fall-through and a legitimately huge set
+// both report 100 pages. The capped-response guard in refreshSetCatalog is
+// what actually protects us today. Keep this one: it comes back to life the
+// moment the pull sends a `search` term and `pages` means something again.
 const CORPUS_FALLTHROUGH_THRESHOLD = 1000;
 
 export async function refreshSetCatalog(
@@ -136,6 +143,36 @@ export async function refreshSetCatalog(
     // First page tells us how many pages we need.
     const firstPage = await getCardsBySet(setName, 1, PAGE_SIZE, { timeoutMs: PAGE_TIMEOUT_MS });
     const reportedPages = firstPage.pages ?? 1;
+
+    // REFUSE a capped response, before anything is deleted.
+    //
+    // CH caps `count` at 10,000 in pure-filter mode and derives `pages` from
+    // the capped value, so this function used to cache exactly the first
+    // 10,000 cards (ordered by 30-day sales) and report that as the whole set.
+    // Measured 2026-12-03: six sets sat at exactly 10,000 rows, 2026 Topps
+    // Chrome Football among them at 10,000 of 51,132 -- 80% absent, with the
+    // admin panel reporting a clean "10,000 cards / 100 pages / 10,000 of
+    // 10,000 matched" because every number downstream inherited the same cap.
+    //
+    // Throwing HERE matters, not merely that we throw: the write below is a
+    // delete-then-insert replace, so continuing would swap a complete
+    // pre-cap catalog (2025 Panini Prizm Football still holds 33,259 rows)
+    // for a 10,000-row stub. A refusal leaves the existing catalog standing,
+    // which is strictly better than a truncated fresh one.
+    //
+    // Truncation is also NOT a safe degradation for matching: the local tier
+    // ladder can only bind a variant to a card the catalog contains, so a
+    // re-match against a capped catalog sends the missing share to
+    // `no-match` and from there to the $8/$15 default pricing rung.
+    if (firstPage.countCapped) {
+      throw new Error(
+        `CardHedger capped its card count for "${setName}" at ${firstPage.count} ` +
+          `(count_capped=true), so a full catalog cannot be paged in filter mode ` +
+          `and this refresh would replace the existing catalog with a truncated ` +
+          `one. Refusing. The set-plus-search pull lifts the cap — see ` +
+          `getSetCardCount() in lib/cardhedger.ts.`,
+      );
+    }
 
     // Refuse a corpus fall-through up front, before fetching anything else.
     if (reportedPages > CORPUS_FALLTHROUGH_THRESHOLD) {
