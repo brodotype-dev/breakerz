@@ -5,7 +5,122 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — See the prompt, and know which prompt a run measured
+## 2026-12-03 (latest) — Fix: hide the Jumbo view, which could never price
+
+The Jumbo view priced every slot at $0 on every product, and always had. Found
+while checking a smaller claim about `2026 Bowman Baseball` — it is not a
+per-product data gap, it is structural.
+
+### Root cause
+
+`jumboWeightFor` in [lib/engine.ts](lib/engine.ts) gates the pool on
+`p.jumbo_sets`:
+
+```ts
+(p.jumbo_sets ?? 0) > 0 ? p.hobbyEVPerBox * (1 + effectiveScore(p)) : 0
+```
+
+**`player_products` has no `jumbo_sets` column.**
+
+```
+select jumbo_sets from player_products limit 1;
+ERROR:  42703: column "jumbo_sets" does not exist
+```
+
+So `p.jumbo_sets` is always `undefined`, `?? 0` makes it 0, the gate is always
+false, every jumbo weight is 0, `totalJumboWeight` is 0, and every jumbo slot
+is $0. There is no input that makes it price.
+
+It compiled because `PlayerWithPricing` declares `jumbo_sets?: number`
+**optionally**, and separately from `PlayerProduct` — where `hobby_sets` and
+`bd_only_sets`, both real columns, are declared required. That `?` is the whole
+reason seven months passed: required, the fact that nothing assigns it would
+have been a type error.
+
+Hobby gates on `player_products.hobby_sets`, a real column defaulting to 1. BD
+does not gate at all — `totalBdWeight` sums `evMid`. Jumbo was the only pool
+whose gate pointed at nothing.
+
+Live since the jumbo pool shipped with Break Analysis v2 (2026-04-29). That
+change added `player_product_variants.jumbo_sets` / `jumbo_odds` — the VARIANT
+columns, which is what this CHANGELOG recorded — while the engine gate was
+written against a player_products column nobody added.
+
+### Why this is a flag and not a fix
+
+Adding the column would not help. Nothing populates a jumbo set count anywhere:
+all **122,538 variant rows across all 11 active products** have
+`jumbo_sets = 0` and `jumbo_odds = null` (measured 2026-12-03);
+`hydrateVariantsFromCatalog` ([lib/variants-from-catalog.ts](lib/variants-from-catalog.ts))
+hardcodes `hobby_sets: 1, bd_only_sets: 0` and never writes jumbo; no checklist
+parser emits a jumbo count. Aggregating the variant column upward would move
+the zero, not remove it.
+
+The tempting shortcut — weight jumbo like BD, by `evMid` with no set gate —
+would price immediately with no new data while asserting that jumbo pulls like
+BD. It does not; the pack odds differ. That is inventing a pricing basis, which
+is the thing [docs/data-semantics.md](docs/data-semantics.md) exists to prevent.
+
+### What changed
+
+New `JUMBO_PRICING_AVAILABLE = false` + `isFormatPriceable(fmt)` in
+[lib/engine.ts](lib/engine.ts), sited next to the broken gate so the
+explanation lives at the cause. The two consumer **pricing** surfaces filter
+through it:
+
+- [BreakPageClient](app/(consumer)/break/%5Bslug%5D/BreakPageClient.tsx) — the
+  View Format control and the format-mix counters
+- [AnalysisClient](app/(consumer)/analysis/AnalysisClient.tsx) — `availableFormats`
+  and the counter grid
+
+A constant rather than deleting the jumbo entries, so jumbo stays wired
+end-to-end and one flip restores it when the data lands.
+
+**Deliberately NOT applied to My Breaks.** That surface records a purchase
+rather than pricing one: someone who really bought a jumbo break has to be able
+to log it, and its CSV import parses a jumbo column. Verified still offering
+Hobby / Jumbo / BD after this change.
+
+The "Format mix" tooltip on the two pricing surfaces also dropped its
+`(Hobby / Jumbo / Breaker's Delight)` list, which had become a lie — it named a
+format the UI no longer offers. My Breaks keeps the original wording, where it
+is still true.
+
+### Verified
+
+In the browser on both products that showed the tab —
+`2026 Bowman Baseball` and `2026 Topps Chrome Baseball` — all 30 team rows read
+`$0` across Model Value, Market Price, /Case and Max Pay **before**; after, the
+Jumbo tab and counter are gone, zero occurrences of "Jumbo" remain on the break
+page, and Break cost resolves from the remaining formats only. `/analysis` with
+`2026 Bowman Baseball` selected now offers Hobby and Breaker's Delight only,
+despite that product carrying a jumbo AM price. `tsc` exits 0; lint 18 warnings
+/ 0 errors, unchanged.
+
+### Left alone, on purpose
+
+- **The vanishing jumbo dollars.** `jumboBreakCost` entered the break total
+  while allocating to zero slots, so configuring jumbo cases raised the Break
+  cost figure and no slot absorbed it. Hiding the counter makes it unreachable
+  from these surfaces; the engine arithmetic is untouched. Whether this also
+  reached the `/analysis` bundle verdict is **not** established and needs its
+  own look.
+- **The two gates disagree.** The View Format control tests MSRP only while the
+  format-mix counters test MSRP-or-AM, which is why
+  `2025 Topps Cosmic Chrome Football` had a jumbo counter (AM $958.28) and no
+  jumbo view. `isFormatPriceable` makes that moot for jumbo; the wider mismatch
+  is noted in a comment and still there for BD.
+- **Deep Dives cards still print "Jumbo $4,820".** That is a true statement
+  about what the product's jumbo case costs, not an offer to price a jumbo
+  slot. Suppressing it would understate what the product costs to buy. Flagged
+  for a product call rather than changed.
+- **`bd_only_sets` is 0 on all 122,538 variant rows too**, harmless today only
+  because BD weighting ignores it.
+
+---
+
+
+## 2026-12-03 — See the prompt, and know which prompt a run measured
 
 Brody, on the first look at `/admin/evals`: *"I can't see the actual prompt from
 there — or edit it / create a version to test."* Right on all three. Two were
@@ -70,6 +185,8 @@ same cases without a deploy.
 
 Migration `20261203120000_eval_run_attribution.sql` (applied).
 Docs: [docs/prompt-evals.md](docs/prompt-evals.md), [docs/prompts.md](docs/prompts.md).
+
+
 ## 2026-12-03 — College logos on basketball team slots
 
 Every basketball product carries college teams — a 2025-26 Topps Chrome
@@ -194,6 +311,8 @@ sets keep the catalog they have and the refresh fails loudly.
 Probe: `npm run verify:ch-count-cap` (hits live CH, manual only) — it tests
 CH's behaviour, so it is the thing that tells you if the cap moves again.
 Docs: [docs/catalog-preload-architecture.md](docs/catalog-preload-architecture.md).
+
+
 ## 2026-12-03 — Fix: Max Pay was a whole-mix ceiling on a single-format table
 
 `Max Pay` on both slot tables rendered `row.maxPay`, which the engine computes
