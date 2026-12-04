@@ -63,6 +63,65 @@ No schema change, no engine change, no new dependency.
 
 ---
 
+## 2026-12-03 — Fix: Max Pay was a whole-mix ceiling on a single-format table
+
+`Max Pay` on both slot tables rendered `row.maxPay`, which the engine computes
+as `(hobbySlotCost + bdSlotCost + jumboSlotCost) x 1.5`. The two columns beside
+it — Model Value and Market Price — show only the format in the View Format
+tab. So the moment a break mixes formats, the ceiling was struck against a
+bigger number than the value it is a ceiling on, while the tooltip said
+"1.5x model value".
+
+Measured on `2026 Bowman Baseball`, 10 hobby + 5 BD, Hobby view, before the fix:
+
+| Team | Model Value | Market Price | Max Pay | vs model |
+|---|---|---|---|---|
+| Arizona Diamondbacks | $670 | $1,322 | $1,615 | **2.41x** |
+| Athletics | $1,541 | $2,005 | $3,655 | **2.37x** |
+| Atlanta Braves | $1,310 | $1,849 | $3,212 | **2.45x** |
+| Baltimore Orioles | $1,016 | $1,628 | $2,491 | **2.45x** |
+
+It also sat ABOVE Market Price — the number you would actually pay — so the
+one column whose job is to stop you overpaying was the column arguing you
+could pay more. Switching the View Format tab moved Model Value and left Max
+Pay where it was, and in the Jumbo view (this product has `jumbo_case_cost`
+set but no variant with `jumbo_sets > 0`, so every jumbo slot is $0) it
+printed a four-figure ceiling beside a $0 value.
+
+**This was reachable in production, not latent.** 5 of 11 active products
+carry two or more format case costs — `2026 Bowman Baseball` and
+`2026 Topps Chrome Baseball` have all three. The break page defaults to
+10 hobby / 0 BD / 0 jumbo, which is why it never showed on load: one click of
+a second counter was enough.
+
+Both tables now strike the multiplier against the format on screen —
+`maxPayFor(modelSlotCost)` in [TeamSlotsTable](components/breakiq/TeamSlotsTable.tsx),
+`maxPayFor(pickSlot(row, viewFormat))` in [PlayerTable](components/breakiq/PlayerTable.tsx).
+Each already had the per-format slot in hand for the columns to its left; Max
+Pay was the one cell not using it.
+
+`row.maxPay` is left as-is and is still whole-mix, because that IS the right
+ceiling for a bundle ask, where one price buys the whole mix. The engine sites
+now say so in a comment, which is the thing that was missing — nothing marked
+`maxPay` as mix-wide, so a single-format table reading it looked correct.
+
+The `1.5` itself was a bare literal at two engine sites. It is now
+`MAX_PAY_MULTIPLIER` with a `maxPayFor()` helper in
+[lib/engine.ts](lib/engine.ts), so the tables cannot drift from the engine's
+number again.
+
+PlayerTable's tooltip moved from "1.5x slot cost" to "1.5x **model** slot
+cost": that column leads with the market price and carries the model as a
+sub-line, and it is the model one the ceiling multiplies.
+
+**Verified** on `2026 Bowman Baseball` at 10 hobby + 5 BD + 2 jumbo, all 30
+team rows and all 250 player rows, in the Hobby, BD and Jumbo views: every
+ratio is 1.5x within the bound of two independently-rounded whole-dollar
+figures (1.491-1.505 above $100, widening to 1.45-1.556 under $30 purely from
+that rounding). Hobby-only configs — every default render — are unchanged.
+
+---
+
 ## 2026-12-03 — Research: name the page, explain the numbers
 
 Two complaints, one cause: the page said one thing while the nav said another,
