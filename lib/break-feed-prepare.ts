@@ -15,7 +15,7 @@
 // findCanonicalSet already solves it — it was just never wired to this.
 
 import { findCanonicalSet } from './cardhedger-catalog';
-import { getCardsBySet } from './cardhedger';
+import { getSetCardCount } from './cardhedger';
 import { PRODUCT_LINES } from './product-lines';
 
 /**
@@ -186,7 +186,11 @@ export async function probeGap(phrase: string, sportSlug: string | null): Promis
 
   const chSetName = chCandidates[0]?.set_name ?? null;
 
-  // page_size=1 — we only want the `count` field, not the cards.
+  // getSetCardCount, not getCardsBySet: CH caps a pure-filter count at 10,000,
+  // which would render "10,000 cards" for every gap whose set is bigger than
+  // that and make a 51,132-card set look like a 10,000-card one. It does not
+  // change the usable/unusable verdict below (chIsUsable only asks for > 1),
+  // but the number on screen has to be the real one.
   //
   // 30s with one retry, not 15s single-shot. Measured 2026-12-02: the count
   // for "2026 Topps Gilded Collection Baseball" took 8.4s cold and 2.2s warm,
@@ -197,8 +201,8 @@ export async function probeGap(phrase: string, sportSlug: string | null): Promis
   if (chSetName) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const res = await getCardsBySet(chSetName, 1, 1, { timeoutMs: 30_000 });
-        chCardCount = (res as { count?: number }).count ?? 0;
+        const res = await getSetCardCount(chSetName, { timeoutMs: 30_000 });
+        chCardCount = res.count;
         error = null;
         break;
       } catch (err) {

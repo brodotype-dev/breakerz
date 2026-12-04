@@ -18,6 +18,7 @@
     "verify:player-gate": "tsx scripts/verify-player-gate.ts",
     "verify:print-run": "tsx scripts/verify-print-run.ts",
     "verify:topps-launch-parse": "tsx scripts/verify-topps-launch-parse.ts",
+    "verify:ch-count-cap": "tsx scripts/verify-ch-count-cap.ts",
     "verify:insight-prompt": "tsx scripts/verify-insight-prompt.ts"
   },
   "dependencies": {
