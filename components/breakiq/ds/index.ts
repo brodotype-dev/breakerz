@@ -10,3 +10,4 @@ export { RemovableToken } from './RemovableToken';
 export { PickerOption } from './PickerOption';
 export { Spinner } from './Spinner';
 export { SignalMark, SIGNAL_TONE } from './SignalMark';
+export { TeamLogoStack } from './TeamLogoStack';
