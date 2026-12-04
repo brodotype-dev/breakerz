@@ -11,13 +11,22 @@ export interface InfoTipProps {
   text: string;
   /** Optional position override. Default 'bottom'. */
   placement?: 'top' | 'bottom';
+  /**
+   * Which edge the bubble hangs from. Default 'left' (bubble runs rightward).
+   * Use 'right' on the last column of a table: the bubble is a fixed 14rem
+   * wide, so a left-anchored tip on a right-hand column runs off the viewport
+   * and silently clips. Measured on the team slots table at 1440px, where the
+   * Max Pay tip ended 75px past the right edge.
+   */
+  align?: 'left' | 'right';
 }
 
-export function InfoTip({ text, placement = 'bottom' }: InfoTipProps) {
+export function InfoTip({ text, placement = 'bottom', align = 'left' }: InfoTipProps) {
+  const edgeClass = align === 'right' ? 'right-0' : 'left-0';
   const positionClass =
     placement === 'top'
-      ? 'bottom-full left-0 mb-1'
-      : 'top-full left-0 mt-1';
+      ? `bottom-full ${edgeClass} mb-1`
+      : `top-full ${edgeClass} mt-1`;
 
   return (
     <span className="relative group inline-flex items-center align-middle ml-1">

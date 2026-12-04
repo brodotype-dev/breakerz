@@ -5,7 +5,84 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Fix: "Ask vs value" showed its own opposite
+## 2026-12-03 (latest) — Research: name the page, explain the numbers
+
+Two complaints, one cause: the page said one thing while the nav said another,
+and the tables asked you to trust figures they never defined.
+
+### The page is called Research
+
+The H1 read **BreakIQ Insights**; [ConsumerNav](app/(consumer)/ConsumerNav.tsx)
+labels the same route **Research**. That mismatch is most of why the header
+read as a detached object rather than the top of a page.
+
+`BreakIQ Insights` is not a page name anywhere else in the app — it names the
+thing you BUY: "3 BreakIQ Insights analyses", "10 / mo", "Unlimited". So the
+rename costs nothing; it keeps that job on `/subscribe`, `/waitlist` and the
+player page, and stops doing one it was never suited for.
+
+The header is now left-aligned to the same edge as the sections below it, and
+lost two things the de-boxing pass had already removed from product cards and
+missed here only because they live on another route: the `animate-pulse`
+sparkle beside the title, and three rounded pill chips ("Mixed Format",
+"Multi-Team", "Player Slots") — "rounded pill chips for status" is on the
+handoff's Avoid list.
+
+The product grid below is now **Deep Dives** (Brody, 2026-12-03). "Active
+Products" described our catalog state; these cards open a full per-product
+breakdown, which is what the reader is choosing between. Sub-copy follows:
+"open one for the full breakdown" rather than "value a spot in it", since
+valuing a spot is the tool directly above it.
+
+### `.t-section-title`, the rung the scale was missing
+
+Retitling exposed a real gap. Section headings were improvised two ways:
+`StepHeader` hardcoded `text-xl font-bold`, and `ActiveProductsBrowser` reached
+for `.t-page-title` — which **tied a section with the H1 above it**. Measured
+at 1440px: H1 "Research" 27px, H2 "Active Products" 27px and further left, so
+the section outranked the page in both size and position.
+
+New `.t-section-title` (20px/600) sits a clear step under `t-page-title`'s 27px
+and over `t-card-title`'s 16px, adopted in both places. Hierarchy now reads
+27 → 20 → 20 → 20.
+
+### Every derived number says what it is, in as few words as it takes
+
+[TeamSlotsTable](components/breakiq/TeamSlotsTable.tsx) explained **0 of 9**
+columns. It now explains 7 (`#` and `Team` need no gloss), through the same
+`col.tip` + `InfoTip` pattern PlayerTable already used rather than a second
+mechanism. PlayerTable's two gaps — `Sets` and `Slot Cost` — are filled.
+
+**All 14 tips are 5–12 words, median 6.** A tooltip is a gloss, not
+documentation: if one needs a paragraph, the column is the thing to fix. The
+pre-existing EV and Max Pay tips were cut down with the new ones so the set
+reads as one voice, and the duplicate EV Mid tip on `/chase` was kept in step.
+
+Copy comes from the code that produces each number, not the column name — which
+is why `Model Value` and `Market Price` read as a pair. Only two tips get a
+second sentence. `7d` earns its: `team_ev_trend` inner-joins today's
+`pricing_cache` against the newest snapshot on or before the cutoff, so **a
+player who wasn't priced a week ago is excluded from both sides rather than
+counted as growth**. Without "Counts only players priced on both dates" the
+number looks inflated. Its stale native `title` on the value cell is gone.
+
+Semantics verified against prod rather than inferred: `Sets` is the count of
+distinct card numbers a player appears on (Thomas Sorber — 9 sets, 9 card
+numbers, 168 variant rows across them), not the parallel count.
+
+### InfoTip can anchor right
+
+Found while checking the new tips: the bubble is a fixed 14rem and only ever
+hung from `left-0`, so on the rightmost column it ran **75px past the viewport**
+at 1440px and silently clipped. New `align` prop; `Max Pay` uses it in both
+tables — which also fixes PlayerTable's Max Pay tip, clipped since it shipped.
+
+Checked at 1440px (nothing clipped, all 14) and at 375px, where tips open on
+tap via `group-focus-within` and stay on screen.
+
+---
+
+## 2026-12-03 — Fix: "Ask vs value" showed its own opposite
 
 Found by pointing local dev at prod and running one real analysis — the first
 time this branch's surfaces had been seen with actual numbers in them.

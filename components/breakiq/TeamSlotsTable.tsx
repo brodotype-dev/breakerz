@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, TrendingDown, TrendingUp } from 'lucide-reac
 import { formatCurrency, formatPct, computeEffectiveScore } from '@/lib/engine';
 import { IconPlayerBadge, BullishBadge, BearishBadge, HighVolatilityBadge, RiskFlagBadge } from '@/components/breakiq/SocialBadges';
 import PricingFeedback from '@/components/breakiq/PricingFeedback';
-import { ProspectRankChip, ProspectRankKey } from '@/components/breakiq/ds';
+import { InfoTip, ProspectRankChip, ProspectRankKey } from '@/components/breakiq/ds';
 import { compositionSimilarity, recencyWeight, renderComposition } from '@/lib/observation-ranking';
 import { compressionMarkups } from '@/lib/market-markup';
 import type { AskingPriceObsRow, BreakFormat, SlotComposition, TeamSlot } from '@/lib/types';
@@ -38,6 +38,37 @@ interface Props {
   // players weren't priced back then. See team_ev_trend in the migration.
   trendByTeam?: Record<string, number>;
   trendDays?: number;
+}
+
+/**
+ * Column headers, and what each number is — in as few words as each will take.
+ *
+ * Tooltips are a gloss, not documentation: if a tip needs a paragraph, the
+ * column is the thing to fix. Copy is written from the code that produces the
+ * number rather than from the column name, which is why `Model Value` and
+ * `Market Price` read as a pair.
+ *
+ * The trend keeps its second sentence, and only it. team_ev_trend inner-joins
+ * today's pricing_cache against the newest snapshot on or before the cutoff,
+ * so a player who wasn't priced a week ago is excluded from BOTH sides rather
+ * than counted as growth. Without that clause the number looks inflated.
+ */
+function headerColumns(trendDays: number): { label: string; tip?: string; tipAlign?: 'left' | 'right' }[] {
+  return [
+    { label: '#' },
+    { label: 'Team' },
+    { label: 'Players', tip: 'Priced players on this team.' },
+    { label: 'RC', tip: 'How many are rookie cards.' },
+    { label: 'Model Value', tip: 'Expected card value, before breaker markup.' },
+    { label: 'Market Price', tip: 'Model value plus typical breaker markup.' },
+    {
+      label: `${trendDays}d`,
+      tip: `Change vs ${trendDays} days ago. Counts only players priced on both dates.`,
+    },
+    { label: '/Case', tip: 'Market price per case in your mix.' },
+    { label: 'Max Pay', tip: 'Our fair-buy ceiling: 1.5× model value.', tipAlign: 'right' },
+    { label: '' },
+  ];
 }
 
 // Top-N ranked observations to fold into the displayed range. Beyond 5,
@@ -152,8 +183,11 @@ export default function TeamSlotsTable({
         <div
           className={`grid ${COL} gap-3 px-4 py-row-dense border-b border-rule bg-panel`}
         >
-          {['#', 'Team', 'Players', 'RC', 'Model Value', 'Market Price', `${trendDays}d`, '/Case', 'Max Pay', ''].map((h, hi) => (
-            <div key={hi} className="t-label">{h}</div>
+          {headerColumns(trendDays).map((col, hi) => (
+            <div key={hi} className="t-label">
+              {col.label}
+              {col.tip && <InfoTip text={col.tip} placement="bottom" align={col.tipAlign} />}
+            </div>
           ))}
         </div>
 
@@ -267,7 +301,7 @@ export default function TeamSlotsTable({
                       <span
                         className="t-figure-sub inline-flex items-center gap-0.5"
                         style={{ color: Math.abs(trend) < 1 ? 'var(--ink3)' : trend > 0 ? 'var(--buy)' : 'var(--pass)' }}
-                        title={`Summed card value for this team vs ${trendDays} days ago`}
+                        title={`Like-for-like change vs ${trendDays} days ago`}
                       >
                         {Math.abs(trend) < 1 ? '–' : trend > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
                         {formatPct(trend)}

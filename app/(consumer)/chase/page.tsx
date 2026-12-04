@@ -285,7 +285,7 @@ function ChaseRow({ entry, onChanged }: { entry: ChaseListEntry; onChanged: () =
           <div className="min-w-0">
             <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--text-tertiary)' }}>
               Latest EV Mid
-              <InfoTip text="Estimated value at PSA 9 — the most-traded grade for modern cards." placement="top" />
+              <InfoTip text="Estimated value at PSA 9, the most-traded grade." placement="top" />
             </div>
             <div className="text-sm font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
               {formatCurrency(entry.market.ev_mid)}

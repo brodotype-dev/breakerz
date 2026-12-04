@@ -20,7 +20,7 @@ export function StepHeader({ stepNumber, title, subtitle, className = '' }: Step
         <span className="t-figure-row" style={{ color: 'var(--ink)' }}>{stepNumber}</span>
       </div>
       <div>
-        <h2 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="t-section-title">
           {title}
         </h2>
         {subtitle && (
