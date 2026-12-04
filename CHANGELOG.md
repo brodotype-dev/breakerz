@@ -5,7 +5,73 @@ Format: newest first. Each entry covers what changed, why, and any important tec
 
 ---
 
-## 2026-12-03 (latest) — Fix: Max Pay was a whole-mix ceiling on a single-format table
+## 2026-12-03 (latest) — CardHedger started capping counts at 10,000, and we believed it
+
+Brody noticed the Refresh CH Catalog button always reporting the same numbers
+— "10,000 cards, 100 pages, 10,000 of 10,000 matched" — on 2026 Panini
+Donruss Football. All three are one cap propagating.
+
+**`/card-search` in pure-filter mode now caps `count` at 10,000, sets
+`count_capped: true`, and derives `pages` from the capped value.** So a
+51,132-card set reports 100 pages at page_size 100 and pages 101+ return
+empty. `cardSearch` typed the response as `{ count, pages, cards }` and
+dropped `count_capped`, so nothing downstream could tell. It is a change on
+CH's side, not an old limit: the `PAGE_CONCURRENCY` comment records 561 pages
+paging fine on a 56k-card set.
+
+**Measured damage — six cached sets sat at exactly 10,000 rows:**
+
+| CH set | Cached | CH has | Missing |
+|---|---|---|---|
+| 2026 Topps Chrome Football | 10,000 | 51,132 | 80% |
+| 2025 Topps Chrome Football | 10,000 | 37,311 | 73% |
+| 2025 Topps Chrome Basketball | 10,000 | 30,251 | 67% |
+| 2026 Topps Chrome Baseball | 10,000 | 24,875 | 60% |
+| 2026 Bowman Baseball | 10,000 | 20,458 | 51% |
+| 2026 Panini Donruss Football | 10,000 | 15,234 | 34% |
+
+**It was silent in three places at once**, each inheriting the same number:
+the catalog cached 10,000; `probeCHForProduct` compared CH's 10,000 to our
+10,000 and reported a delta of 0 — "match" — on exactly the products missing
+most of their cards; and a product hydrated from the catalog got exactly
+10,000 `ch-native` variants, so its match rate read 10,000 of 10,000. The
+match rate looked perfect *because* the truncated catalog defined the universe
+it was measured against.
+
+**Pricing was never affected.** Bindings live on
+`player_product_variants.cardhedger_card_id` and pricing reads
+`ch_price_cache` by card_id, never the catalog — 27,044 of 2025 Topps Chrome
+Football's 36,970 bindings point at card_ids the truncated catalog no longer
+holds, and it prices fine. Two `ch-native` products are genuinely short
+(Topps Chrome FB 9,983 of 51,132; Donruss FB 10,000 of 15,234), both inactive.
+The real exposure is any future match, re-match or hydrate — and
+`docs/cardhedger-rematch.md` makes re-matching a routine.
+
+**This commit makes it refuse instead of truncate.** `refreshSetCatalog`
+throws on a capped first page, *before* the delete-then-insert replace —
+position matters as much as the refusal, since continuing would swap a
+complete pre-cap catalog (2025 Panini Prizm Football still holds 33,259 rows)
+for a 10,000-row stub. `probeCHForProduct` and the Break Feed gap probe now
+count via the new `getSetCardCount()`, which sends a `search` term alongside
+the `set` filter — verified to lift the cap (51,132, uncapped, every card in
+the set) and to agree exactly with filter mode below it (8,650 both ways), so
+it never under-reports.
+
+Also noted in code: `CORPUS_FALLTHROUGH_THRESHOLD = 1000` is currently
+unreachable, because `pages` can no longer exceed 100 — a wrong `ch_set_name`
+falling through to the 2.9M corpus is indistinguishable from a big set. The
+search-mode pull revives it.
+
+**Not done here:** converting the pull itself to search mode. That takes the
+per-set page count from 100 to as much as 512, and the catalog cron is serial
+per set inside `maxDuration = 300`, so it needs the per-set fan-out plus
+stalest-first selection the pricing cron already uses. Until then affected
+sets keep the catalog they have and the refresh fails loudly.
+
+Probe: `npm run verify:ch-count-cap` (hits live CH, manual only) — it tests
+CH's behaviour, so it is the thing that tells you if the cap moves again.
+Docs: [docs/catalog-preload-architecture.md](docs/catalog-preload-architecture.md).
+## 2026-12-03 — Fix: Max Pay was a whole-mix ceiling on a single-format table
 
 `Max Pay` on both slot tables rendered `row.maxPay`, which the engine computes
 as `(hobbySlotCost + bdSlotCost + jumboSlotCost) x 1.5`. The two columns beside

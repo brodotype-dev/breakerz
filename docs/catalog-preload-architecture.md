@@ -232,6 +232,67 @@ This lets us measure lift empirically and spot regressions without re-reading lo
 
 ---
 
+## CardHedger's 10,000-row count cap (2026-12-03)
+
+**`/card-search` in pure-filter mode caps `count` at 10,000, sets
+`count_capped: true`, and derives `pages` from the capped value.** So a
+51,132-card set reports `count: 10000, pages: 100` at `page_size: 100`, and
+pages 101+ come back empty — the pageable window is capped, not just the
+reported total. The cards you do get are the 10,000 with the highest 30-day
+sales, because filter mode orders by that.
+
+This is a change on CH's side, not an old limit we missed: the
+`PAGE_CONCURRENCY` comment in `lib/cardhedger-catalog.ts` records 8-way
+concurrency failing on "a 56k-card set (~561 pages)", so 561 pages used to
+page fine.
+
+**It was silent in three places at once**, because every number downstream
+inherited the same cap: the catalog cached 10,000 rows; `probeCHForProduct`
+compared CH's 10,000 to our 10,000 and reported a delta of 0 ("match"); and a
+product hydrated from the catalog got exactly 10,000 `ch-native` variants, so
+its match rate read 10,000 of 10,000. A perfect-looking panel on a set missing
+80% of its cards.
+
+### Lifting the cap
+
+Send a `search` term alongside the `set` filter. Measured: `{set}` alone gives
+`count: 10000, capped: true` for 2026 Topps Chrome Football; `{set, search}`
+gives `count: 51132, capped: false`, and paging to the last page yields exactly
+51,132 cards, every one in that set. **Below the cap the two modes agree
+exactly** (2025 Panini Donruss Football: 8,650 both ways), which is what makes
+`getSetCardCount()` in `lib/cardhedger.ts` a safe drop-in for counting rather
+than a different measurement. Regression probe:
+`npx tsx scripts/verify-ch-count-cap.ts` (hits live CH, manual only).
+
+Per-subset paging via `/v1/cards/subset-search` does **not** substitute: Chrome
+Base Set subsets are themselves 23k–32.8k cards, over the cap on their own.
+
+### What was done about it, and what wasn't
+
+`refreshSetCatalog` now **refuses** a capped first page, before the
+delete-then-insert replace. Position matters as much as the refusal: continuing
+would swap a complete pre-cap catalog (2025 Panini Prizm Football still holds
+33,259 rows) for a 10,000-row stub, and truncation is not a safe degradation
+for matching — the tier ladder can only bind a variant to a card the catalog
+contains, so a re-match against a capped catalog sends the missing share to
+`no-match` and from there to the $8/$15 default pricing rung.
+
+**The pull itself was NOT converted to search mode.** Doing so takes the
+per-set page count from 100 to as much as 512, and the catalog cron is serial
+per set inside `maxDuration = 300` — it needs the per-set fan-out plus
+stalest-first selection that the pricing cron already uses. Until that lands,
+affected sets keep whatever catalog they have and the refresh fails loudly
+instead of truncating.
+
+Note that already-bound variants are unaffected: bindings live on
+`player_product_variants.cardhedger_card_id` and pricing reads
+`ch_price_cache` by card_id, never the catalog. Measured 2026-12-03, 27,044 of
+2025 Topps Chrome Football's 36,970 bindings point at card_ids the truncated
+catalog no longer contains, and its pricing is fine. The exposure is any
+future match, re-match or hydrate.
+
+---
+
 ## Open questions
 
 - **Pagination concurrency ceiling.** We use 10 concurrent page fetches in the existing `mode: 'set-catalog'` path. CH has never pushed back, but we should confirm with River before turning the cron loose on all active products.
