@@ -1,6 +1,15 @@
 /**
  * fleet.ts — what every branch, worktree and PR in this repo is actually doing.
  *
+ * Trust note, learned the hard way: the `orphaned` class is a REVIEW SIGNAL,
+ * not a verdict. Deciding whether a commit landed in a squash-merged base is
+ * genuinely unreliable — three methods on the same 32 branches gave 32, 26 and
+ * 1. Subject matching over-reports (squash renames the commit), reverse-apply
+ * over-reports (the base later rewrote the same lines), and a file-by-file
+ * content audit under-reports (it cannot see a partial landing). So the number
+ * here means "worth a look", and the only safe answer is to read the diff.
+ * Nothing destructive keys off it: --prune keys off merged PRs alone.
+ *
  * Why this exists. BreakIQ squash-merges, and ~20 Claude sessions push to it.
  * Squash-merge erases a branch's own commits, so `git` reports a landed branch
  * as "ahead" forever and `git branch --merged` cannot see that it shipped. The
@@ -35,6 +44,9 @@
  */
 
 import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const BASE = process.env.FLEET_BASE ?? 'origin/main'
 const REPO = process.env.FLEET_REPO ?? 'brodotype-dev/breakerz'
@@ -72,6 +84,56 @@ const gitOk = (args: string[]): string | null => {
 const norm = (s: string) =>
   s.replace(/\s*\(#\d+\)\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const isNoise = (f: string) => STRUCTURAL_NOISE.some((re) => re.test(f))
+
+/**
+ * Whether a commit's changes are already present in BASE, decided by CONTENT.
+ *
+ * Subject matching alone is not enough and is actively misleading: squash-merge
+ * replaces the branch's commits with one commit titled after the PR, so any
+ * commit whose subject differs from that title looks unlanded forever. That is
+ * how an earlier version of this script reported 32 "orphaned" branches when 31
+ * of them had shipped — including the commit `fix: "Ask vs value" was showing
+ * its own opposite`, which squash-merged into PR #289 under a different title.
+ *
+ * So: try to reverse-apply each file's patch against a scratch index holding
+ * BASE's tree. A patch that reverse-applies cleanly is already there. Files the
+ * whole repo churns (CHANGELOG, lockfile) are skipped, since they always drift.
+ *
+ * It errs toward "not landed": if BASE later rewrote the surrounding lines, the
+ * reverse-apply fails even though the change is in. That direction is the safe
+ * one — it keeps a branch alive for review rather than deleting shipped work —
+ * but it is why `dormant` exists as a class a human decides on, not a verdict.
+ */
+function landedByContent(sha: string, indexFile: string): boolean {
+  const files = (gitOk(['show', '--name-only', '--format=', sha]) ?? '')
+    .split('\n').map((f) => f.trim()).filter((f) => f.length > 0 && !isNoise(f))
+
+  // Nothing but churn files: there is no distinctive content to look for.
+  if (!files.length) return true
+
+  for (const file of files) {
+    let patch: string
+    try {
+      patch = execFileSync('git', ['show', sha, '--', file],
+        { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 20_000,
+          stdio: ['ignore', 'pipe', 'ignore'] })
+    } catch { return false }
+    if (!patch.trim()) return false // asked for a path the commit did not touch
+
+    try {
+      execFileSync('git', ['apply', '--cached', '--reverse', '--check', '--binary', '-'], {
+        input: patch, encoding: 'utf8', timeout: 20_000,
+        // A patch that does not apply is the expected answer here, not an
+        // error worth printing; git writes those to stderr, so drop it.
+        stdio: ['pipe', 'pipe', 'ignore'],
+        env: { ...process.env, GIT_INDEX_FILE: indexFile },
+      })
+    } catch {
+      return false // does not reverse-apply: this file's change is not in BASE
+    }
+  }
+  return true
+}
 
 type Kind = 'orphaned' | 'active' | 'dormant' | 'abandoned' | 'landed'
 type Pr = { number: number; state: string }
@@ -143,6 +205,19 @@ function main() {
     worktrees.filter((w) => w.branch).map((w) => [w.branch as string, w.path]),
   )
 
+  // One scratch index holding BASE's tree, for the content test below.
+  const scratchDir = mkdtempSync(join(tmpdir(), 'fleet-'))
+  const scratchIndex = join(scratchDir, 'index')
+  try {
+    execFileSync('git', ['read-tree', BASE], {
+      env: { ...process.env, GIT_INDEX_FILE: scratchIndex }, timeout: 60_000,
+    })
+  } catch {
+    console.error(`Could not build a scratch index from ${BASE}; cannot verify what landed.`)
+    rmSync(scratchDir, { recursive: true, force: true })
+    process.exit(1)
+  }
+
   const now = Date.now() / 1000
   const branches: Branch[] = []
 
@@ -154,9 +229,15 @@ function main() {
     if (PROTECTED.has(name)) continue
 
     // Merge commits carry subjects that never appear in base; they are not work.
-    const own = (gitOk(['log', '--no-merges', '--format=%s', `${BASE}..${name}`]) ?? '')
+    const own = (gitOk(['log', '--no-merges', '--format=%H%x09%s', `${BASE}..${name}`]) ?? '')
       .split('\n').filter(Boolean)
-    const unlanded = own.filter((s) => !baseSubjects.has(norm(s)))
+      .map((l) => { const [sha, ...rest] = l.split('\t'); return { sha, subject: rest.join('\t') } })
+
+    // Subject match is the cheap pass; content is what decides the rest.
+    const unlanded = own
+      .filter((c) => !baseSubjects.has(norm(c.subject)))
+      .filter((c) => !landedByContent(c.sha, scratchIndex))
+      .map((c) => c.subject)
     const identical = (gitOk(['diff', '--name-only', BASE, name]) ?? '') === ''
     const pr = prs?.get(name) ?? null
     const ageDays = (now - Number(unix)) / 86_400
@@ -181,6 +262,8 @@ function main() {
       lastCommitRel: rel, ageDays, worktree: wtByBranch.get(name) ?? null,
     })
   }
+
+  rmSync(scratchDir, { recursive: true, force: true })
 
   const of = (k: Kind) =>
     branches.filter((b) => b.kind === k).sort((x, y) => y.signalFiles.length - x.signalFiles.length)
@@ -259,8 +342,10 @@ function main() {
     if (list.length > limit) console.log(`  … +${list.length - limit} more`)
   }
 
-  show('ORPHANED — commits pushed after the PR merged, so they land nowhere', orphaned,
-       'Each needs a NEW PR. This is the failure mode that hides finished work.', 12)
+  show('ORPHANED? — commits after the PR merged that may not have landed', orphaned,
+       'A REVIEW SIGNAL, not a verdict — squash-merge makes this genuinely hard to\n' +
+       '  decide, and this test over-reports when main later rewrote the same lines.\n' +
+       '  Read the diff before acting: git diff origin/main...<branch> -- <files>', 12)
   show('ACTIVE — unlanded work, no PR yet', active,
        `Committed within ${ACTIVE_DAYS} days.`, 12)
 
