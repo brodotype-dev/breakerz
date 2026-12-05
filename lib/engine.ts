@@ -30,45 +30,101 @@ export function computeEffectiveScore(
 }
 
 /**
- * Whether the jumbo pool can produce a price at all. It cannot, today.
+ * Which formats a surface may offer for a given product.
  *
- * `jumboWeightFor` below gates on `p.jumbo_sets`, and **`player_products` has
- * no `jumbo_sets` column** — `select jumbo_sets from player_products` is a
- * 42703. So `p.jumbo_sets` is always `undefined`, `?? 0` makes it 0, the gate
- * is always false, every jumbo weight is 0, `totalJumboWeight` is 0, and every
- * jumbo slot prices at $0 on every product. It has done since the jumbo pool
- * shipped with Break Analysis v2 (2026-04-29): that change added
- * `player_product_variants.jumbo_sets` / `jumbo_odds`, the VARIANT columns,
- * while this gate was written against a player_products column nobody added.
- * `PlayerWithPricing` declares `jumbo_sets?: number` optionally and separately
- * from `PlayerProduct` (where `hobby_sets` and `bd_only_sets`, both real
- * columns, live) — that `?` is what let it compile.
+ * A format is offerable only when BOTH halves hold: the product has a case
+ * cost for it, and its pool can actually take an allocation. The second half
+ * is the one that was missing, and it is why the Jumbo tab rendered a board of
+ * $0 on every product for seven months.
  *
- * Hobby gates on `player_products.hobby_sets`, a real column defaulting to 1.
- * BD does not gate at all; `totalBdWeight` sums `evMid`. Jumbo is the only
- * pool whose gate points at nothing.
+ * The three pools fail differently, for structural reasons rather than
+ * per-product data ones:
  *
- * Adding the column is NOT sufficient, which is why this is a flag and not a
- * fix: nothing populates a jumbo set count anywhere. All 122,538 variant rows
- * across all 11 active products have `jumbo_sets = 0` and `jumbo_odds = null`
- * (measured 2026-12-03); `hydrateVariantsFromCatalog` hardcodes
- * `hobby_sets: 1, bd_only_sets: 0` and never writes jumbo; no checklist parser
- * emits a jumbo count. Aggregating the variant column upward would just move
- * the zero.
+ * - **hobby** gates on `player_products.hobby_sets`, a real column. Every
+ *   eligible player on all 11 active products is in the pool (measured
+ *   2026-12-05), because `hydrateVariantsFromCatalog` writes `hobby_sets: 1`.
+ * - **bd** does not gate at all — `totalBdWeight` sums `evMid`, so BD
+ *   allocates whenever any eligible player carries a value. That is a cruder
+ *   basis than hobby's (it ignores `bd_only_sets`, which is 0 on all 122,538
+ *   variant rows), but it conserves the money, so BD stays offered.
+ * - **jumbo** gates on `p.jumbo_sets`, and **`player_products` has no
+ *   `jumbo_sets` column** — `select jumbo_sets from player_products` is a
+ *   42703, re-verified against prod 2026-12-05. So the gate is always false
+ *   and `totalJumboWeight` is always 0. Live since the jumbo pool shipped with
+ *   Break Analysis v2 (2026-04-29), which added
+ *   `player_product_variants.jumbo_sets` — the VARIANT columns — while this
+ *   gate was written against a `player_products` column nobody added.
+ *   `PlayerWithPricing` declares `jumbo_sets?: number` optionally, and
+ *   separately from `PlayerProduct` where the two real columns are required;
+ *   that `?` is what let it compile.
  *
- * So the consumer PRICING surfaces drop jumbo rather than show a $0 board that
- * looks like an answer. Deliberately not applied to My Breaks: that surface
- * RECORDS a purchase rather than pricing one, and someone who really bought a
- * jumbo break has to be able to log it (its CSV import parses a jumbo column).
+ * Deriving this from the roster rather than hard-coding a jumbo flag means it
+ * self-heals: the day a jumbo set count is populated, the format reappears on
+ * its own, with no constant for anyone to remember to flip.
  *
- * Flip this to `true` once jumbo set counts actually land. Keeping jumbo wired
- * everywhere behind one constant is why this is a constant and not a deletion.
+ * Deliberately NOT applied to My Breaks, which RECORDS a purchase rather than
+ * pricing one — someone who really bought a jumbo break has to be able to log
+ * it, and its CSV import parses a jumbo column.
  */
-export const JUMBO_PRICING_AVAILABLE = false;
+export interface FormatAvailability {
+  /** Whether the product has any case cost for the format (AM or MSRP). */
+  hasCaseCost: (fmt: BreakFormat) => boolean;
+  /** Whether the format's pool has at least one member that can be weighted. */
+  poolHasMembers: (fmt: BreakFormat) => boolean;
+}
 
-/** Whether a format can be offered on a surface that prices slots. */
-export function isFormatPriceable(fmt: BreakFormat): boolean {
-  return fmt !== 'jumbo' || JUMBO_PRICING_AVAILABLE;
+export const ALL_FORMATS: BreakFormat[] = ['hobby', 'jumbo', 'bd'];
+
+export function priceableFormats(a: FormatAvailability): BreakFormat[] {
+  return ALL_FORMATS.filter(f => a.hasCaseCost(f) && a.poolHasMembers(f));
+}
+
+/**
+ * Pool membership counts straight off a roster, for callers that hold one.
+ * Mirrors the gates in `computeSlotPricing` exactly — change one, change both.
+ */
+export function poolMembership(players: PlayerWithPricing[]): Record<BreakFormat, number> {
+  const eligible = players.filter(p => !p.insert_only);
+  return {
+    hobby: eligible.filter(p => p.hobby_sets > 0).length,
+    // Ungated in the engine: any eligible player with a value is in the pool.
+    bd: eligible.filter(p => p.evMid > 0).length,
+    jumbo: eligible.filter(p => (p.jumbo_sets ?? 0) > 0).length,
+  };
+}
+
+/**
+ * The dollars a configured break spends that NO slot absorbs.
+ *
+ * `computeSlotPricing` allocates each format's break cost across that format's
+ * pool. When a pool has zero total weight it allocates nothing — and the money
+ * does not go anywhere else, it simply stops existing. `fairValue` in
+ * `runBreakAnalysis` is the sum of slot costs, so a bundle that includes an
+ * unallocatable format gets a fair value that omits those cases entirely while
+ * the ask still covers them. Measured on a synthetic roster: 1 hobby case at
+ * $1,000 conserves exactly, and so does 1 hobby + 1 BD at $1,800; 1 hobby +
+ * 2 jumbo spends $3,400 and returns a $1,000 fair value, losing $2,400.
+ *
+ * The direction matters and is the opposite of the intuition: this does not
+ * inflate a verdict, it deflates one. A jumbo-only bundle gets `fairValue` 0,
+ * `computeSignal(0, ask)` returns `valuePct: -100`, and the user is told PASS
+ * as hard as the scale goes, however good the break is.
+ *
+ * Callers that produce a verdict should refuse rather than price around this.
+ */
+export function unallocatedBreakCost(
+  players: PlayerWithPricing[],
+  config: BreakConfig,
+): { total: number; byFormat: Record<BreakFormat, number> } {
+  const pool = poolMembership(players);
+  const spend: Record<BreakFormat, number> = {
+    hobby: config.hobbyCases * config.hobbyCaseCost,
+    bd: config.bdCases * config.bdCaseCost,
+    jumbo: config.jumboCases * config.jumboCaseCost,
+  };
+  const byFormat = { hobby: 0, bd: 0, jumbo: 0 } as Record<BreakFormat, number>;
+  for (const f of ALL_FORMATS) if (pool[f] === 0) byFormat[f] = spend[f];
+  return { total: ALL_FORMATS.reduce((s, f) => s + byFormat[f], 0), byFormat };
 }
 
 /**

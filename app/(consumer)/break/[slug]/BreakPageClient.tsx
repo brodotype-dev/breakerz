@@ -17,7 +17,7 @@ import { computeSlotPricing, computeTeamSlotPricing, formatCurrency } from '@/li
 import { getSportStyle } from '@/lib/sport-style';
 import { computePlayerPyp } from '@/lib/player-pyp-pricing';
 import { getMarketMarkup } from '@/lib/market-markup';
-import { isFormatPriceable } from '@/lib/engine';
+import { poolMembership, priceableFormats } from '@/lib/engine';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import type { AnalysisResult as AnalysisResultShape } from '@/lib/analysis';
 import type { AskingPriceObsRow, BreakConfig, BreakFormat } from '@/lib/types';
@@ -58,6 +58,25 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
   const bdAmPrice   = product.bd_am_case_cost ?? null;
   const jumboMsrp   = product.jumbo_case_cost ?? null;
   const jumboAmPrice = product.jumbo_am_case_cost ?? null;
+
+  // One availability test for this page, derived from the roster it already
+  // loaded. Previously the View Format control tested MSRP only while the
+  // format-mix counters tested MSRP-or-AM, so they genuinely disagreed:
+  // 2025 Topps Cosmic Chrome Football has a jumbo AM price and no jumbo MSRP,
+  // and got a counter with no matching view. Both now use MSRP-or-AM, which is
+  // what the engine actually spends (effectiveCaseCost prefers AM).
+  const pageFormats = useMemo(() => {
+    const pool = poolMembership(rawPlayers);
+    const cost: Record<BreakFormat, number | null> = {
+      hobby: hobbyAmPrice ?? hobbyMsrp,
+      bd: bdAmPrice ?? bdMsrp,
+      jumbo: jumboAmPrice ?? jumboMsrp,
+    };
+    return priceableFormats({
+      hasCaseCost: f => cost[f] != null,
+      poolHasMembers: f => pool[f] > 0,
+    });
+  }, [rawPlayers, hobbyAmPrice, hobbyMsrp, bdAmPrice, bdMsrp, jumboAmPrice, jumboMsrp]);
 
   // ─── Interactive state ─────────────────────────────────────────────────
   const [config, setConfig] = useState<BreakConfig>(() => ({
@@ -285,11 +304,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             value={viewFormat}
             onChange={v => setViewFormat(v as BreakFormat)}
             options={FORMAT_DEFS
-              // isFormatPriceable drops jumbo: the pool cannot price at all
-              // (see JUMBO_PRICING_AVAILABLE in lib/engine.ts), so offering
-              // the view would show a $0 board for every team.
-              .filter(f => isFormatPriceable(f.key))
-              .filter(f => (f.key === 'hobby' ? hobbyMsrp != null : f.key === 'bd' ? bdMsrp != null : jumboMsrp != null))
+              .filter(f => pageFormats.includes(f.key))
               .map(f => ({ value: f.key, label: f.short }))}
           />
         </div>
@@ -340,14 +355,7 @@ export default function BreakPageClient({ product, dataPromise, compressionGamma
             msrp: jumboMsrp,
           },
         };
-        // Note this availability test is MSRP-or-AM while the View Format
-        // control above is MSRP-only, so they genuinely disagree: 2025 Topps
-        // Cosmic Chrome Football has a jumbo AM price but no jumbo MSRP, and
-        // got a counter with no matching view. isFormatPriceable makes that
-        // moot for jumbo; the wider mismatch is left alone as its own issue.
-        const availableFormats = FORMAT_DEFS
-          .filter(f => isFormatPriceable(f.key))
-          .filter(f => formatMeta[f.key].msrp != null || formatMeta[f.key].amPrice != null);
+        const availableFormats = FORMAT_DEFS.filter(f => pageFormats.includes(f.key));
         if (availableFormats.length === 0) return null;
         const totalBreakCost = availableFormats.reduce((sum, f) => sum + formatMeta[f.key].cases * formatMeta[f.key].cost, 0);
 

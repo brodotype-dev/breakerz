@@ -7,7 +7,7 @@ import type { Database } from '@/lib/database.types';
 import { TrendingUp, Sparkles, ArrowLeft, Search } from 'lucide-react';
 import posthog from 'posthog-js';
 import { PH_EVENTS } from '@/lib/posthog-events';
-import { formatCurrency, isFormatPriceable } from '@/lib/engine';
+import { formatCurrency } from '@/lib/engine';
 import type { Signal, BreakFormat } from '@/lib/types';
 import {
   ElevatedCard,
@@ -40,6 +40,13 @@ interface Product {
   hobby_am_case_cost: number | null;
   bd_am_case_cost: number | null;
   jumbo_am_case_cost: number | null;
+  /**
+   * Which formats this product can actually price, computed server-side in
+   * GET /api/analysis. A case cost alone is not enough — the format's pool
+   * also has to be able to take an allocation, and this client holds no
+   * roster to work that out for itself.
+   */
+  priceableFormats?: BreakFormat[];
 }
 
 interface PlayerOption {
@@ -116,11 +123,15 @@ export default function AnalysisClient() {
 
   const availableFormats = useMemo<BreakFormat[]>(() => {
     if (!selectedProduct) return [];
+    // Server-derived: case cost AND a pool that can take an allocation.
+    // Falling back to the cost-only test keeps an older cached response
+    // rendering rather than showing a product with no formats at all.
+    const priceable = selectedProduct.priceableFormats;
     return FORMAT_DEFS
       .map(f => f.key)
-      // Jumbo cannot price — see JUMBO_PRICING_AVAILABLE in lib/engine.ts.
-      .filter(isFormatPriceable)
-      .filter(k => effectiveCaseCost(selectedProduct, k) != null);
+      .filter(k => priceable
+        ? priceable.includes(k)
+        : effectiveCaseCost(selectedProduct, k) != null);
   }, [selectedProduct]);
 
   // When product changes, reset format counts to first available format = 1, others = 0.
@@ -281,7 +292,7 @@ export default function AnalysisClient() {
                       <InfoTip text="How many cases of each break type you're buying." />
                     </FormLabel>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {FORMAT_DEFS.filter(f => isFormatPriceable(f.key)).map(({ key, label }) => {
+                      {FORMAT_DEFS.filter(f => availableFormats.includes(f.key)).map(({ key, label }) => {
                         const cost = effectiveCaseCost(selectedProduct, key);
                         const disabled = cost == null;
                         return (
