@@ -64,9 +64,13 @@ const toggleVariants = cva(
           'aria-pressed:border-rule-strong aria-pressed:bg-sel aria-pressed:text-ink',
           'aria-checked:border-rule-strong aria-checked:bg-sel aria-checked:text-ink',
         ),
-        /** Full-width stacked option card: onboarding questions, long choices. */
+        /**
+         * Full-width stacked option card: onboarding questions, long choices.
+         * Height and padding come from the compound variant below, not from
+         * here — see the note there.
+         */
         card: cn(
-          'flex w-full flex-col items-start gap-1 rounded-lg px-4 py-3 text-left',
+          'flex w-full flex-col items-start gap-1 rounded-lg text-left',
           'border-rule bg-transparent text-ink2',
           'hover:bg-subtle hover:text-ink',
           'aria-pressed:border-rule-strong aria-pressed:bg-sel aria-pressed:text-ink',
@@ -92,6 +96,23 @@ const toggleVariants = cva(
         lg: 'h-9 px-3.5 text-[13px]',
       },
     },
+    /**
+     * `size` encodes pill geometry — a fixed `h-*` and a horizontal `px-*` — on
+     * the assumption that a toggle is one line of text. A `card` is neither:
+     * it stacks a title over a description and has to grow to fit them.
+     *
+     * Without this, `size` (which cva emits after `variant`, so it wins under
+     * tailwind-merge) pinned every option card to `h-8` / 32px. Onboarding's
+     * cards need 54-73px, so 23-42px of description overflowed the button and
+     * landed on top of the card below it. Measured on /onboarding step 2 at
+     * 375px: all six cards `clientHeight: 30` against `scrollHeight: 54-73`.
+     *
+     * A compound variant is the fix rather than a class on `card` itself,
+     * because only a compound is emitted late enough to beat `size`.
+     */
+    compoundVariants: [
+      { variant: 'card', class: 'h-auto px-4 py-3' },
+    ],
     defaultVariants: { variant: 'chip', size: 'default' },
   },
 );
