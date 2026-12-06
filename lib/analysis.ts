@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { MODELS, EFFORT } from '@/lib/models';
 import { computeLiveEV, get90DayPrices } from '@/lib/cardhedger';
-import { computeSlotPricing, computeTeamSlotPricing, computeSignal, formatCurrency } from '@/lib/engine';
+import { computeSlotPricing, computeTeamSlotPricing, computeSignal, formatCurrency, unallocatedBreakCost } from '@/lib/engine';
 import { computeRiskAdjustment, computeHypeAdjustment, type HypeObservation, type HypeTag } from '@/lib/score-modulation';
 import { computeProspectAdjustment } from '@/lib/prospect-score';
 import { isFeatureFlagEnabled, PROSPECT_RANK_FLAG } from '@/lib/feature-flags';
@@ -31,6 +31,13 @@ export interface AnalysisResult {
   marketFairLow: number;
   marketFairHigh: number;
   lifecycleStatus: ProductLifecycle;
+  /**
+   * Set when part of the configured mix could not be valued, so `fairValue`
+   * covers fewer cases than `askPrice` pays for and the verdict runs short.
+   * Null on every fully-priced mix, which is every mix the consumer surfaces
+   * can now build.
+   */
+  unpriceable: UnpriceableMix | null;
   askPrice: number;
   analysis: string;
   topPlayers: Array<{ name: string; team: string; isRookie: boolean; isIcon: boolean; evMid: number; evHigh: number }>;
@@ -59,6 +66,22 @@ export interface AnalysisInput {
   formats: { hobby: number; bd: number; jumbo: number };
   caseCosts?: { hobby?: number; bd?: number; jumbo?: number };
   askPrice: number;
+}
+
+/**
+ * The part of a configured mix the model could not value: formats with a case
+ * cost whose pool has no members, so their break cost allocates to no slot.
+ */
+export interface UnpriceableMix {
+  /** Dollars of configured cases that no slot absorbs. */
+  total: number;
+  formats: BreakFormat[];
+}
+
+/** One sentence a surface can show the user, naming the formats and the money. */
+export function describeUnpriceableMix(u: UnpriceableMix): string {
+  const names = u.formats.map(f => formatLabel[f]).join(' and ');
+  return `No pricing data for ${names} on this product, so ${formatCurrency(u.total)} of the configured cases cannot be valued. Remove ${u.formats.length > 1 ? 'those formats' : 'that format'} from the mix.`;
 }
 
 const formatLabel: Record<BreakFormat, string> = {
@@ -395,6 +418,23 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
     };
   });
 
+  // Report, don't decide. A format whose pool has no members absorbs none of
+  // its break cost, and `fairValue` below is the sum of slot costs — so those
+  // dollars leave the model while the ask still covers them, and the verdict
+  // skews PASS (see unallocatedBreakCost in lib/engine.ts for the measured
+  // numbers). What to DO about that differs by caller, so it is carried on the
+  // result rather than thrown here: /api/analysis produces a verdict and
+  // refuses, while /api/my-breaks records a purchase the user really made and
+  // stores a null snapshot instead of a number it knows is short.
+  const unallocated = unallocatedBreakCost(augmentedRawPlayers, config);
+  const unpriceable: UnpriceableMix | null = unallocated.total > 0
+    ? {
+        total: unallocated.total,
+        formats: (Object.keys(unallocated.byFormat) as BreakFormat[])
+          .filter(f => unallocated.byFormat[f] > 0),
+      }
+    : null;
+
   const pricedPlayers = computeSlotPricing(augmentedRawPlayers, config);
   const playerById = new Map(pricedPlayers.map(p => [p.id, p]));
   const teamSlots = computeTeamSlotPricing(pricedPlayers, config);
@@ -611,6 +651,7 @@ Write a 2–3 sentence analysis explaining whether this bundle is worth buying a
     formats: { hobby: config.hobbyCases, bd: config.bdCases, jumbo: config.jumboCases },
     riskFlags,
     hvPlayers,
+    unpriceable,
     observationContext: {
       enabled: observationContextEnabled,
       applied: observationApplied,

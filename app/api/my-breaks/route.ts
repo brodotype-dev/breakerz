@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { supabaseAdmin } from '@/lib/supabase';
-import { runBreakAnalysis } from '@/lib/analysis';
+import { runBreakAnalysis, describeUnpriceableMix } from '@/lib/analysis';
 import { checkAndIncrementUsage } from '@/lib/usage';
 import { captureServer } from '@/lib/posthog-server';
 import { PH_EVENTS } from '@/lib/posthog-events';
@@ -131,10 +131,20 @@ export async function POST(req: NextRequest) {
         ask_price: askNum,
         platform,
         platform_other: platform === 'other' ? platformOther ?? null : null,
-        snapshot_signal: analysis.signal,
-        snapshot_value_pct: analysis.valuePct,
-        snapshot_fair_value: analysis.fairValue,
-        snapshot_analysis: analysis.analysis,
+        // A break with a format we cannot value is still a break the user
+        // bought, so it gets logged — but its snapshot would be short by the
+        // cases that allocated to no slot (see UnpriceableMix in
+        // lib/analysis.ts). Store null rather than a number we know is wrong:
+        // these columns are nullable by design for the log-after-the-fact
+        // path, and Market Delta Watch only reads rows that have both an ask
+        // and a fair value, so a null keeps the bad number out of calibration
+        // instead of quietly biasing it.
+        snapshot_signal: analysis.unpriceable ? null : analysis.signal,
+        snapshot_value_pct: analysis.unpriceable ? null : analysis.valuePct,
+        snapshot_fair_value: analysis.unpriceable ? null : analysis.fairValue,
+        snapshot_analysis: analysis.unpriceable
+          ? describeUnpriceableMix(analysis.unpriceable)
+          : analysis.analysis,
         snapshot_top_players: analysis.topPlayers,
         snapshot_risk_flags: analysis.riskFlags,
         snapshot_hv_players: analysis.hvPlayers,
