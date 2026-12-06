@@ -4,6 +4,8 @@ import { ACTIVE_PRODUCTS_TAG } from '@/lib/cache-tags';
 import type { Product, Sport } from '@/lib/types';
 import { toProduct } from '@/lib/types';
 import type { ProductSignal } from '@/app/(consumer)/ActiveProductsBrowser';
+import { getPriceableFormatsByProduct } from '@/lib/product-formats';
+import type { BreakFormat } from '@/lib/types';
 
 /**
  * Active products + their consumer signals (7-day break counts, live hype tags).
@@ -22,6 +24,12 @@ const POSITIVE_HYPE_TAGS = new Set(['release_premium', 'underhyped']);
 export async function getActiveProductsUncached(): Promise<{
   products: (Product & { sport: Sport })[];
   signals: Record<string, ProductSignal>;
+  /**
+   * Per product, the formats it can actually price. The card footer lists
+   * case costs, and listing one for a format no surface will value is an
+   * offer we do not honour — see ProductCard.
+   */
+  formats: Record<string, BreakFormat[]>;
 }> {
   const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const nowIso = new Date().toISOString();
@@ -70,6 +78,8 @@ export async function getActiveProductsUncached(): Promise<{
     hypeTags[r.product_id] = { tag: r.payload.tag, observedAt: r.observed_at };
   }
 
+  const formats = await getPriceableFormatsByProduct(products);
+
   const signals: Record<string, ProductSignal> = {};
   for (const p of products) {
     signals[p.id] = {
@@ -78,7 +88,7 @@ export async function getActiveProductsUncached(): Promise<{
     };
   }
 
-  return { products, signals };
+  return { products, signals, formats };
 }
 
 // Safe to cache: getProductsUncached touches only supabaseAdmin (service role)

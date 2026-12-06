@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import type { Product, Sport } from '@/lib/types';
 import ProductCard, { type ProductSignal } from '@/components/breakiq/ProductCard';
+import type { BreakFormat } from '@/lib/types';
 import { ToggleChip, segmentedTrack } from '@/components/ui/toggle';
 
 type ProductRow = Product & { sport: Sport };
@@ -52,9 +53,12 @@ function FilterSelect({
 export default function ActiveProductsBrowser({
   products,
   signals,
+  formats,
 }: {
   products: ProductRow[];
   signals: Record<string, ProductSignal>;
+  /** Per product, the formats it can actually price — see ProductCard. */
+  formats?: Record<string, BreakFormat[]>;
 }) {
   const [search, setSearch] = useState('');
   const [sport, setSport] = useState<string>('all');
@@ -181,7 +185,7 @@ export default function ActiveProductsBrowser({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map(product => (
-            <ProductCard key={product.id} product={product} signal={signals[product.id]} />
+            <ProductCard key={product.id} product={product} signal={signals[product.id]} formats={formats?.[product.id]} />
           ))}
         </div>
       )}

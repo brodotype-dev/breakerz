@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { createClient } from '@/lib/supabase-server';
 import { runBreakAnalysis, describeUnpriceableMix } from '@/lib/analysis';
-import { priceableFormats } from '@/lib/engine';
-import type { BreakFormat } from '@/lib/types';
+import { getPriceableFormatsByProduct } from '@/lib/product-formats';
 import { checkAndIncrementUsage } from '@/lib/usage';
 import { captureServer } from '@/lib/posthog-server';
 import { PH_EVENTS } from '@/lib/posthog-events';
@@ -150,51 +149,16 @@ export async function GET() {
     .order('name');
 
   // Which formats each product can actually PRICE, not merely charge for.
-  // /analysis holds no roster client-side, so it cannot run poolMembership
-  // the way the break page does — the pool half of the test is answered here
-  // and shipped with the product list. Without it the client would offer a
-  // counter for any format with a case cost, which is how a jumbo mix reached
+  // /analysis holds no roster client-side, so it cannot run poolMembership the
+  // way the break page does — the pool half of the test is answered here and
+  // shipped with the product list. Without it the client would offer a counter
+  // for any format with a case cost, which is how a jumbo mix reached
   // runBreakAnalysis and lost its cases out of the fair value entirely.
-  //
-  // One query, grouped in JS: `player_products` carries `hobby_sets` and
-  // `bd_only_sets` but NO `jumbo_sets` column (42703 — see priceableFormats
-  // in lib/engine.ts), so jumbo's pool can never have a member and the engine
-  // gate is structurally false. BD is ungated in the engine, so any eligible
-  // player is a pool member.
-  const pool = new Map<string, { hobby: number; bd: number; jumbo: number }>();
-  for (const p of products ?? []) pool.set(p.id, { hobby: 0, bd: 0, jumbo: 0 });
-  const productIds = [...pool.keys()];
-  // 200-UUID chunks: Kong rejects a query string past ~8KB (gotcha #11).
-  for (let i = 0; i < productIds.length; i += 200) {
-    const { data: rows } = await supabaseAdmin
-      .from('player_products')
-      .select('product_id, hobby_sets')
-      .in('product_id', productIds.slice(i, i + 200))
-      .eq('insert_only', false);
-    for (const r of rows ?? []) {
-      if (!r.product_id) continue;
-      const entry = pool.get(r.product_id);
-      if (!entry) continue;
-      entry.bd += 1;
-      if ((r.hobby_sets ?? 0) > 0) entry.hobby += 1;
-    }
-  }
-
-  const withFormats = (products ?? []).map(p => {
-    const members = pool.get(p.id) ?? { hobby: 0, bd: 0, jumbo: 0 };
-    const cost: Record<BreakFormat, number | null> = {
-      hobby: p.hobby_am_case_cost ?? p.hobby_case_cost ?? null,
-      bd: p.bd_am_case_cost ?? p.bd_case_cost ?? null,
-      jumbo: p.jumbo_am_case_cost ?? p.jumbo_case_cost ?? null,
-    };
-    return {
-      ...p,
-      priceableFormats: priceableFormats({
-        hasCaseCost: f => cost[f] != null,
-        poolHasMembers: f => members[f] > 0,
-      }),
-    };
-  });
+  const formatsByProduct = await getPriceableFormatsByProduct(products ?? []);
+  const withFormats = (products ?? []).map(p => ({
+    ...p,
+    priceableFormats: formatsByProduct[p.id] ?? [],
+  }));
 
   return NextResponse.json({ products: withFormats });
 }

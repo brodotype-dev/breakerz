@@ -35,7 +35,7 @@ import AnalysisClient from './AnalysisClient';
 // set of names, so declaring it here is a type error.)
 
 export default async function ResearchPage() {
-  const { products, signals } = await getActiveProducts();
+  const { products, signals, formats } = await getActiveProducts();
 
   return (
     <>
@@ -45,7 +45,7 @@ export default async function ResearchPage() {
           The browser renders its own section header; don't add a second one. */}
       <div className="px-6 pb-12">
         <div className="max-w-7xl mx-auto" style={{ borderTop: '1px solid var(--rule)', paddingTop: 28 }}>
-          <ActiveProductsBrowser products={products} signals={signals} />
+          <ActiveProductsBrowser products={products} signals={signals} formats={formats} />
         </div>
       </div>
     </>
