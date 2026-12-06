@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ChevronRight, Activity, Flame } from 'lucide-react';
-import type { Product, Sport } from '@/lib/types';
+import type { Product, Sport, BreakFormat } from '@/lib/types';
 import { getSportStyle } from '@/lib/sport-style';
 
 export interface ProductSignal {
@@ -52,9 +52,15 @@ const HYPE_LABELS: Record<string, string> = {
 export default function ProductCard({
   product,
   signal,
+  formats,
 }: {
   product: Product & { sport: Sport };
   signal?: ProductSignal;
+  /**
+   * The formats this product can actually price. Omitted = show every format
+   * with a case cost, the pre-2026-12-05 behaviour.
+   */
+  formats?: BreakFormat[];
 }) {
   // Literal hex, not var(): the sport key is per-sport data, not a theme
   // token. `gradient` is deliberately unread - the bar it filled is gone.
@@ -93,20 +99,30 @@ export default function ProductCard({
             <div className="t-card-sub">{product.manufacturer}</div>
           </div>
 
-          {/* Footer line: case costs + chevron */}
+          {/* Footer line: case costs + chevron.
+
+              Scoped to the formats this product can actually price. The card
+              was listing a case cost for any format the product charges for,
+              which meant it advertised "Jumbo $4,820" on a product whose page
+              will not value a jumbo slot and whose counters no longer offer
+              one — a price for something we decline to price. `formats` comes
+              from getPriceableFormatsByProduct, the same test the break page
+              and /analysis use. Absent (an older cached payload), every
+              format with a cost renders, which is the previous behaviour. */}
           <div className="flex items-center justify-between mt-1 pt-2.5 -mx-4 px-4 border-t border-rule">
             <div className="t-meta truncate">
-              {product.hobby_case_cost != null && (
-                <span className="text-ink2">
-                  Hobby ${product.hobby_case_cost.toLocaleString()}
-                </span>
-              )}
-              {product.bd_case_cost != null && (
-                <span> · BD ${product.bd_case_cost.toLocaleString()}</span>
-              )}
-              {product.jumbo_case_cost != null && (
-                <span> · Jumbo ${product.jumbo_case_cost.toLocaleString()}</span>
-              )}
+              {([
+                ['hobby', 'Hobby', product.hobby_case_cost],
+                ['bd', 'BD', product.bd_case_cost],
+                ['jumbo', 'Jumbo', product.jumbo_case_cost],
+              ] as Array<[BreakFormat, string, number | null | undefined]>)
+                .filter(([key, , cost]) =>
+                  cost != null && (formats ? formats.includes(key) : true))
+                .map(([key, label, cost], i) => (
+                  <span key={key} className={i === 0 ? 'text-ink2' : undefined}>
+                    {i > 0 ? ' · ' : ''}{label} ${cost!.toLocaleString()}
+                  </span>
+                ))}
             </div>
             <ChevronRight
               className="w-4 h-4 shrink-0 ml-2 transition-transform group-hover:translate-x-0.5"
