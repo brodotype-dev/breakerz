@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { createClient } from '@/lib/supabase-server';
 import { runBreakAnalysis, describeUnpriceableMix } from '@/lib/analysis';
 import { getPriceableFormatsByProduct } from '@/lib/product-formats';
-import { checkAndIncrementUsage } from '@/lib/usage';
+import { checkUsage, consumeUsage, type UsageResult } from '@/lib/usage';
 import { captureServer } from '@/lib/posthog-server';
 import { PH_EVENTS } from '@/lib/posthog-events';
 
@@ -36,8 +36,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // Check now so an over-limit user is refused before any work happens; the
+  // charge lands further down, only once there is a verdict to charge for.
+  let usage: UsageResult | null = null;
   if (user) {
-    const usage = await checkAndIncrementUsage(user.id);
+    usage = await checkUsage(user.id);
     if (!usage.allowed) {
       return NextResponse.json({ error: 'Usage limit reached', upgrade: true, plan: usage.plan }, { status: 403 });
     }
@@ -107,6 +110,11 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+
+    // The verdict is real, so charge for it. Everything above this line —
+    // the five payload rejections, the unpriceable-mix 400, and anything
+    // runBreakAnalysis threw — now costs the caller nothing.
+    if (usage) await consumeUsage(usage);
 
     // Slice 2b — fire the PostHog event when observation context was
     // actually applied (flag on AND ≥3 observations). Best-effort; never

@@ -4,17 +4,23 @@ import { isFeatureFlagEnabled } from '@/lib/feature-flags';
 // Private-beta switch — toggle via SQL (feature_flags.private_beta_unlimited),
 // no deploy. While ON, every user gets unlimited analyses / slab lookups /
 // break logging (gates on /api/analysis, /api/card-lookup, /api/my-breaks all
-// flow through checkAndIncrementUsage). Rationale (Brody, 2026-06): with this
+// flow through checkUsage). Rationale (Brody, 2026-06): with this
 // few users we need DATA more than revenue. Not forever — flip off when ready.
 // The actual usage DATA (break records, analysis runs, PostHog events) is
 // captured independently, so bypassing the counter loses no signal.
 export const PRIVATE_BETA_UNLIMITED_FLAG = 'private_beta_unlimited';
 
-interface UsageResult {
+export interface UsageResult {
   allowed: boolean;
   remaining: number | null; // null = unlimited
   plan: string;
   upgrade?: boolean;
+  /**
+   * What `consumeUsage` needs to charge this user, carried from the check so
+   * it does not have to re-read the profile. Absent when nothing is metered
+   * (beta, admin, or a refusal) — `consumeUsage` then does nothing.
+   */
+  charge?: { userId: string; used: number };
 }
 
 // Free-tier lifetime allowance. Bumped 3 → 5 on 2026-05-20 for private beta
@@ -28,7 +34,22 @@ const LIMITS: Record<string, number> = {
   // pro: unlimited
 };
 
-export async function checkAndIncrementUsage(userId: string): Promise<UsageResult> {
+/**
+ * Whether this user may run one metered action — WITHOUT charging for it.
+ *
+ * Split from the charge on 2026-12-05. It used to be one call made at the top
+ * of each route, before the payload was even validated, so a request that was
+ * about to be refused still cost the caller an analysis: on /api/analysis that
+ * was six early 400s (legacy shape, missing productId, no team or player,
+ * missing askPrice, zero cases, an unpriceable mix) plus anything
+ * runBreakAnalysis threw, and on /api/card-lookup every validation branch.
+ * /api/my-breaks already validated first, so only its failures charged.
+ *
+ * The order that works: `checkUsage` up front, so a user over their limit
+ * still gets a 403 before any work happens, then `consumeUsage` once the
+ * response is a real one. Pass it `result.charge`.
+ */
+export async function checkUsage(userId: string): Promise<UsageResult> {
   // Private-beta unlimited: short-circuit before any plan/limit logic. Flip
   // off via the feature flag to restore paid tiers.
   if (await isFeatureFlagEnabled(PRIVATE_BETA_UNLIMITED_FLAG)) {
@@ -58,13 +79,14 @@ export async function checkAndIncrementUsage(userId: string): Promise<UsageResul
   // Canceled or past_due — treat as free
   const effectivePlan = (status === 'active' || status === 'trialing') ? plan : 'free';
 
-  // Pro = unlimited
+  // Pro = unlimited, but still counted (the number drives admin reporting).
   if (effectivePlan === 'pro') {
-    await supabaseAdmin
-      .from('profiles')
-      .update({ analyses_used: (profile.analyses_used ?? 0) + 1 })
-      .eq('id', userId);
-    return { allowed: true, remaining: null, plan: 'pro' };
+    return {
+      allowed: true,
+      remaining: null,
+      plan: 'pro',
+      charge: { userId, used: profile.analyses_used ?? 0 },
+    };
   }
 
   // Hobby — check if we need to reset the counter (new billing period)
@@ -95,15 +117,31 @@ export async function checkAndIncrementUsage(userId: string): Promise<UsageResul
     };
   }
 
-  // Increment
-  await supabaseAdmin
-    .from('profiles')
-    .update({ analyses_used: used + 1 })
-    .eq('id', userId);
-
   return {
     allowed: true,
     remaining: limit - used - 1,
     plan: effectivePlan,
+    charge: { userId, used },
   };
+}
+
+/**
+ * Charge one metered action. Call it only once the caller is returning a real
+ * result — never before validation, and never on a path that errors.
+ *
+ * No-op when `charge` is undefined, which covers every unmetered case
+ * (private-beta unlimited, admin/contributor, and any refusal).
+ *
+ * `used` rides along from `checkUsage` rather than being re-read, so this
+ * costs one write and no extra read — the same two queries the combined call
+ * made. The read-then-write is not atomic, which it never was; two requests
+ * racing inside one user's session can still lose a count. That is unchanged
+ * here and would need a Postgres-side increment to fix.
+ */
+export async function consumeUsage(usage: UsageResult): Promise<void> {
+  if (!usage.charge) return;
+  await supabaseAdmin
+    .from('profiles')
+    .update({ analyses_used: usage.charge.used + 1 })
+    .eq('id', usage.charge.userId);
 }
