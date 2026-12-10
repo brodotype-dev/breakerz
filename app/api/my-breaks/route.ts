@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { runBreakAnalysis, describeUnpriceableMix } from '@/lib/analysis';
-import { checkAndIncrementUsage } from '@/lib/usage';
+import { checkUsage, consumeUsage, type UsageResult } from '@/lib/usage';
 import { captureServer } from '@/lib/posthog-server';
 import { PH_EVENTS } from '@/lib/posthog-events';
 import type { Platform, BreakOutcome } from '@/lib/types';
@@ -99,8 +99,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Pick at least one case for any format.' }, { status: 400 });
     }
 
+    // This route already validated before checking, so its payload
+    // rejections were always free. The charge moves past the analysis and
+    // the insert too, so a break that fails to save costs nothing.
+    let usage: UsageResult | null = null;
     if (process.env.NODE_ENV !== 'development') {
-      const usage = await checkAndIncrementUsage(userId);
+      usage = await checkUsage(userId);
       if (!usage.allowed) {
         return NextResponse.json(
           { error: 'Usage limit reached', upgrade: true, plan: usage.plan },
@@ -158,6 +162,8 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+    if (usage) await consumeUsage(usage);
 
     await captureServer({
       distinctId: userId,

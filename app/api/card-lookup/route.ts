@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { pricesByCert, searchCards, getAllPrices, getComps } from '@/lib/cardhedger';
 import { getCertByNumber } from '@/lib/psa';
 import { createClient } from '@/lib/supabase-server';
-import { checkAndIncrementUsage } from '@/lib/usage';
+import { checkUsage, consumeUsage, type UsageResult } from '@/lib/usage';
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -13,8 +13,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // Checked now, charged only on a successful lookup — see lib/usage.ts.
+  let usage: UsageResult | null = null;
   if (user) {
-    const usage = await checkAndIncrementUsage(user.id);
+    usage = await checkUsage(user.id);
     if (!usage.allowed) {
       return NextResponse.json({ error: 'Usage limit reached', upgrade: true, plan: usage.plan }, { status: 403 });
     }
@@ -75,6 +77,7 @@ Use empty strings for any field not visible or not applicable.`,
       const raw = (message.content[0] as { type: string; text: string }).text.trim();
       const json = raw.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
       const parsed = JSON.parse(json);
+      if (usage) await consumeUsage(usage);
       return NextResponse.json(parsed);
     }
 
@@ -108,6 +111,9 @@ Use empty strings for any field not visible or not applicable.`,
         const playerOk = playerMatches(expectedPlayer, psaCert.Subject);
         const yearOk = yearMatches(expectedYear, psaCert.Year);
         if (!playerOk || !yearOk) {
+          // Deliberately NOT charged: this is a 200 but it carries no price —
+          // it tells the caller the cert was misread so they can re-enter it,
+          // and that retry is the call worth billing.
           return NextResponse.json({
             source: 'cert',
             psaVerified: true,
@@ -212,6 +218,10 @@ Use empty strings for any field not visible or not applicable.`,
         }
       }
 
+      // PSA down AND the CH cert lookup empty resolves to nothing at all —
+      // a 200 carrying no identity and no prices, which is not a lookup.
+      if (usage && (psaCert !== null || card !== null)) await consumeUsage(usage);
+
       return NextResponse.json({
         source: 'cert',
         psaVerified: psaCert !== null,
@@ -262,6 +272,8 @@ Use empty strings for any field not visible or not applicable.`,
       ) ?? allPrices[0] ?? null;
 
       const cardRaw = card as unknown as Record<string, unknown>;
+
+      if (usage) await consumeUsage(usage);
 
       return NextResponse.json({
         source: 'search',
