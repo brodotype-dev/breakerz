@@ -16,6 +16,7 @@
     "verify:titles": "tsx scripts/verify-break-title-match.ts",
     "verify:setchecklists": "tsx scripts/verify-setchecklists-parser.ts",
     "verify:formats": "tsx scripts/verify-format-gating.ts",
+    "verify:buy-ceiling": "tsx scripts/verify-buy-ceiling.ts",
     "verify:player-gate": "tsx scripts/verify-player-gate.ts",
     "verify:print-run": "tsx scripts/verify-print-run.ts",
     "verify:topps-launch-parse": "tsx scripts/verify-topps-launch-parse.ts",

@@ -393,3 +393,42 @@ export async function sendInvariantAlertEmail({
   });
   unwrap(result as ResendResult, 'sendInvariantAlertEmail');
 }
+
+/**
+ * Alert that the invariant check itself did not finish, so nothing was verified.
+ *
+ * Separate from the over-budget alert because the action differs: there is no
+ * list of findings, and last night's data is simply unknown.
+ */
+export async function sendInvariantCheckFailedEmail({
+  to,
+  error,
+  checkedAt,
+}: {
+  to: string[];
+  error: string;
+  checkedAt: string;
+}) {
+  if (to.length === 0) return;
+
+  const result = await getResend().emails.send({
+    from: FROM_HELLO,
+    to,
+    subject: 'Nightly data check did not run',
+    html: emailShell({
+      preheader: 'No invariants were verified last night.',
+      bodyHtml: `
+        <h1 style="font-size: 24px; font-weight: 700; margin: 0 0 12px; color: #f1f5f9;">The nightly data check failed</h1>
+        <p style="font-size: 15px; line-height: 1.6; color: #94a3b8; margin: 0 0 16px;">
+          Started ${escapeHtml(checkedAt)} and did not finish, so no invariants were verified.
+          This is not a finding about the data; it means we do not know.
+        </p>
+        <p style="font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #f1f5f9; margin: 0 0 24px;">
+          ${escapeHtml(error)}
+        </p>
+        <p style="font-size: 13px; color: #64748b; margin: 24px 0 0;">&mdash; BreakIQ, automatically</p>
+      `,
+    }),
+  });
+  unwrap(result as ResendResult, 'sendInvariantCheckFailedEmail');
+}

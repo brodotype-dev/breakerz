@@ -105,7 +105,7 @@ async function loadCachedRaw(productId: string): Promise<PlayerWithPricing[]> {
       evHigh: override?.evHigh ?? c?.ev_high ?? 0,
       hobbyEVPerBox: evMid,
       hobbyWeight: 0, bdWeight: 0, hobbySlotCost: 0, bdSlotCost: 0,
-      totalCost: 0, hobbyPerCase: 0, bdPerCase: 0, maxPay: 0,
+      totalCost: 0, hobbyPerCase: 0, bdPerCase: 0,
       pricingSource: override ? 'override' as const : c ? 'cached' as const : 'none' as const,
       confidence: override ? null : c?.confidence ?? null,
     };
@@ -167,7 +167,7 @@ async function loadPreReleaseBaselineRaw(productId: string): Promise<PlayerWithP
       evLow: override?.evLow ?? evMid, evMid, evHigh: override?.evHigh ?? evMid,
       hobbyEVPerBox: evMid,
       hobbyWeight: 0, bdWeight: 0, hobbySlotCost: 0, bdSlotCost: 0,
-      totalCost: 0, hobbyPerCase: 0, bdPerCase: 0, maxPay: 0,
+      totalCost: 0, hobbyPerCase: 0, bdPerCase: 0,
       pricingSource: override ? ('override' as const) : hasBaseline ? ('pre_release_baseline' as const) : ('none' as const),
       confidence: null,
     };

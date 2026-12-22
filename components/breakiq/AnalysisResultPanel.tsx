@@ -70,6 +70,7 @@ export default function AnalysisResultPanel({ result, productId, productSlug }: 
   const logBreakHref = (() => {
     const params = new URLSearchParams({ view: 'new', productId, ask: String(Math.round(result.askPrice)) });
     if (result.teams.length) params.set('teams', result.teams.join(','));
+    if (result.extraPlayerProductIds.length) params.set('players', result.extraPlayerProductIds.join(','));
     (['hobby', 'bd', 'jumbo'] as const).forEach(k => {
       if (result.formats[k] > 0) params.set(k, String(result.formats[k]));
     });

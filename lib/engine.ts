@@ -128,15 +128,19 @@ export function unallocatedBreakCost(
 }
 
 /**
- * The fair-buy ceiling: how far above our model value a slot is still worth
- * taking. 1.5x is a product judgement, not a derived number — it was a bare
- * literal at the two engine sites until this helper, which is why the two
- * tables could drift from it.
+ * The most a slot can cost before our own verdict turns to PASS.
+ *
+ * Derived from the verdict rather than chosen: `runBreakAnalysis` judges an ask
+ * against model value x the lifecycle markup, and `computeSignal` returns PASS
+ * the moment the ask exceeds that. This used to be a separate 1.5x constant,
+ * above every live markup (1.20), so paying exactly our Max Pay was a PASS.
+ *
+ * `marketMarkup` is the FLAT lifecycle markup (`getMarketMarkup`), never the
+ * per-slot compressed one: compression is display-only and the verdict does not
+ * use it. Floored so the whole-dollar figure on screen is itself never a PASS.
  */
-export const MAX_PAY_MULTIPLIER = 1.5;
-
-export function maxPayFor(modelSlotCost: number): number {
-  return modelSlotCost * MAX_PAY_MULTIPLIER;
+export function maxPayFor(modelSlotCost: number, marketMarkup: number): number {
+  return Math.floor(modelSlotCost * marketMarkup);
 }
 
 export function computeSlotPricing(
@@ -204,10 +208,6 @@ export function computeSlotPricing(
       hobbyPerCase: config.hobbyCases > 0 ? hobbySlotCost / config.hobbyCases : 0,
       bdPerCase: config.bdCases > 0 ? bdSlotCost / config.bdCases : 0,
       jumboPerCase: config.jumboCases > 0 ? jumboSlotCost / config.jumboCases : 0,
-      // Whole-mix ceiling, over every configured format. Correct for a
-      // bundle ask (one price buys the whole mix); a single-format table must
-      // scope it to the format on screen — see maxPayFor at the call site.
-      maxPay: maxPayFor(totalCost),
     };
   }).sort((a, b) => (a.player?.name ?? '').localeCompare(b.player?.name ?? ''));
 }
@@ -288,10 +288,6 @@ export function computeTeamSlotPricing(
       hobbyPerCase: config.hobbyCases > 0 ? hobbySlotCost / config.hobbyCases : 0,
       bdPerCase: config.bdCases > 0 ? bdSlotCost / config.bdCases : 0,
       jumboPerCase: config.jumboCases > 0 ? jumboSlotCost / config.jumboCases : 0,
-      // Whole-mix ceiling, over every configured format. Correct for a
-      // bundle ask (one price buys the whole mix); a single-format table must
-      // scope it to the format on screen — see maxPayFor at the call site.
-      maxPay: maxPayFor(totalCost),
       players: players.sort((a, b) => (a.player?.name ?? '').localeCompare(b.player?.name ?? '')),
     };
   }).sort((a, b) => a.team.localeCompare(b.team));
