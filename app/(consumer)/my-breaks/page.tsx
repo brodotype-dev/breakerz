@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/database.types';
 import { ClipboardList, Plus, Clock, ArrowLeft, Sparkles, Trophy, Meh, ThumbsDown, ChevronDown, Download, Upload, Search, Check, Pencil, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@/lib/engine';
+import { startingCases } from '@/lib/break-form-cases';
 import type { Signal, Platform, BreakOutcome, BreakStatus, BreakFormat } from '@/lib/types';
 import type { AnalysisResult } from '@/lib/analysis';
 import TeamChip from '@/components/breakiq/TeamChip';
@@ -94,6 +95,7 @@ type View = 'list' | 'new' | 'log';
 type BreakFormPrefill = {
   productId: string;
   teams: string[];
+  playerIds: string[];
   formats: { hobby: number; bd: number; jumbo: number };
   askPrice: string;
 };
@@ -240,6 +242,7 @@ export default function MyBreaksPage() {
     return {
       productId,
       teams: (searchParams.get('teams') ?? '').split(',').map(t => t.trim()).filter(Boolean),
+      playerIds: (searchParams.get('players') ?? '').split(',').map(id => id.trim()).filter(Boolean),
       formats: { hobby: num('hobby'), bd: num('bd'), jumbo: num('jumbo') },
       askPrice: searchParams.get('ask') ?? '',
     };
@@ -1101,14 +1104,13 @@ function BreakForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const prefillHasFormat = !!prefill && (prefill.formats.hobby > 0 || prefill.formats.bd > 0 || prefill.formats.jumbo > 0);
   const [productId, setProductId] = useState(prefill?.productId ?? '');
   const [allPlayers, setAllPlayers] = useState<PlayerOption[]>([]);
   const [selectedTeams, setSelectedTeams] = useState<string[]>(prefill?.teams ?? []);
-  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>(prefill?.playerIds ?? []);
   const [playerSearch, setPlayerSearch] = useState('');
   const [cases, setCases] = useState<{ hobby: number; bd: number; jumbo: number }>(
-    prefillHasFormat ? prefill!.formats : { hobby: 1, bd: 0, jumbo: 0 },
+    prefill?.formats ?? { hobby: 1, bd: 0, jumbo: 0 },
   );
   const [askPrice, setAskPrice] = useState(prefill?.askPrice ?? '');
   const [platform, setPlatform] = useState<Platform | ''>('');
@@ -1247,15 +1249,14 @@ function BreakForm({
       .filter(k => effectiveCaseCost(selectedProduct, k) != null);
   }, [selectedProduct]);
 
-  // Reset format counts when product changes — first available format = 1.
+  // Reset format counts when the available formats change. This also fires on
+  // mount and again when `products` finishes loading, so the analyzed mix has to
+  // be re-supplied here — a skip-first-run guard would still lose it.
   useEffect(() => {
-    if (!availableFormats.length) {
-      setCases({ hobby: 0, bd: 0, jumbo: 0 });
-      return;
-    }
-    const fresh: { hobby: number; bd: number; jumbo: number } = { hobby: 0, bd: 0, jumbo: 0 };
-    fresh[availableFormats[0]] = 1;
-    setCases(fresh);
+    setCases(startingCases(
+      availableFormats,
+      productId === prefill?.productId ? prefill.formats : undefined,
+    ));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableFormats.join(',')]);
 

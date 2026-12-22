@@ -70,7 +70,7 @@ function headerColumns(trendDays: number): { label: string; tip?: string; tipAli
       tip: `Change vs ${trendDays} days ago. Counts only players priced on both dates.`,
     },
     { label: '/Case', tip: 'Market price per case in your mix.' },
-    { label: 'Max Pay', tip: 'Our fair-buy ceiling: 1.5× model value.', tipAlign: 'right' },
+    { label: 'Max Pay', tip: 'The most to pay before our verdict turns to Pass.', tipAlign: 'right' },
     { label: '' },
   ];
 }
@@ -326,14 +326,13 @@ export default function TeamSlotsTable({
                     </span>
                   </div>
 
-                  {/* Max pay — over the format on screen, NOT row.maxPay.
-                      row.maxPay is 1.5x the whole configured mix
-                      (hobby + bd + jumbo), which is the right ceiling for a
-                      bundle ask but reads higher than the Model Value beside
-                      it the moment more than one format is configured. */}
+                  {/* Max pay — over the format on screen, at the flat
+                      lifecycle markup the verdict uses, NOT rowMarkup. On a
+                      small team Market Price can sit above this: breakers
+                      floor small slots, and our verdict there is Pass. */}
                   <div className="flex items-center">
                     <span className="t-figure-sub text-buy">
-                      {formatCurrency(maxPayFor(modelSlotCost))}
+                      {formatCurrency(maxPayFor(modelSlotCost, marketMarkup))}
                     </span>
                   </div>
 

@@ -72,13 +72,9 @@ export async function listChaseForUser(userId: string): Promise<ChaseListEntry[]
       fallbackSignalsByPlayer.set(raw.player_id, { buzz_score: buzz, breakerz_score: brkrz });
     }
 
-    // `pricing_cache.player_product_id` carries a UNIQUE constraint, so
-    // PostgREST treats this embed as one-to-one and returns a single object,
-    // not an array — which means this `[0]` has always evaluated to
-    // undefined and /chase has never populated its market block. Behaviour is
-    // preserved verbatim here (this change is typing-only); the fix is
-    // `const cache = raw.pricing_cache;` and is raised as a follow-up.
-    const cache = Array.isArray(raw.pricing_cache) ? raw.pricing_cache[0] : undefined;
+    // A single object, not an array: `pricing_cache.player_product_id` is
+    // UNIQUE, so PostgREST returns this embed as one-to-one.
+    const cache = raw.pricing_cache;
     if (!cache?.fetched_at || cache.ev_mid == null || !raw.products) continue;
     const existing = bestByPlayer.get(raw.player_id);
     if (!existing || new Date(cache.fetched_at) > new Date(existing.market.fetched_at)) {

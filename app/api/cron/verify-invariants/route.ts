@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { recordCronRun } from '@/lib/cron-log';
-import { alertRecipients, sendInvariantAlertEmail } from '@/lib/email';
+import { alertRecipients, sendInvariantAlertEmail, sendInvariantCheckFailedEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -100,6 +100,20 @@ export async function GET(req: Request) {
     return NextResponse.json(summary);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Invariant check failed';
+
+    // A check that could not run is louder news than one that found something:
+    // it timed out every night from 2026-12-03 to 2026-12-22 and only the cron
+    // log knew. A mail failure must not cost us the log row, so it is caught.
+    const to = alertRecipients();
+    let emailed = false;
+    let emailError: string | undefined;
+    try {
+      await sendInvariantCheckFailedEmail({ to, error: msg, checkedAt: new Date(started).toISOString() });
+      emailed = to.length > 0;
+    } catch (e) {
+      emailError = e instanceof Error ? e.message : String(e);
+    }
+
     await recordCronRun({
       cronPath: '/api/cron/verify-invariants',
       startedAt: started,
@@ -107,7 +121,7 @@ export async function GET(req: Request) {
       ok: 0,
       errors: 1,
       skipped: 0,
-      details: { error: msg },
+      details: { error: msg, emailed, recipients: to.length, ...(emailError ? { emailError } : {}) },
     });
     return NextResponse.json({ error: msg }, { status: 500 });
   }

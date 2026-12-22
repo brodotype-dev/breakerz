@@ -43,6 +43,8 @@ export interface AnalysisResult {
   topPlayers: Array<{ name: string; team: string; isRookie: boolean; isIcon: boolean; evMid: number; evHigh: number }>;
   teams: string[];
   extraPlayerNames: string[];
+  /** Parallel to `extraPlayerNames`; lets "Log this break" carry the slots over. */
+  extraPlayerProductIds: string[];
   productName: string;
   formats: { hobby: number; bd: number; jumbo: number };
   riskFlags: Array<{ playerName: string; flagType: string; note: string }>;
@@ -188,7 +190,6 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
           hobbySlotCost: 0, bdSlotCost: 0, jumboSlotCost: 0,
           totalCost: 0,
           hobbyPerCase: 0, bdPerCase: 0, jumboPerCase: 0,
-          maxPay: 0,
           pricingSource: 'override' as const,
         };
       }
@@ -210,7 +211,6 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
           hobbySlotCost: 0, bdSlotCost: 0, jumboSlotCost: 0,
           totalCost: 0,
           hobbyPerCase: 0, bdPerCase: 0, jumboPerCase: 0,
-          maxPay: 0,
           pricingSource: 'cached' as const,
         };
       }
@@ -289,7 +289,6 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
           hobbySlotCost: 0, bdSlotCost: 0, jumboSlotCost: 0,
           totalCost: 0,
           hobbyPerCase: 0, bdPerCase: 0, jumboPerCase: 0,
-          maxPay: 0,
           pricingSource: 'live' as const,
         };
       } catch {
@@ -306,7 +305,6 @@ export async function runBreakAnalysis(input: AnalysisInput): Promise<AnalysisRe
           hobbySlotCost: 0, bdSlotCost: 0, jumboSlotCost: 0,
           totalCost: 0,
           hobbyPerCase: 0, bdPerCase: 0, jumboPerCase: 0,
-          maxPay: 0,
           pricingSource: 'default' as const,
         };
       }
@@ -647,6 +645,7 @@ Write a 2–3 sentence analysis explaining whether this bundle is worth buying a
     topPlayers,
     teams,
     extraPlayerNames: extraPlayers.map(p => p.player.name),
+    extraPlayerProductIds: extraPlayers.map(p => p.id),
     productName: product.name,
     formats: { hobby: config.hobbyCases, bd: config.bdCases, jumbo: config.jumboCases },
     riskFlags,

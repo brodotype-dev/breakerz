@@ -110,7 +110,6 @@ export async function getTeamFairValuesForProduct(productId: string): Promise<Pr
       hobbyWeight: 0, bdWeight: 0, jumboWeight: 0,
       hobbySlotCost: 0, bdSlotCost: 0, jumboSlotCost: 0,
       totalCost: 0, hobbyPerCase: 0, bdPerCase: 0, jumboPerCase: 0,
-      maxPay: 0,
       pricingSource: override ? 'override' : c ? 'cached' : 'none',
       confidence: override ? null : c?.confidence ?? null,
       risk_score_adj: 0,
